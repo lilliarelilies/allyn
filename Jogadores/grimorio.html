@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Allyn RPG</title>
+
+    <link rel="stylesheet" href="grimorio.css">
+
+    <!-- Fontes -->
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kings&family=Marck+Script&family=MedievalSharp&family=Metamorphous&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <!-- ========================= -->
+    <!-- POPUP DO VÍNCULO -->
+    <!-- ========================= -->
+
+    <div id="overlay" class="overlay">
+
+        <div id="popup-vinculo" class="popup-vinculo">
+
+            <h1 id="titulo-popup">O Vínculo</h1>
+
+            <div class="vinculo">
+ 
+                <p id="texto-popup">
+                    Todo grimório escolhe seu portador.
+                    As páginas diante de você permanecerão fechadas para qualquer outra alma.
+                    Escreva uma frase que apenas você conhecerá.
+                    Quando desejar abrir este livro novamente, serão essas palavras, e não sua voz, que provarão quem você é.
+                </p>
+
+                <label for="vinculo">
+                    <strong>Vínculo:</strong>
+                </label>
+
+                <input
+                    id="vinculo"
+                    type="password"
+                    placeholder="Digite seu vínculo"
+                    autocomplete="off"
+                    spellcheck="false">
+
+                <span class="enter-popup">
+
+                Pressione Enter para continuar.
+
+                </span>
+
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <main>
+
+        <!-- ================================= -->
+        <!-- LIVRO -->
+        <!-- ================================= -->
+
+<div class="livro">
+
+    <!-- ============================= -->
+    <!-- CAPA -->
+    <!-- ============================= -->
+
+    <div class="capa">
+
+        <div class="frente-capa">
+
+            <div class="lombada">
+
+                <div class="aro aro1"></div>
+                <div class="aro aro2"></div>
+                <div class="aro aro3"></div>
+
+            </div>
+
+            <div class="costura"></div>
+
+            <div class="moldura"></div>
+
+            <div class="conteudo">
+
+                <h1>Asylum of Lynn</h1>
+
+                <img
+                    src="../assets/brasoes/brasaoallyn.png"
+                    alt="Brasão de Asylum of Lynn"
+                    class="brasao">
+
+                <div class="dados">
+
+                    <div class="prego se"></div>
+                    <div class="prego sd"></div>
+                    <div class="prego ie"></div>
+                    <div class="prego id"></div>
+
+                    <label for="nome">
+                        <strong>Nome:</strong>
+                    </label>
+
+                    <input
+                        id="nome"
+                        type="text"
+                        placeholder="Digite o nome do personagem"
+                        autocomplete="off"
+                        spellcheck="false">
+
+                    <div class="status">
+
+                        <p class="nivel">
+                            <strong>Nível I</strong>
+                        </p>
+
+                        <p class="classe">
+                            <strong>Sobrevivente</strong>
+                        </p>
+                        <div class="verso-capa"></div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ============================= -->
+    <!-- MIOLO -->
+    <!-- ============================= -->
+
+    <div class="miolo">
+
+        <div class="paginas">
+
+        <div class="lombada-miolo"></div>
+
+        <div class="pagina guarda">
+                    <div class="moldura-guarda"></div>
+            <div id="recado-grimorio-sobrevivente">
+
+            <p>Ao novo protegido do Asylum of Lynn.</p>
+
+          <p>
+          Mavyn Ashwood abençoou o Acolhedor que o trouxe até aqui.
+          Ele lhe entregou este grimório e, com ele, a promessa de
+          que você nunca mais estará sozinho.
+          </p>
+
+         <p>Que estas páginas guardem sua história.</p>
+         <p id="boa-sorte">Boa sorte...</p>
+              <div class="canto-virar-guarda"></div>
+        </div>
+        </div>
+
+        <div class="pagina pagina-classe">
+                <div class="moldura-classe"></div>
+        <h1>Sobrevivente</h1>
+        <h6>"Aprender a sobreviver em um mundo que deseja sua existência apagada."</h6>
+        <p id="texto-sobrevivente">
+            Ainda sem um Caminho definido, aprendem os fundamentos da sobrevivência, da exploração e do combate até descobrirem qual será seu verdadeiro Caminho.
+        </p>
+        <h3>Características</h3>
+        <p id="caracteristicas-sobrevivente">
+            <strong>Atributo Principal:</strong> Nenhum<br>
+            <strong>Atributos Secundários:</strong> Nenhum<br>
+            <strong>Proficiências:</strong> Percepção, Sobrevivência e Vontade<br>
+            <strong>Dado de Vida:</strong> 2 + d8 + Constituição<br>
+            <strong>Recurso Exclusivo:</strong> Potencial Inexplorado<br>
+        </p>
+        <p class="descricao-recurso">
+        <strong>Ao cumprir os requisitos necessários, o personagem poderá escolher, ou descobrir, seu Caminho definitivo. </strong>
+        </p>
+        <div class="canto-virar-sobrevivente"></div>
+        </div>
+            <div class="pagina pagina-ficha">
+
+            <div class="moldura-ficha"></div>
+
+             <div   div class="bloco bloco-personagem">
+
+                    <h2>Personagem</h2>
+
+           </div>
+
+               <div class="bloco bloco-atributos">
+
+                  <h2>Atributos</h2>
+
+                  </div>
+
+                <div class="bloco bloco-status">
+
+                  <h2>Status</h2>
+
+                  </div>
+               <div class="bloco bloco-inventario">
+
+                  <h2>Inventário</h2>
+
+                  </div>
+               <div class="bloco bloco-habilidades">
+
+                  <h2>Habilidades</h2>
+
+                  </div>
+
+
+
+             <div class="canto-virar-ficha"></div>
+
+</div>
+        <div class="pagina inventario"></div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <script src="../Jogadores/grimorio.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,1798 @@
+/* ================================================= */
+/*                  PALETA DE CORES                  */
+/* ================================================= */
+
+
+:root{
+
+
+    /* Ouro */
+
+
+    --ouro-escuro: #A67C2D;
+    --ouro: #C89B3C;
+    --ouro-claro: #D8B36A;
+    --ouro-magico: #E6C56A;
+    --ouro-luz: #FFE08A;
+    --ouro-transparente: rgba(200, 156, 60, 0.15);
+;
+
+
+    /* Marrons */
+
+
+    --marrom-escuro: #2c1b12;
+    --marrom-medio: #3a2418;
+    --marrom-placa: #361800;
+    --marrom-quente: rgba(112, 32, 0, 0.55);
+    --marrom-claro: #8f7a58;
+
+
+    /* Gradientes */
+    --placas-de-ouro: #FF7E148C
+
+
+}
+
+
+
+
+/* ================================================= */
+/*                     FUNDO                         */
+/* ================================================= */
+
+
+body{
+
+
+    background:
+        linear-gradient(
+            rgba(20,12,8,.45),
+            rgba(20,12,8,.45)
+        ),
+        url("../assets/textures/leather-texture-seamless.jpg");
+
+
+    background-repeat: repeat;
+    background-size: 260px;
+
+
+    margin: 0;
+
+
+    overflow-x: hidden;
+
+
+    position: relative;
+
+
+    margin:0;
+
+
+    overflow:hidden;
+
+
+}
+
+
+/* ================================================= */
+/*                ILUMINAÇÃO DO LIVRO                */
+/* ================================================= */
+
+
+body::before{
+
+
+    content: "";
+
+
+    position: fixed;
+
+
+    inset: 0;
+
+
+    pointer-events: none;
+
+
+    background:
+
+
+        radial-gradient(
+
+
+            ellipse at center,
+
+
+            rgba(255,255,255,.04) 0%,
+
+
+            rgba(255,255,255,.015) 30%,
+
+
+            rgba(0,0,0,.18) 60%,
+
+
+            rgba(0,0,0,.65) 100%
+
+
+        );
+
+
+}
+/* ================================================= */
+/*                     LIVRO                          */
+/* ================================================= */
+
+
+.livro{
+
+
+    position: relative;
+
+
+    width: 100vw;
+    height: 100vh;
+
+
+    perspective: 2600px;
+
+
+}
+.lombada{
+
+
+    position: fixed;
+
+
+    top: 0;
+    left: 0;
+
+
+    width: 90px;
+    height: 100vh;
+
+
+    background:
+        linear-gradient(
+            90deg,
+            #1e120c,
+            #2b1a12,
+            #1e120c
+        );
+
+
+    border-right: 4px solid #6f4b18;
+
+
+}
+
+
+.aro{
+    border-top: 1px solid rgba(255,235,170,.45);
+    border-bottom: 1px solid rgba(70,35,0,.6);
+    position:absolute;
+    width: 100%;
+    height: 10px;
+    background:
+        linear-gradient(
+            to bottom,
+            #f6d98b,
+            #c89b3c 30%,
+            #8f621f 70%,
+            #5d3d12
+        );
+    box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.35),
+    inset 0 -1px 1px rgba(0,0,0,.45),
+    0 0 3px rgba(0,0,0,.25);
+
+
+}
+
+
+.aro1{
+
+
+    top: 120px;
+
+
+}
+
+
+.aro2{
+
+
+    top: 50%;
+
+
+    transform: translateY(-50%);
+
+
+}
+
+
+.aro3{
+
+
+    bottom: 120px;
+
+
+}
+.costura{
+
+
+    position: absolute;
+
+
+    box-sizing: border-box;
+
+
+    top: 0px;
+    left: 98px;
+    right: 0px;
+    bottom: 0px;
+
+
+    border: 3px dashed #4d2806;
+
+
+    pointer-events: none;
+
+
+}
+
+
+.moldura{
+
+
+    position: absolute;
+
+
+    box-sizing: border-box;
+
+
+    top: 35px;
+    left: 130px;
+    right: 35px;
+    bottom: 35px;
+
+
+    border: 4px solid #C89B3C;
+
+
+    pointer-events: none;
+
+
+}
+/* ================================================= */
+/*                  FRENTE DO LIVRO                  */
+/* ================================================= */
+
+
+.capa{
+
+
+    position: absolute;
+
+
+    inset: 0;
+
+
+    transform-origin: left center;
+
+
+    transform-style: preserve-3d;
+
+
+    transition: transform 1.8s ease;
+
+
+    z-index: 20;
+
+
+}
+
+
+.frente-capa{
+
+
+    position:absolute;
+
+
+    inset:0;
+
+
+    backface-visibility:hidden;
+        background:
+        linear-gradient(
+            rgba(20,12,8,.45),
+            rgba(20,12,8,.45)
+        ),
+        url("../assets/textures/leather-texture-seamless.jpg");
+
+
+    background-size:260px;
+}
+
+
+.verso-capa{
+
+
+    position:absolute;
+
+
+    inset:0;
+
+
+    transform:rotateY(180deg);
+
+
+    backface-visibility:hidden;
+
+
+    background:
+        linear-gradient(
+            rgba(20,12,8,.45),
+            rgba(20,12,8,.45)
+        ),
+        url("../assets/textures/leather-texture-seamless.jpg");
+
+
+    background-size:260px;
+
+
+}
+.miolo{
+
+
+    position: absolute;
+
+
+    inset: 0;
+
+
+    opacity: 0;
+
+
+    transition: opacity .5s ease;
+
+
+    pointer-events: none;
+
+
+    z-index: 1;
+
+
+}
+/* ================================================= */
+/*                   PAGINAS                         */
+/* ================================================= */
+
+
+.lombada-miolo{
+
+
+    position: absolute;
+
+
+    top: 0;
+    bottom: 0;
+
+
+    left: -12px;
+
+
+    width: 18px;
+
+
+    border-radius: 12px 0 0 12px;
+
+
+background:
+    linear-gradient(
+        90deg,
+        #bda67f,
+        #efe3c5,
+        #cdb78d
+    );
+
+
+box-shadow:
+    inset 2px 0 2px rgba(255,255,255,.25),
+    inset -2px 0 2px rgba(0,0,0,.15);
+
+
+}
+.paginas{
+
+
+    position: absolute;
+
+
+    inset: 35px 35px 35px 0px;
+        overflow:hidden;
+}
+.pagina{
+
+
+    position:absolute;
+
+
+    inset:0;
+
+
+    transform-origin:left center;
+
+
+    transform-style:preserve-3d;
+
+
+    transition:transform 1s ease;
+
+
+    background:#efe3c5;
+
+
+    border-left: 1px solid #ceb78b;
+    border-right: 1px solid #ceb78b;
+
+
+    overflow:hidden;
+   
+
+
+}
+.pagina::before{
+
+
+    content:"";
+
+
+    position:absolute;
+
+
+    top: -1px;;
+    bottom:-1px;
+
+
+    right:0;
+
+
+    width:18px;
+
+
+    background:
+        repeating-linear-gradient(
+            to right,
+            #efe3c5 0px,
+            #efe3c5 2px,
+            #d7c59d 3px,
+            #efe3c5 4px
+        );
+    box-shadow:
+    15px 0 20px rgba(0,0,0,.75);
+}
+
+
+
+
+.pagina::after{
+
+
+    content:"";
+
+
+    position:absolute;
+
+
+    top:-1px;
+    bottom:-1px;
+
+
+    left:20px;
+
+
+    width:10px;
+
+
+    background:
+        linear-gradient(
+            to right,
+            rgba(0,0,0,.18),
+            rgba(255,255,255,.35),
+            rgba(0,0,0,.12)
+        );
+
+
+    box-shadow:
+        inset 2px 0 3px rgba(0,0,0,.15),
+        inset -2px 0 3px rgba(255,255,255,.25);
+
+
+}
+
+
+
+
+/* ================================================= */
+/*                PAGINAS GUARDA                     */
+/* ================================================= */
+
+
+
+
+#recado-grimorio-sobrevivente::before{
+
+
+    content:"✦";
+
+
+    display:block;
+
+
+    margin-top:100px;
+    margin-bottom:100px;
+
+
+    font-size:2em;
+
+
+    color:var(--ouro);
+
+
+}
+.guarda{
+
+
+    z-index: 10;
+
+
+}
+
+
+.guarda.virada{
+
+
+    transform:rotateY(-180deg);
+
+
+}
+
+
+#recado-grimorio-sobrevivente{
+
+
+    margin-top:180px;
+
+
+    text-align:center;
+
+
+}
+
+
+#recado-grimorio-sobrevivente p{
+
+
+    display:block;
+
+
+    margin-left:95px;
+    margin-right:95px;
+    margin-bottom:50px;
+
+
+    font-family:"Marck Script", cursive;
+
+
+    font-size:2em;
+
+
+    color:#4d3318;
+
+
+}
+
+
+#boa-sorte{
+    display:block;
+
+
+    margin-left:95px;
+    margin-right:95px;
+    margin-bottom:50px;
+    margin-top:175px;
+
+
+    font-family:"Marck Script", cursive;
+
+
+    font-size:2em;
+
+
+    color:#4d3318;
+
+
+}
+
+
+/* ================================================= */
+/*                  MOLDURA GUARDA                   */
+/* ================================================= */
+
+
+.moldura-guarda{
+
+
+    position:absolute;
+
+
+    top:25px;
+    right:55px;
+    bottom:25px;
+    left:55px;
+
+
+    border:3px solid rgba(112,32,0,.55);
+
+
+    pointer-events:none;
+
+
+}
+
+
+.canto-virar-guarda::before{
+
+
+    content:"";
+
+
+    position:absolute;
+
+
+    inset:0;
+
+
+    clip-path:polygon(
+        100% 0,
+        100% 100%,
+        0 100%
+    );
+
+
+    background:linear-gradient(
+        135deg,
+        #f7edd2,
+        #e6d5ac
+    );
+
+
+    box-shadow:
+        -4px -4px 8px rgba(0,0,0,.18);
+
+
+}
+
+
+.canto-virar-guarda{
+
+
+    position:absolute;
+
+
+    width:90px;
+    height:90px;
+
+
+    right:0;
+    bottom:0;
+
+
+    cursor:pointer;
+
+
+    transition:.25s;
+
+
+    transform-origin:bottom right;
+
+
+}
+.canto-virar-guarda:hover{
+
+
+    transform:
+        rotate(-8deg)
+        translate(-6px,-6px);
+
+
+}
+/* ========================================= */
+/*              PÁGINA DA CLASSE             */
+/* ========================================= */
+
+
+.pagina-classe{
+
+
+    z-index:9;
+
+
+    box-sizing:border-box;
+
+
+    padding:90px 110px;
+
+
+}
+.pagina-classe h1{
+
+
+    margin-top: 5px;
+    margin-bottom: 2px;
+
+
+    text-align: center;
+
+
+    font-family: "Kings", serif;
+
+
+    font-size: 3.5rem;
+
+
+    font-weight: normal;
+
+
+    color: var(--ouro);
+
+
+}
+.pagina-classe h6{
+
+
+    margin-top: 2px;
+    margin-bottom: 35px;
+
+
+    text-align: center;
+
+
+    font-family: "Marck Script", cursive;
+
+
+    font-size: 25px;
+
+
+    font-weight: normal;
+
+
+    color: #7a4a1d;
+
+
+}
+#texto-sobrevivente{
+   
+    display:block;
+    margin-top: 25px;
+    margin-bottom: 25px;
+ 
+    text-align: center;
+
+
+    text-indent: 40px;
+
+
+    line-height: 1.9;
+
+
+    font-size: 1.3rem;
+
+
+    color: #4d3318;
+
+
+}
+.pagina-classe h3{
+
+
+    margin-top: 50px;
+
+
+    font-family: "Kings", cursive;
+
+
+    font-size: 3rem;
+
+
+    text-align: center;
+
+
+    font-weight: normal;
+
+
+    color: var(--ouro);
+
+
+}
+#caracteristicas-sobrevivente{
+
+
+    display:block;
+
+    width:100%;
+
+    margin:0;
+
+    line-height: 2.2;
+    text-align: center;
+
+
+    font-size: 1.25rem;
+
+
+    color: #4d3318;
+
+
+}
+#caracteristicas-sobrevivente strong{
+
+
+    color:#2b1a12;
+
+
+}
+.descricao-recurso{
+
+
+     width: 100%;
+    text-align: center;
+
+
+    line-height: 1.8;
+
+
+    font-size: 1.15rem;
+
+
+    color:#4d3318;
+
+
+}
+.descricao-recurso strong{
+
+
+    display:block;
+
+    width:100%;
+
+    margin:0;
+
+    text-align:center;
+
+    font-size:1.18rem;
+
+
+}
+.pagina-classe h3::before{
+
+
+    content:"";
+
+
+    display:block;
+
+
+    width:220px;
+    height:2px;
+    margin:12px auto 0;
+
+
+    background:
+        linear-gradient(
+            to right,
+            transparent,
+            var(--ouro),
+            transparent
+        );
+
+
+}
+.pagina-classe h3::after{
+
+
+    content:"";
+
+
+    display:block;
+
+
+    width:220px;
+    height:2px;
+
+
+    margin:12px auto 0;
+
+
+    background:
+        linear-gradient(
+            to right,
+            transparent,
+            var(--ouro),
+            transparent
+        );
+
+
+}
+/* ================================================= */
+/*             MOLDURA DA FOLHA DE CLASSE            */
+/* ================================================= */
+
+
+.moldura-classe{
+
+
+    position:absolute;
+
+
+    top:25px;
+    right:55px;
+    bottom:25px;
+    left:55px;
+
+
+    border:3px solid rgba(112, 32, 0, 0.55);
+
+
+    pointer-events:none;
+
+
+}
+
+
+.moldura-classe::before{
+
+
+    content:"";
+
+
+    position:absolute;
+
+
+    top:14px;
+    left:14px;
+    right:14px;
+    bottom:14px;
+
+
+    border:1px solid rgba(112, 32, 0, 0.55);
+
+
+}
+.canto-virar-sobrevivente::before{
+
+
+    content:"";
+
+
+    position:absolute;
+
+
+    inset:0;
+
+
+    background:#e9dcb9;
+
+
+    clip-path:polygon(
+        100% 0,
+        100% 100%,
+        0 100%
+    );
+    background:
+
+
+linear-gradient(
+
+
+    135deg,
+
+
+    #f7edd2,
+
+
+    #e6d5ac
+
+
+);
+        box-shadow:
+        -4px -4px 8px rgba(0,0,0,.18);
+}
+.canto-virar-sobrevivente{
+
+
+    position:absolute;
+
+
+    width:90px;
+    height:90px;
+
+
+    right:0;
+    bottom:0;
+
+
+    cursor:pointer;
+
+
+    transition:.25s;
+
+
+    transform-origin:bottom right;
+
+
+}
+.canto-virar-sobrevivente:hover{
+
+
+    transform:
+        rotate(-8deg)
+        translate(-6px,-6px);
+
+
+}
+/* ================================================= */
+/*                   PÁGINA FICHA                    */
+/* ================================================= */
+
+.pagina-ficha{
+
+    display:grid;
+
+    grid-template-columns: 1fr 1fr 1fr;
+
+    grid-template-rows: 1fr 1fr;
+
+    gap:30px;
+
+    padding:45px 85px;
+
+    box-sizing:border-box;
+
+    z-index:8;
+
+}
+
+
+/* ================================================= */
+/*                    BLOCOS                         */
+/* ================================================= */
+
+.bloco{
+
+    box-sizing:border-box;
+
+    z-index:8;
+
+    border:2px solid rgba(112,32,0,.55);
+
+    padding:25px;
+
+}
+
+
+/* ================================================= */
+/*                 TÍTULOS DOS BLOCOS                */
+/* ================================================= */
+
+.bloco h2{
+
+    position:absolute;
+
+    top:-22px;
+
+    left:20px;
+
+    margin:0;
+
+    padding:0 12px;
+
+    background:#efe3c5;
+
+    font-family:"Kings", serif;
+
+    font-size:2rem;
+
+    font-weight:normal;
+
+    color:var(--ouro);
+
+}
+
+
+.bloco-personagem{
+    grid-column:1;
+    grid-row:1;
+}
+
+.bloco-inventario{
+    grid-column:1;
+    grid-row:2;
+}
+
+.bloco-atributos{
+    grid-column:2;
+    grid-row:1 / 3;
+}
+
+.bloco-status{
+    grid-column:3;
+    grid-row:1;
+}
+
+.bloco-habilidades{
+    grid-column:3;
+    grid-row:2;
+}
+/* ================================================= */
+/*                  MOLDURA FICHA                    */
+/* ================================================= */
+
+
+.moldura-ficha::before{
+
+
+    content:"";
+
+
+    position:absolute;
+
+
+    top:14px;
+    left:14px;
+    right:14px;
+    bottom:14px;
+
+
+    border:1px solid rgba(112, 32, 0, 0.55);
+
+
+}
+.moldura-ficha{
+
+
+    position:absolute;
+
+
+    top:25px;
+    right:55px;
+    bottom:25px;
+    left:55px;
+
+
+    border:3px solid rgba(112, 32, 0, 0.55);
+
+
+    pointer-events:none;
+
+
+}
+.canto-virar-ficha::before{
+
+
+    content:"";
+
+
+    position:absolute;
+
+
+    inset:0;
+
+
+    background:#e9dcb9;
+
+
+    clip-path:polygon(
+        100% 0,
+        100% 100%,
+        0 100%
+    );
+    background:
+
+
+linear-gradient(
+
+
+    135deg,
+
+
+    #f7edd2,
+
+
+    #e6d5ac
+
+
+);
+        box-shadow:
+        -4px -4px 8px rgba(0,0,0,.18);
+}
+.canto-virar-ficha{
+
+
+    position:absolute;
+
+
+    width:90px;
+    height:90px;
+
+
+    right:0;
+    bottom:0;
+
+
+    cursor:pointer;
+
+
+    transition:.25s;
+
+
+    transform-origin:bottom right;
+
+
+}
+.canto-virar-ficha:hover{
+
+
+    transform:
+        rotate(-8deg)
+        translate(-6px,-6px);
+
+
+}
+/* ================================================= */
+/*                    CAPA                           */
+/* ================================================= */
+
+
+.conteudo{
+
+
+    position: relative;
+
+
+    left: 40px;
+
+
+}
+
+
+/* ================================================= */
+/*                    TÍTULOS                        */
+/* ================================================= */
+
+
+h1{
+
+
+    margin-top: 150px;
+
+
+    text-align: center;
+
+
+    font-family: "MedievalSharp", serif;
+    font-size: 4em;
+
+
+    color: var(--ouro-escuro);
+
+
+}
+
+
+/* ================================================= */
+/*                  TEXTOS GERAIS                    */
+/* ================================================= */
+
+
+label{
+
+
+    display: block;
+
+
+    margin-bottom: 30px;
+    margin-top: 50px;
+
+
+    text-align: center;
+
+
+    font-family: "Metamorphous", serif;
+    font-size: 1.75em;
+
+
+    color: rgb(54, 24, 0)
+
+
+}
+
+
+p{
+    display: inline-block;
+
+
+    margin-top: 40px;
+    margin-bottom: 10px;
+    margin-left: 50px;
+    margin-right: 50px;
+
+
+    text-align: center;
+
+
+    font-family: "Metamorphous", serif;
+    font-size: 1.45em;
+
+
+    color: var(--marrom-placa);
+}
+.status{
+
+
+    display: flex;
+
+
+    justify-content: space-between;
+
+
+}
+
+
+
+
+
+
+/* ================================================= */
+/*                    INPUTS                         */
+/* ================================================= */
+
+
+input{
+
+
+    display: block;
+
+
+    width: 320px;
+
+
+    margin: 0 auto;
+
+
+    padding: 8px;
+
+
+    text-align: center;
+
+
+    font-family: "MedievalSharp", serif;
+    font-size: 1.75em;
+
+
+    color: var(--ouro-claro);
+
+
+    background-color: var(--marrom-escuro);
+
+
+    border: 2px solid var(--ouro-transparente);
+    border-radius: 6px;
+
+
+    transition: .2s;
+
+
+}
+/* ================================================= */
+/*                     PLACA                         */
+/* ================================================= */
+.dados{
+
+
+    position: relative;
+
+
+    width: 450px;
+
+
+    margin: 20px auto;
+
+
+    padding-bottom: 40px;
+
+
+    border: 4px solid rgba(200, 156, 60, 0);
+
+
+     outline: 2px solid rgba(255,224,138,.25);
+
+
+    outline-offset: -12px;
+
+
+ background:
+ linear-gradient(
+    to bottom,
+    rgba(116,56,8,.45),
+    rgba(116,50,8,.50),
+    rgba(116,42,8,.55)
+),
+        url("../assets/textures/golden-texture.jpg");
+
+
+    background-repeat: repeat;
+    background-size: 460px;
+    box-shadow: 0 0 40px 15px rgba(0,0,0,.85);
+}
+.prego{
+
+
+    position: absolute;
+
+
+    width: 14px;
+    height: 14px;
+
+
+    border-radius: 50%;
+
+
+    background:
+        radial-gradient(
+            circle at 35% 35%,
+            #ffeeb5 0%,
+            #e3bd62 30%,
+            #b8872c 70%,
+            #6d4312 100%
+        );
+
+
+    border: 1px solid rgba(95,55,10,.6);
+
+
+    box-shadow:
+        inset 1px 1px 1px rgba(255,255,255,.45),
+        inset -1px -1px 1px rgba(80,45,10,.45),
+        0 2px 4px rgba(0,0,0,.45);
+
+
+    z-index: 10;
+
+
+}
+.se{
+
+
+    top: 15px;
+    left: 15px;
+
+
+}
+.sd{
+
+
+    top: 15px;
+    right: 15px;
+
+
+}
+.ie{
+
+
+    bottom: 15px;
+    left: 15px;
+
+
+}
+.id{
+
+
+    bottom: 15px;
+    right: 15px;
+
+
+}
+
+
+/* ================================================= */
+/*                     BRASÃO                        */
+/* ================================================= */
+
+
+.brasao{
+
+
+    display: block;
+
+
+    width: 240px;
+
+
+    margin: 25px auto;
+
+
+  filter:
+        drop-shadow(0 0 25px rgba(255,230,170,.15))
+        drop-shadow(0 0 50px rgba(255,230,170,.08))
+        drop-shadow(0 10px 18px rgba(0,0,0,.75));
+
+
+}
+
+
+/* ================================================= */
+/*                  POPUP DO VÍNCULO                 */
+/* ================================================= */
+
+
+.overlay{
+
+
+    position: fixed;
+
+
+    inset: 0;
+
+
+    display: none;
+
+
+    justify-content: center;
+
+
+    align-items: center;
+
+
+    background: rgba(0,0,0,.75);
+
+
+    backdrop-filter: blur(4px);
+
+
+    z-index: 999;
+
+
+}
+
+
+.popup-vinculo{
+
+
+    width: 800px;
+
+
+    max-width: 90%;
+
+
+    padding: 60px;
+
+
+    border: 3px solid var(--ouro);
+
+
+    outline: 2px solid rgba(255,224,138,.25);
+
+
+    outline-offset: -12px;
+
+
+    background:
+        linear-gradient(
+            rgba(20,12,8,.95),
+            rgba(20,12,8,.95)
+        ),
+        url("../assets/textures/leather-texture-seamless.jpg");
+
+
+    background-repeat: repeat;
+
+
+    background-size: 260px;
+
+
+    box-shadow:
+        0 0 60px rgba(0,0,0,.75);
+
+
+    animation: aparecer .35s ease;
+
+
+}
+
+
+/* ================================================= */
+/*             TÍTULO DO POPUP                       */
+/* ================================================= */
+
+
+.popup-vinculo h1{
+
+
+    margin-top: 0;
+
+
+    margin-bottom: 35px;
+
+
+    font-size: 3em;
+
+
+}
+
+
+/* ================================================= */
+/*              TEXTO DO POPUP                       */
+/* ================================================= */
+
+
+.vinculo p{
+
+
+    display: block;
+
+
+    max-width: 650px;
+
+
+    margin: 0 auto 40px;
+
+
+    text-align: center;
+
+
+    line-height: 1.45em;
+
+
+    letter-spacing: .5px;
+
+
+    font-family: "Marck Script", cursive;
+
+
+    font-size: 2em;
+
+
+    color: var(--ouro-magico);
+
+
+}
+.enter-popup{
+
+
+    display: block;
+
+
+    margin-top: 18px;
+
+
+    text-align: center;
+
+
+    font-family: "Metamorphous", serif;
+
+
+    font-size: .95em;
+
+
+    color: rgba(255,224,138,.55);
+
+
+}
+
+
+/* ================================================= */
+/*              LABEL DO POPUP                       */
+/* ================================================= */
+
+
+.vinculo label{
+
+
+    display: block;
+
+
+    margin: 0 0 20px;
+
+
+    text-align: center;
+
+
+    color: var(--ouro);
+
+
+}
+
+
+/* ================================================= */
+/*             INPUT DO POPUP                        */
+/* ================================================= */
+
+
+#vinculo{
+
+
+    width: 420px;
+
+
+    max-width: 90%;
+
+
+    margin: 0 auto;
+
+
+}
+
+
+/* ================================================= */
+/*                 ANIMAÇÃO                          */
+/* ================================================= */
+
+
+@keyframes aparecer{
+
+
+    from{
+
+
+        opacity: 0;
+
+
+        transform: scale(.92);
+
+
+    }
+
+
+    to{
+
+
+        opacity: 1;
+
+
+        transform: scale(1);
+
+
+    }
+
+
+}
+/* ================================================= */
+/*            ABERTURA DO GRIMÓRIO                   */
+/* ================================================= */
+.livro.aberto .capa{
+
+
+    transform: rotateY(-170deg);
+
+
+}
+
+
+.livro.aberto .miolo{
+
+
+    opacity: 1;
+
+
+}
+.pagina.virada{
+
+
+    transform:rotateY(-180deg);
+
+
+}
+
