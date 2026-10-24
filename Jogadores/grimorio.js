@@ -180,33 +180,56 @@ if(personagemAtual.vinculo === vinculo.value){
 // PÁGINAS
 // =========================================
 
-paginas.forEach(function(pagina){
+paginas.forEach(function(pagina) {
 
     const canto = pagina.querySelector("[class^='canto-virar']");
 
-    if(!canto) return;
+    if (!canto) return;
 
-    canto.addEventListener("click", virarPaginaAtual);
+    canto.addEventListener("click", function(event) {
+        virarPagina(event, pagina);
+    });
 
 });
 
-function virarPaginaAtual(){
+function virarPagina(event, pagina) {
 
-    if(paginaAtual >= paginas.length - 1) return;
+    // Impede que um clique durante a animação
+    // faça o livro avançar novamente.
+    if (pagina.classList.contains("virada")) return;
 
-    const pagina = paginas[paginaAtual];
+    // Impede novas viradas enquanto a animação
+    // anterior ainda está em andamento.
+    if (livro.dataset.virando === "true") return;
 
+    // Confirma que esta é a próxima página
+    // na sequência do HTML.
+    if (paginas[paginaAtual] !== pagina) return;
+
+    livro.dataset.virando = "true";
+
+    // Inicia a animação.
     pagina.classList.add("virada");
 
-    setTimeout(function(){
+    // Aguarda a transição terminar.
+    function finalizarVirada(evento) {
+
+        if (evento.target !== pagina) return;
+        if (evento.propertyName !== "transform") return;
+
+        pagina.removeEventListener("transitionend", finalizarVirada);
 
         pagina.style.zIndex = "0";
 
-    },1000); // mesmo tempo da transition
+        paginaAtual++;
 
-    paginaAtual++;
+        livro.dataset.virando = "false";
+    }
+
+    pagina.addEventListener("transitionend", finalizarVirada);
 
 }
+
 // =========================================
 // CANTINHO DO DESENVOLVEDOR
 // =========================================
