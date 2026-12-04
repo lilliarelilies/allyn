@@ -32,9 +32,39 @@ let vinculoAtual = null;
 const CHAVE_ULTIMO_PERSONAGEM = "allyn_ultimo_personagem";
 
 function formatarNivelRomano(nivel) {
-    const numeros = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
-    const valor = Number(nivel) || 1;
-    return numeros[valor] || String(valor);
+
+    let valor = Math.floor(Number(nivel));
+
+    if (!Number.isFinite(valor) || valor < 1) {
+        valor = 1;
+    }
+
+    const simbolos = [
+        [1000, "M"],
+        [900, "CM"],
+        [500, "D"],
+        [400, "CD"],
+        [100, "C"],
+        [90, "XC"],
+        [50, "L"],
+        [40, "XL"],
+        [10, "X"],
+        [9, "IX"],
+        [5, "V"],
+        [4, "IV"],
+        [1, "I"]
+    ];
+
+    let resultado = "";
+
+    for (const [numero, simbolo] of simbolos) {
+        while (valor >= numero) {
+            resultado += simbolo;
+            valor -= numero;
+        }
+    }
+
+    return resultado;
 }
 
 function atualizarCapa(personagem) {
