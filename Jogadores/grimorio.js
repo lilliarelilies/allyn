@@ -345,6 +345,90 @@ if (vinculo) {
 }
 
 // =========================================
+// SALVAR CLASSE E NÍVEL NO SUPABASE
+// =========================================
+
+async function salvarClasseENivel() {
+
+    if (!personagemAtual || !vinculoAtual) return;
+
+    const campoNivel = document.getElementById("ficha-nivel");
+    const campoClasse = document.getElementById("ficha-classe");
+
+    const novoNivel = Number(campoNivel.value);
+    const novaClasse = campoClasse.value.trim();
+
+    if (!Number.isInteger(novoNivel) || novoNivel < 1) {
+        alert("O nível precisa ser um número inteiro maior que zero.");
+        preencherFichaPersonagem(personagemAtual);
+        return;
+    }
+
+    if (!novaClasse || novaClasse.length > 80) {
+        alert("A classe precisa ter entre 1 e 80 caracteres.");
+        preencherFichaPersonagem(personagemAtual);
+        return;
+    }
+
+    campoNivel.disabled = true;
+    campoClasse.disabled = true;
+
+    try {
+
+        const { data, error } = await supabaseClient.rpc(
+            "atualizar_personagem",
+            {
+                p_nome: personagemAtual.nome,
+                p_vinculo: vinculoAtual,
+                p_classe: novaClasse,
+                p_nivel: novoNivel,
+                p_exposicao: personagemAtual.exposicao ?? 0
+            }
+        );
+
+        if (error) throw error;
+
+        if (!data || data.ok !== true) {
+            throw new Error(data?.erro || "Não foi possível salvar os dados.");
+        }
+
+        // Atualiza os dados locais somente depois da confirmação do Supabase.
+        personagemAtual.nivel = novoNivel;
+        personagemAtual.classe = novaClasse;
+
+        atualizarCapa(personagemAtual);
+
+        console.log("Classe e nível salvos no Supabase.");
+
+    } catch (erro) {
+
+        console.error("Erro ao salvar classe e nível:", erro);
+
+        alert(erro.message || "Não foi possível salvar as alterações.");
+        preencherFichaPersonagem(personagemAtual);
+        atualizarCapa(personagemAtual);
+
+    } finally {
+
+        campoNivel.disabled = false;
+        campoClasse.disabled = false;
+
+    }
+
+}
+
+const campoNivelFicha = document.getElementById("ficha-nivel");
+const campoClasseFicha = document.getElementById("ficha-classe");
+
+if (campoNivelFicha) {
+    campoNivelFicha.addEventListener("change", salvarClasseENivel);
+}
+
+if (campoClasseFicha) {
+    campoClasseFicha.addEventListener("change", salvarClasseENivel);
+}
+
+// =========================================
 // PÁGINAS
 // =========================================
 
