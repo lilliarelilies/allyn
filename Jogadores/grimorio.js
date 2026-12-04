@@ -23,6 +23,7 @@ const paginas = document.querySelectorAll(".pagina");
 let paginaAtual = 0;
 let personagemAtual = null;
 let criandoPersonagem = false;
+let vinculoAtual = null;
 
 // =========================================
 // PREENCHER FICHA DO PERSONAGEM
@@ -34,6 +35,9 @@ function preencherFichaPersonagem(personagem) {
     const campoNivel = document.getElementById("ficha-nivel");
     const campoClasse = document.getElementById("ficha-classe");
 
+    const fotoPreview = document.getElementById("foto-preview");
+    const placeholderFoto = document.getElementById("placeholder-foto");
+
     if (campoNome) {
         campoNome.value = personagem.nome ?? "";
     }
@@ -44,6 +48,36 @@ function preencherFichaPersonagem(personagem) {
 
     if (campoClasse) {
         campoClasse.value = personagem.classe ?? "Sobrevivente";
+    }
+
+    // Recuperar foto do Supabase
+    if (personagem.id && fotoPreview) {
+
+        const caminho = `${personagem.id}/retrato`;
+
+        const { data } = supabaseClient
+            .storage
+            .from("retratos-personagens")
+            .getPublicUrl(caminho);
+
+        fotoPreview.src = `${data.publicUrl}?v=${Date.now()}`;
+        fotoPreview.hidden = false;
+
+        if (placeholderFoto) {
+            placeholderFoto.hidden = true;
+        }
+
+    } else {
+
+        if (fotoPreview) {
+            fotoPreview.hidden = true;
+            fotoPreview.removeAttribute("src");
+        }
+
+        if (placeholderFoto) {
+            placeholderFoto.hidden = false;
+        }
+
     }
 
 }
@@ -195,11 +229,11 @@ if (vinculo) {
             // PERSONAGEM CARREGADO
             // =====================================
 
-            personagemAtual = data;
+          personagemAtual = data;
+vinculoAtual = vinculoPersonagem;
 
-            // Atualiza os campos visuais da ficha com os dados recebidos do Supabase.
-            preencherFichaPersonagem(personagemAtual);
-
+// Atualiza os campos visuais da ficha com os dados recebidos do Supabase.
+preencherFichaPersonagem(personagemAtual);
             if (DEBUG) {
 
                 console.log(
@@ -254,7 +288,7 @@ paginas.forEach(function(pagina) {
 });
 
 // =========================================
-//       PRÉ-VISUALIZAÇÃO DA FOTO
+// FOTO DO PERSONAGEM
 // =========================================
 
 const inputFoto = document.getElementById("input-foto");
@@ -263,29 +297,103 @@ const placeholderFoto = document.getElementById("placeholder-foto");
 
 if (inputFoto) {
 
-    inputFoto.addEventListener("change", function() {
+    inputFoto.addEventListener("change", async function() {
 
         const arquivo = inputFoto.files[0];
 
         if (!arquivo) return;
 
-        if (!arquivo.type.startsWith("image/")) {
+        // Verificar formato
+        const tiposPermitidos = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
 
-            alert("Selecione um arquivo de imagem.");
+        if (!tiposPermitidos.includes(arquivo.type)) {
+
+            alert("Selecione uma imagem JPG, PNG ou WebP.");
 
             inputFoto.value = "";
+            return;
+
+        }
+
+        // Verificar tamanho
+        if (arquivo.size > 5 * 1024 * 1024) {
+
+            alert("A imagem deve ter no máximo 5 MB.");
+
+            inputFoto.value = "";
+            return;
+
+        }
+
+        // Pré-visualização
+        const imagemURL = URL.createObjectURL(arquivo);
+
+        fotoPreview.src = imagemURL;
+        fotoPreview.hidden = false;
+
+        if (placeholderFoto) {
+            placeholderFoto.hidden = true;
+        }
+
+        // Verificar personagem e vínculo
+        if (!personagemAtual || !vinculoAtual) {
+
+            alert("Não foi possível identificar o personagem.");
 
             return;
 
         }
 
-        const imagemURL = URL.createObjectURL(arquivo);
+        inputFoto.disabled = true;
 
-        fotoPreview.src = imagemURL;
+        try {
 
-        fotoPreview.hidden = false;
+            const formulario = new FormData();
 
-        placeholderFoto.hidden = true;
+            formulario.append("nome", personagemAtual.nome);
+            formulario.append("vinculo", vinculoAtual);
+            formulario.append("foto", arquivo);
+
+            const { data, error } = await supabaseClient.functions.invoke(
+                "salvar-retrato-personagem",
+                {
+                    body: formulario
+                }
+            );
+
+            if (error) throw error;
+
+            if (!data || data.ok !== true) {
+
+                throw new Error(
+                    data?.erro || "Não foi possível salvar a foto."
+                );
+
+            }
+
+            // Atualizar imagem com o endereço salvo
+            fotoPreview.src = `${data.url}?v=${Date.now()}`;
+
+            console.log("Foto salva no Supabase!");
+
+        } catch (erro) {
+
+            console.error("Erro ao salvar foto:", erro);
+
+            alert(
+                erro.message ||
+                "Não foi possível salvar a foto."
+            );
+
+        } finally {
+
+            inputFoto.disabled = false;
+
+        }
 
     });
 
