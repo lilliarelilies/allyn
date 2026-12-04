@@ -1,8 +1,5 @@
-console.log("Allyn RPG iniciado!");
 
-// =========================================
-// MODO DESENVOLVEDOR
-// =========================================
+console.log("Allyn RPG iniciado!");
 
 const DEBUG = true;
 
@@ -19,11 +16,9 @@ const tituloPopup = document.getElementById("titulo-popup");
 const textoPopup = document.getElementById("texto-popup");
 
 const livro = document.querySelector(".livro");
-const capa = document.querySelector(".capa");
 const miolo = document.querySelector(".miolo");
 
 const paginas = document.querySelectorAll(".pagina");
-const cantos = document.querySelectorAll("[class^='canto-virar']");
 
 let paginaAtual = 0;
 let personagemAtual = null;
@@ -35,41 +30,53 @@ let criandoPersonagem = false;
 
 if (nome) {
 
-    nome.addEventListener("keydown", function(event){
+    nome.addEventListener("keydown", async function(event) {
 
-        if(event.key !== "Enter") return;
+        if (event.key !== "Enter") return;
 
-        if(nome.value.trim() === "") return;
+        const nomePersonagem = nome.value.trim();
 
-        personagemAtual = JSON.parse(
-            localStorage.getItem(nome.value)
-        );
+        if (!nomePersonagem) return;
 
-if(personagemAtual){
+        try {
 
-    criandoPersonagem = false;
+            const { data, error } = await supabaseClient
+                .rpc("verificar_personagem", {
+                    p_nome: nomePersonagem
+                });
 
-    tituloPopup.textContent = "Confirmar Vínculo";
+            if (error) throw error;
 
-    textoPopup.textContent =
-    "Este grimório já possui um portador. Digite seu vínculo para abrir o grimório.";
+            criandoPersonagem = data !== true;
 
-}else{
+            if (criandoPersonagem) {
 
-    criandoPersonagem = true;
+                tituloPopup.textContent = "Firmar Vínculo";
 
-    tituloPopup.textContent = "Firmar Vínculo";
+                textoPopup.textContent =
+                    "Este grimório ainda não possui um portador. Escolha um vínculo que ligará sua alma a estas páginas.";
 
-    textoPopup.textContent =
-    "Este grimório ainda não possui um portador. Escolha um vínculo que ligará sua alma a estas páginas.";
+            } else {
 
-}
+                tituloPopup.textContent = "Confirmar Vínculo";
 
-        overlay.style.display = "flex";
+                textoPopup.textContent =
+                    "Este grimório já possui um portador. Digite seu vínculo para abrir o grimório.";
 
-        vinculo.value = "";
+            }
 
-        vinculo.focus();
+            overlay.style.display = "flex";
+
+            vinculo.value = "";
+            vinculo.focus();
+
+        } catch (erro) {
+
+            console.error("Erro ao verificar personagem:", erro);
+
+            alert("Não foi possível consultar o Supabase.");
+
+        }
 
     });
 
@@ -79,103 +86,128 @@ if(personagemAtual){
 // ABRIR GRIMÓRIO
 // =========================================
 
-function abrirGrimorio(){
+function abrirGrimorio() {
 
-    // Fecha o popup
     overlay.style.display = "none";
 
-    // Abre o livro
     livro.classList.add("aberto");
 
-    setTimeout(function(){
+    setTimeout(function() {
 
         miolo.style.pointerEvents = "auto";
 
-    },1800);
+    }, 1800);
 
 }
+
 // =========================================
-// CONFIRMAR VÍNCULO
+// CONFIRMAR OU FIRMAR VÍNCULO
 // =========================================
 
-if(vinculo){
+if (vinculo) {
 
-    vinculo.addEventListener("keydown", function(event){
+    vinculo.addEventListener("keydown", async function(event) {
 
-        if(event.key !== "Enter") return;
+        if (event.key !== "Enter") return;
 
-        if(vinculo.value.trim() === "") return;
+        const nomePersonagem = nome.value.trim();
+        const vinculoPersonagem = vinculo.value;
 
-        // =====================================
-        // PERSONAGEM NOVO
-        // =====================================
+        if (!nomePersonagem || vinculoPersonagem.length === 0) return;
 
-        if(criandoPersonagem){
+        vinculo.disabled = true;
 
-            personagemAtual = {
+        try {
 
-                nome: nome.value,
+            let data;
+            let error;
 
-                vinculo: vinculo.value,
+            // =====================================
+            // NOVO PERSONAGEM
+            // =====================================
 
-                classe: "Sobrevivente",
+            if (criandoPersonagem) {
 
-                nivel: 1,
+                ({ data, error } = await supabaseClient
+                    .rpc("criar_personagem", {
 
-                exposicao: 0
+                        p_nome: nomePersonagem,
+                        p_vinculo: vinculoPersonagem
 
-            };
-
-            localStorage.setItem(
-                personagemAtual.nome,
-                JSON.stringify(personagemAtual)
-            );
-
-
-            if(DEBUG){
-
-                console.log("Novo personagem criado:");
-
-                console.table(personagemAtual);
-
-                console.log("Local Storage:");
-
-                console.table(localStorage);
+                    }));
 
             }
 
-        abrirGrimorio();
+            // =====================================
+            // PERSONAGEM EXISTENTE
+            // =====================================
 
-        return;
+            else {
 
-        }
+                ({ data, error } = await supabaseClient
+                    .rpc("abrir_personagem", {
 
-        // =====================================
-        // PERSONAGEM EXISTENTE
-        // =====================================
+                        p_nome: nomePersonagem,
+                        p_vinculo: vinculoPersonagem
 
-if(personagemAtual.vinculo === vinculo.value){
+                    }));
 
-    if(DEBUG){
+            }
 
-        console.log("Personagem carregado:");
+            if (error) throw error;
 
-        console.table(personagemAtual);
+            if (!data || data.ok !== true) {
 
-    }
+                alert(
+                    data?.erro ||
+                    "Não foi possível concluir o vínculo."
+                );
 
-    abrirGrimorio();
+                return;
 
+            }
 
-        }else{
+            // =====================================
+            // PERSONAGEM CARREGADO
+            // =====================================
 
-            alert("Vínculo incorreto.");
+            personagemAtual = data;
+
+            if (DEBUG) {
+
+                console.log(
+                    criandoPersonagem
+                        ? "Novo personagem criado:"
+                        : "Personagem carregado:"
+                );
+
+                console.table({
+                    nome: personagemAtual.nome,
+                    classe: personagemAtual.classe,
+                    nivel: personagemAtual.nivel,
+                    exposicao: personagemAtual.exposicao
+                });
+
+            }
+
+            abrirGrimorio();
+
+        } catch (erro) {
+
+            console.error("Erro no vínculo:", erro);
+
+            alert("Ocorreu um erro ao comunicar com o Supabase.");
+
+        } finally {
+
+            vinculo.disabled = false;
 
         }
 
     });
 
 }
+
 // =========================================
 // PÁGINAS
 // =========================================
@@ -187,72 +219,47 @@ paginas.forEach(function(pagina) {
     if (!canto) return;
 
     canto.addEventListener("click", function(event) {
+
         virarPagina(event, pagina);
+
     });
 
 });
 
 function virarPagina(event, pagina) {
 
-    // Impede que um clique durante a animação
-    // faça o livro avançar novamente.
     if (pagina.classList.contains("virada")) return;
 
-    // Impede novas viradas enquanto a animação
-    // anterior ainda está em andamento.
     if (livro.dataset.virando === "true") return;
 
-    // Confirma que esta é a próxima página
-    // na sequência do HTML.
     if (paginas[paginaAtual] !== pagina) return;
 
     livro.dataset.virando = "true";
 
-    // Inicia a animação.
     pagina.classList.add("virada");
 
-    // Aguarda a transição terminar.
     function finalizarVirada(evento) {
 
         if (evento.target !== pagina) return;
+
         if (evento.propertyName !== "transform") return;
 
-        pagina.removeEventListener("transitionend", finalizarVirada);
+        pagina.removeEventListener(
+            "transitionend",
+            finalizarVirada
+        );
 
         pagina.style.zIndex = "0";
 
         paginaAtual++;
 
         livro.dataset.virando = "false";
-    }
-
-    pagina.addEventListener("transitionend", finalizarVirada);
-
-}
-
-// =========================================
-// CANTINHO DO DESENVOLVEDOR
-// =========================================
-
-if(DEBUG){
-
-    console.log("Conteúdo atual do Local Storage:");
-
-    for(let i = 0; i < localStorage.length; i++){
-
-        const chave = localStorage.key(i);
-
-        console.log(chave);
-
-        console.table(
-            JSON.parse(localStorage.getItem(chave))
-        );
 
     }
 
-}
-// =========================================
-// APAGAR TODOS OS PERSONAGENS (DESENVOLVIMENTO)
-// =========================================
+    pagina.addEventListener(
+        "transitionend",
+        finalizarVirada
+    );
 
-//localStorage.clear();
+}
