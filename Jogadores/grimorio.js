@@ -26,6 +26,74 @@ let criandoPersonagem = false;
 let vinculoAtual = null;
 
 // =========================================
+// MEMÓRIA DO ÚLTIMO PERSONAGEM NESTE COMPUTADOR
+// =========================================
+
+const CHAVE_ULTIMO_PERSONAGEM = "allyn_ultimo_personagem";
+
+function formatarNivelRomano(nivel) {
+    const numeros = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+    const valor = Number(nivel) || 1;
+    return numeros[valor] || String(valor);
+}
+
+function atualizarCapa(personagem) {
+    const capaNivel = document.querySelector(".status .nivel strong");
+    const capaClasse = document.querySelector(".status .classe strong");
+
+    if (capaNivel) {
+        capaNivel.textContent = "Nível " + formatarNivelRomano(personagem.nivel);
+    }
+
+    if (capaClasse) {
+        capaClasse.textContent = personagem.classe || "Sobrevivente";
+    }
+}
+
+function restaurarCapaPadrao() {
+    atualizarCapa({ nivel: 1, classe: "Sobrevivente" });
+}
+
+async function carregarDadosCapa(nomePersonagem) {
+    if (!nomePersonagem) {
+        restaurarCapaPadrao();
+        return null;
+    }
+
+    try {
+        const { data, error } = await supabaseClient.rpc(
+            "consultar_capa_personagem",
+            { p_nome: nomePersonagem }
+        );
+
+        if (error) throw error;
+
+        if (data && data.ok) {
+            atualizarCapa(data);
+            return data;
+        }
+
+        restaurarCapaPadrao();
+        return null;
+
+    } catch (erro) {
+        console.error("Erro ao carregar dados da capa:", erro);
+        return null;
+    }
+}
+
+// Recupera o último nome salvo somente neste navegador/computador.
+const ultimoPersonagemSalvo = localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM);
+
+if (ultimoPersonagemSalvo && nome) {
+    nome.value = ultimoPersonagemSalvo;
+    carregarDadosCapa(ultimoPersonagemSalvo);
+} else {
+    restaurarCapaPadrao();
+}
+
+
+// =========================================
 // PREENCHER FICHA DO PERSONAGEM
 // =========================================
 
@@ -97,6 +165,9 @@ if (nome) {
         if (!nomePersonagem) return;
 
         try {
+
+            // Atualiza a capa conforme o personagem digitado, antes do vínculo.
+            await carregarDadosCapa(nomePersonagem);
 
             const { data, error } = await supabaseClient
                 .rpc("verificar_personagem", {
@@ -229,11 +300,15 @@ if (vinculo) {
             // PERSONAGEM CARREGADO
             // =====================================
 
-          personagemAtual = data;
-vinculoAtual = vinculoPersonagem;
+            personagemAtual = data;
+            vinculoAtual = vinculoPersonagem;
 
-// Atualiza os campos visuais da ficha com os dados recebidos do Supabase.
-preencherFichaPersonagem(personagemAtual);
+            // Salva apenas o nome neste computador. O vínculo nunca é armazenado.
+            localStorage.setItem(CHAVE_ULTIMO_PERSONAGEM, personagemAtual.nome);
+
+            // Mantém capa e ficha sincronizadas com o registro do Supabase.
+            atualizarCapa(personagemAtual);
+            preencherFichaPersonagem(personagemAtual);
             if (DEBUG) {
 
                 console.log(
