@@ -25,6 +25,30 @@ let personagemAtual = null;
 let criandoPersonagem = false;
 
 // =========================================
+// PREENCHER FICHA DO PERSONAGEM
+// =========================================
+
+function preencherFichaPersonagem(personagem) {
+
+    const campoNome = document.getElementById("ficha-nome");
+    const campoNivel = document.getElementById("ficha-nivel");
+    const campoClasse = document.getElementById("ficha-classe");
+
+    if (campoNome) {
+        campoNome.value = personagem.nome ?? "";
+    }
+
+    if (campoNivel) {
+        campoNivel.value = personagem.nivel ?? 1;
+    }
+
+    if (campoClasse) {
+        campoClasse.value = personagem.classe ?? "Sobrevivente";
+    }
+
+}
+
+// =========================================
 // ABRIR POPUP
 // =========================================
 
@@ -172,6 +196,9 @@ if (vinculo) {
             // =====================================
 
             personagemAtual = data;
+
+            // Atualiza os campos visuais da ficha com os dados recebidos do Supabase.
+            preencherFichaPersonagem(personagemAtual);
 
             if (DEBUG) {
 
