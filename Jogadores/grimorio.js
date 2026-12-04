@@ -226,6 +226,44 @@ paginas.forEach(function(pagina) {
 
 });
 
+// =========================================
+//       PRÉ-VISUALIZAÇÃO DA FOTO
+// =========================================
+
+const inputFoto = document.getElementById("input-foto");
+const fotoPreview = document.getElementById("foto-preview");
+const placeholderFoto = document.getElementById("placeholder-foto");
+
+if (inputFoto) {
+
+    inputFoto.addEventListener("change", function() {
+
+        const arquivo = inputFoto.files[0];
+
+        if (!arquivo) return;
+
+        if (!arquivo.type.startsWith("image/")) {
+
+            alert("Selecione um arquivo de imagem.");
+
+            inputFoto.value = "";
+
+            return;
+
+        }
+
+        const imagemURL = URL.createObjectURL(arquivo);
+
+        fotoPreview.src = imagemURL;
+
+        fotoPreview.hidden = false;
+
+        placeholderFoto.hidden = true;
+
+    });
+
+}
+
 function virarPagina(event, pagina) {
 
     if (pagina.classList.contains("virada")) return;

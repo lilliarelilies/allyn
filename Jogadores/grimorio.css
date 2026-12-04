@@ -1123,6 +1123,184 @@ linear-gradient(
     grid-column:3;
     grid-row:2;
 }
+
+
+/* ========================================= */
+/*          BLOCO DE PERSONAGEM              */
+/* ========================================= */
+
+.bloco-personagem .dados-personagem {
+
+    display: flex;
+    align-items: center;
+
+    gap: 22px;
+
+    margin-top: 25px;
+
+    width: 100%;
+    min-height: 260px;
+
+    box-sizing: border-box;
+
+}
+
+/* ========================================= */
+/*                  FOTO                     */
+/* ========================================= */
+
+.bloco-personagem .foto-personagem {
+
+    width: 145px;
+    height: 250px;
+
+    flex-shrink: 0;
+
+    position: relative;
+
+    border: 2px solid var(--ouro-escuro);
+
+    background: rgba(112, 32, 0, .06);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    overflow: hidden;
+
+}
+
+.bloco-personagem #input-foto {
+
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    opacity: 0;
+
+    cursor: pointer;
+
+    z-index: 2;
+
+}
+
+/* ========================================= */
+/*              INFORMAÇÕES                  */
+/* ========================================= */
+
+.bloco-personagem .informacoes-personagem {
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    flex: 1;
+    min-width: 0;
+
+    min-height: 230px;
+
+}
+
+.bloco-personagem .informacoes-personagem div {
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 7px;
+
+}
+
+/* ========================================= */
+/*                  LABELS                   */
+/* ========================================= */
+
+.bloco-personagem .informacoes-personagem label {
+
+    margin: 0;
+
+    text-align: left;
+
+    font-family: "Metamorphous", serif;
+
+    font-size: .9rem;
+
+    color: var(--marrom-placa);
+
+}
+
+/* ========================================= */
+/*                  INPUTS                   */
+/* ========================================= */
+
+.bloco-personagem .informacoes-personagem input {
+
+    width: 100%;
+
+    box-sizing: border-box;
+
+    margin: 0;
+
+    padding: 9px 10px;
+
+    text-align: left;
+
+    font-family: "MedievalSharp", serif;
+
+    font-size: 1.05rem;
+
+    color: var(--marrom-escuro);
+
+    background: rgba(112, 32, 0, .07);
+
+    border: none;
+
+    border-bottom: 1px solid var(--ouro-escuro);
+
+    border-radius: 0;
+
+    outline: none;
+
+}
+
+.bloco-personagem .informacoes-personagem input:focus {
+
+    background: rgba(200, 156, 60, .12);
+
+    border-bottom: 2px solid var(--ouro);
+
+}
+/* ========================================= */
+/*          PRÉ-VISUALIZAÇÃO DA FOTO         */
+/* ========================================= */
+
+.bloco-personagem #foto-preview {
+
+    position: absolute;
+
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+
+    z-index: 1;
+
+}
+
+.bloco-personagem #placeholder-foto {
+
+    font-family: "MedievalSharp", serif;
+
+    color: var(--marrom-claro);
+
+    position: absolute;
+
+    z-index: 0;
+
+}
 /* ================================================= */
 /*                  MOLDURA FICHA                    */
 /* ================================================= */

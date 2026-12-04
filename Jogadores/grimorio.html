@@ -186,11 +186,70 @@
 
             <div class="moldura-ficha"></div>
 
-             <div  class="bloco bloco-personagem">
 
-                    <h2>Personagem</h2>
 
-           </div>
+<div class="bloco bloco-personagem">
+
+    <h2>Personagem</h2>
+
+    <div class="dados-personagem">
+
+        <!-- FOTO -->
+        <div class="foto-personagem">
+
+    <img
+        id="foto-preview"
+        alt="Foto do personagem"
+        hidden
+    >
+
+    <span id="placeholder-foto">Foto</span>
+
+    <input
+        type="file"
+        id="input-foto"
+        accept="image/*"
+    >
+
+</div>
+
+        <!-- INFORMAÇÕES -->
+        <div class="informacoes-personagem">
+
+            <div class="info-nome">
+                <label for="ficha-nome">Nome</label>
+                <input
+                    type="text"
+                    id="ficha-nome"
+                    placeholder="Nome do personagem"
+                >
+            </div>
+
+            <div class="info-nivel">
+                <label for="ficha-nivel">Nível</label>
+                <input
+                    type="number"
+                    id="ficha-nivel"
+                    min="1"
+                    value="1"
+                >
+            </div>
+
+            <div class="info-classe">
+                <label for="ficha-classe">Classe</label>
+                <input
+                    type="text"
+                    id="ficha-classe"
+                    value="Sobrevivente"
+                >
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
 
                <div class="bloco bloco-atributos">
 
