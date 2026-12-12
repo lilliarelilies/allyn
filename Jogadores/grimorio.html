@@ -340,6 +340,21 @@
                 <div class="bloco bloco-status">
 
                   <h2>Status</h2>
+<div class="status-recursos">
+<section class="status-recurso" data-status="vida">
+    <div class="status-cabecalho"><h3>Vida</h3><div class="status-valores"><input type="number" min="0" step="1" id="vida-atual" value="20" aria-label="vida atual"><span>/</span><input type="number" min="1" step="1" id="vida-max" value="20" aria-label="vida máxima"></div></div>
+    <div class="status-controles"><button type="button" data-ajuste="-1" aria-label="Diminuir vida">−</button><div class="status-barra" role="progressbar" aria-label="vida"><div class="status-preenchimento"></div></div><button type="button" data-ajuste="1" aria-label="Aumentar vida">+</button></div>
+</section>
+<section class="status-recurso" data-status="sanidade">
+    <div class="status-cabecalho"><h3>Sanidade</h3><div class="status-valores"><input type="number" min="0" step="1" id="sanidade-atual" value="20" aria-label="sanidade atual"><span>/</span><input type="number" min="1" step="1" id="sanidade-max" value="20" aria-label="sanidade máxima"></div></div>
+    <div class="status-controles"><button type="button" data-ajuste="-1" aria-label="Diminuir sanidade">−</button><div class="status-barra" role="progressbar" aria-label="sanidade"><div class="status-preenchimento"></div></div><button type="button" data-ajuste="1" aria-label="Aumentar sanidade">+</button></div>
+</section>
+<section class="status-recurso" data-status="exposicao">
+    <div class="status-cabecalho"><h3>Exposição</h3><div class="status-valores"><input type="number" min="0" max="100" step="1" id="exposicao-atual" value="0" aria-label="Exposição de teste"><span>%</span></div></div>
+    <div class="status-controles"><button type="button" data-ajuste="-1" aria-label="Diminuir exposição">−</button><div class="status-barra" role="progressbar" aria-label="Exposição"><div class="status-preenchimento"></div></div><button type="button" data-ajuste="1" aria-label="Aumentar exposição">+</button></div>
+    <p id="exposicao-descricao" aria-live="polite">Você é praticamente desconhecido.</p>
+</section>
+</div>
 
                   </div>
                <div class="bloco bloco-inventario">
