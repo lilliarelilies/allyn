@@ -2062,13 +2062,43 @@ input{
 .seletor-pericia[data-grau="0"] .bolinhas-pericia { color: var(--marrom-claro); }
 .seletor-pericia[data-grau="3"] .bolinhas-pericia { color: var(--marrom-placa); }
 
-/* Contador compacto, sem acrescentar rolagem à ficha. */
+/* Pontos disponíveis */
 .bloco-atributos .pontos-disponiveis {
-    height: 16px;
-    line-height: 16px;
-    text-align: center;
-    font-size: clamp(.65rem, 3.5cqw, .9rem);
+    box-sizing: border-box;
+    height: 49px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid var(--ouro-escuro);
     color: var(--marrom-placa);
+    text-align: center;
+    font-family: "MedievalSharp", serif;
     font-variant-numeric: tabular-nums;
 }
-.bloco-atributos .grupos-atributos { height: calc(100% - 16px); }
+.contador-pontos {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    line-height: 1.1;
+}
+.contador-pontos + .contador-pontos {
+    border-left: 1px solid var(--ouro-escuro);
+}
+.contador-pontos span {
+    font-size: clamp(.65rem, 3.6cqw, .9rem);
+}
+.contador-pontos strong {
+    font-size: clamp(.95rem, 5.2cqw, 1.3rem);
+    font-weight: normal;
+    color: var(--ouro-escuro);
+}
+.bloco-atributos .grupos-atributos {
+    height: calc(100% - 55px);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr);
+}
+.bloco-atributos .lista-pericias {
+    font-size: clamp(.65rem, min(4.2cqw, 1.95cqh), 1.05rem);
+}
