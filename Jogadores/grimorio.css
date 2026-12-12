@@ -2015,3 +2015,40 @@ input{
     padding: 2px 0;
 }
 .valor-pericia { flex-shrink: 0; }
+
+/* EDIÇÃO DOS ATRIBUTOS E GRAUS DE PERÍCIA */
+.bloco-atributos input.valor-atributo {
+    width: 2.4em;
+    min-width: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 2px;
+    box-sizing: border-box;
+    font-size: 1rem;
+    color: var(--marrom-placa);
+    background: rgba(112, 32, 0, .07);
+    border: 1px solid var(--ouro-escuro);
+    border-radius: 0;
+    appearance: textfield;
+}
+.valor-atributo::-webkit-inner-spin-button,
+.valor-atributo::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.seletor-pericia {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.nome-pericia { flex: 1; }
+.grau-pericia { flex-shrink: 0; font-family: sans-serif; font-size: .65em; letter-spacing: -1px; color: var(--ouro-escuro); }
+.seletor-pericia[data-grau="0"] .grau-pericia { color: var(--marrom-claro); }
+.seletor-pericia[data-grau="3"] .grau-pericia { color: var(--marrom-placa); }
+.seletor-pericia:focus-visible, .valor-atributo:focus-visible { outline: 2px solid var(--ouro-escuro); outline-offset: 2px; }
