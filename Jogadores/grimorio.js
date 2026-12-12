@@ -681,8 +681,10 @@ function atualizarPontosDisponiveis() {
         campo.min = "0";
         campo.max = String(Math.max(0, Math.min(limites.limiteAtributo, limites.atributos - usadosA + valorAtributo(campo))));
     });
-    const contador = document.getElementById("pontos-disponiveis");
-    if (contador) contador.textContent = "ATR " + (limites.atributos - usadosA) + "/" + limites.atributos + " · PER " + (limites.pericias - usadosP) + "/" + limites.pericias;
+    const contadorAtributos = document.getElementById("pontos-atributos");
+    const contadorPericias = document.getElementById("pontos-pericias");
+    if (contadorAtributos) contadorAtributos.textContent = (limites.atributos - usadosA) + " / " + limites.atributos;
+    if (contadorPericias) contadorPericias.textContent = (limites.pericias - usadosP) + " / " + limites.pericias;
 }
 
 botoesPericias.forEach(botao => {
