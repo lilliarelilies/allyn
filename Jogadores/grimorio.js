@@ -631,14 +631,23 @@ function virarPagina(event, pagina) {
 // =========================================
 // GRAUS DE TREINAMENTO DAS PERÍCIAS
 // =========================================
-const grausPericia = ["Sem treinamento", "Treinada", "Proficiente", "Mestre"];
-const simbolosGraus = ["○○○", "●○○", "●●○", "●●●"];
+const grausPericia = ["Sem treinamento", "Treinado", "Proficiente", "Mestre"];
+const bonusGraus = [0, 3, 6, 10];
+
+function atualizarModificadorPericia(botao) {
+    const grupo = botao.closest(".grupo-atributo");
+    const campo = grupo.querySelector("input.valor-atributo");
+    const atributo = Number.isInteger(campo.valueAsNumber) ? campo.valueAsNumber : 0;
+    const total = atributo + bonusGraus[Number(botao.dataset.grau)];
+    botao.closest("li").querySelector(".valor-pericia").textContent = (total >= 0 ? "+" : "") + total;
+}
 
 function definirGrauPericia(botao, grau) {
     botao.dataset.grau = String(grau);
-    botao.querySelector(".grau-pericia").textContent = simbolosGraus[grau];
+    botao.querySelector(".grau-pericia").textContent = grausPericia[grau];
     botao.title = grausPericia[grau];
     botao.setAttribute("aria-label", botao.querySelector(".nome-pericia").textContent + ": " + grausPericia[grau]);
+    atualizarModificadorPericia(botao);
 }
 
 document.querySelectorAll(".seletor-pericia").forEach(function(botao) {
@@ -648,7 +657,12 @@ document.querySelectorAll(".seletor-pericia").forEach(function(botao) {
 });
 
 document.querySelectorAll("input.valor-atributo").forEach(function(campo) {
+    function atualizarGrupo() {
+        campo.closest(".grupo-atributo").querySelectorAll(".seletor-pericia").forEach(atualizarModificadorPericia);
+    }
+    campo.addEventListener("input", atualizarGrupo);
     campo.addEventListener("change", function() {
         if (campo.value === "" || !Number.isInteger(campo.valueAsNumber)) campo.value = "0";
+        atualizarGrupo();
     });
 });
