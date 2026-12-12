@@ -2053,3 +2053,11 @@ input{
 .seletor-pericia[data-grau="0"] .grau-pericia { color: var(--marrom-claro); }
 .seletor-pericia[data-grau="3"] .grau-pericia { color: var(--marrom-placa); }
 .seletor-pericia:focus-visible, .valor-atributo:focus-visible { outline: 2px solid var(--ouro-escuro); outline-offset: 2px; }
+
+/* Indicadores de treinamento ao lado do nome */
+.seletor-pericia { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 3px; }
+.nome-pericia { grid-column: 1; grid-row: 1; }
+.grau-pericia { grid-column: 1 / -1; grid-row: 2; }
+.bolinhas-pericia { grid-column: 2; grid-row: 1; font-family: sans-serif; font-size: .65em; letter-spacing: -1px; color: var(--ouro-escuro); white-space: nowrap; }
+.seletor-pericia[data-grau="0"] .bolinhas-pericia { color: var(--marrom-claro); }
+.seletor-pericia[data-grau="3"] .bolinhas-pericia { color: var(--marrom-placa); }
