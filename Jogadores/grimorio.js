@@ -128,6 +128,8 @@ if (ultimoPersonagemSalvo && nome) {
 // =========================================
 
 function preencherFichaPersonagem(personagem) {
+    document.querySelectorAll('input.valor-atributo').forEach(campo => { campo.value = '0'; });
+    document.querySelectorAll('.seletor-pericia').forEach(botao => definirGrauPericia(botao, 0));
 
     const campoNome = document.getElementById("ficha-nome");
     const campoNivel = document.getElementById("ficha-nivel");
@@ -625,3 +627,28 @@ function virarPagina(event, pagina) {
     );
 
 }
+
+// =========================================
+// GRAUS DE TREINAMENTO DAS PERÍCIAS
+// =========================================
+const grausPericia = ["Sem treinamento", "Treinada", "Proficiente", "Mestre"];
+const simbolosGraus = ["○○○", "●○○", "●●○", "●●●"];
+
+function definirGrauPericia(botao, grau) {
+    botao.dataset.grau = String(grau);
+    botao.querySelector(".grau-pericia").textContent = simbolosGraus[grau];
+    botao.title = grausPericia[grau];
+    botao.setAttribute("aria-label", botao.querySelector(".nome-pericia").textContent + ": " + grausPericia[grau]);
+}
+
+document.querySelectorAll(".seletor-pericia").forEach(function(botao) {
+    botao.addEventListener("click", function() {
+        definirGrauPericia(botao, (Number(botao.dataset.grau) + 1) % 4);
+    });
+});
+
+document.querySelectorAll("input.valor-atributo").forEach(function(campo) {
+    campo.addEventListener("change", function() {
+        if (campo.value === "" || !Number.isInteger(campo.valueAsNumber)) campo.value = "0";
+    });
+});
