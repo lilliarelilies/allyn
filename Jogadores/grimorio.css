@@ -1955,7 +1955,7 @@ input{
 
 /* ATRIBUTOS E PERÍCIAS */
 .bloco-atributos {
-    padding: 18px 12px 12px;
+    padding: 12px 12px 4px;
     min-width: 0;
     min-height: 0;
     container-type: size;
@@ -1963,8 +1963,8 @@ input{
 .grupos-atributos {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(3, auto);
-    align-content: space-evenly;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    align-content: stretch;
     gap: 8px 12px;
     height: 100%;
     color: var(--marrom-placa);
@@ -1973,6 +1973,8 @@ input{
     min-width: 0;
     border-bottom: 1px solid var(--ouro-escuro);
     padding-bottom: 5px;
+    display: flex;
+    flex-direction: column;
 }
 .cabecalho-atributo {
     display: flex;
@@ -1984,7 +1986,7 @@ input{
 .cabecalho-atributo h3 {
     margin: 0;
     font-family: "Metamorphous", serif;
-    font-size: clamp(.7rem, 4.5cqw, 1rem);
+    font-size: clamp(.8rem, 4.8cqw, 1.15rem);
     color: var(--marrom-placa);
 }
 .valor-atributo {
@@ -1998,8 +2000,12 @@ input{
     padding: 0;
     margin: 0;
     font-family: "MedievalSharp", serif;
-    font-size: clamp(.7rem, 3.8cqw, .95rem);
-    line-height: 1.25;
+    font-size: clamp(.78rem, 4.2cqw, 1.05rem);
+    line-height: 1.2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
 }
 .lista-pericias li {
     display: flex;
