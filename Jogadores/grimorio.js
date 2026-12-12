@@ -150,6 +150,7 @@ function preencherFichaPersonagem(personagem) {
         campoClasse.value = personagem.classe ?? "Sobrevivente";
     }
     atualizarPontosDisponiveis();
+    preencherStatusPersonagem(personagem);
 
     // Recuperar foto do Supabase
     if (personagem.id && fotoPreview) {
@@ -718,3 +719,72 @@ camposAtributos.forEach(campo => {
     });
 });
 atualizarPontosDisponiveis();
+
+// STATUS — edição local para testes, sem gravação no Supabase
+const frasesExposicao = [
+    "Você é praticamente desconhecido.",
+    "Alguns inquisidores já ouviram falar de você.",
+    "Seu rosto circula entre os inquisidores.",
+    "Missões ficam muito mais difíceis.",
+    "Sua captura passa a ser prioridade.",
+    "Você foi encontrado."
+];
+
+function inteiroStatus(valor, minimo, maximo) {
+    const numero = Number(valor);
+    return Math.max(minimo, Math.min(maximo, Number.isFinite(numero) ? Math.floor(numero) : minimo));
+}
+
+function atualizarStatus(secao) {
+    const tipo = secao.dataset.status;
+    const atual = document.getElementById(tipo + "-atual");
+    const maximo = document.getElementById(tipo + "-max");
+    const limite = maximo ? inteiroStatus(maximo.value, 1, Number.MAX_SAFE_INTEGER) : 100;
+    const valor = inteiroStatus(atual.value, 0, limite);
+    if (maximo && maximo.value !== "") maximo.value = limite;
+    if (atual.value !== "") atual.value = valor;
+    atual.max = limite;
+    const barra = secao.querySelector(".status-barra");
+    const preenchimento = secao.querySelector(".status-preenchimento");
+    preenchimento.style.width = (100 * valor / limite) + "%";
+    barra.setAttribute("aria-valuemin", "0");
+    barra.setAttribute("aria-valuemax", String(limite));
+    barra.setAttribute("aria-valuenow", String(valor));
+    if (tipo === "exposicao") {
+        const t = valor / 100;
+        const cor = "rgb(" + [184,145,53].map((c,i) => Math.round(c*(1-t)+[12,10,8][i]*t)).join(",") + ")";
+        preenchimento.style.backgroundColor = cor;
+        atual.style.color = cor;
+        const descricao = document.getElementById("exposicao-descricao");
+        descricao.textContent = frasesExposicao[Math.min(5, Math.floor(valor / 20))];
+        descricao.style.color = cor;
+    }
+}
+
+function preencherStatusPersonagem(personagem) {
+    for (const tipo of ["vida", "sanidade"]) {
+        document.getElementById(tipo + "-max").value = 20;
+        document.getElementById(tipo + "-atual").value = 20;
+    }
+    document.getElementById("exposicao-atual").value = inteiroStatus(personagem.exposicao ?? 0, 0, 100);
+    document.querySelectorAll(".status-recurso").forEach(atualizarStatus);
+}
+
+document.querySelectorAll(".status-recurso").forEach(secao => {
+    const tipo = secao.dataset.status;
+    const atual = document.getElementById(tipo + "-atual");
+    secao.querySelectorAll("input").forEach(campo => {
+        campo.addEventListener("input", () => atualizarStatus(secao));
+        campo.addEventListener("change", () => {
+            if (campo.value === "") campo.value = campo.id.endsWith("-max") ? 1 : 0;
+            atualizarStatus(secao);
+        });
+    });
+    secao.querySelectorAll("[data-ajuste]").forEach(botao => {
+        botao.addEventListener("click", () => {
+            atual.value = Number(atual.value) + Number(botao.dataset.ajuste);
+            atualizarStatus(secao);
+        });
+    });
+    atualizarStatus(secao);
+});
