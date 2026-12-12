@@ -2105,9 +2105,9 @@ input{
 
 /* STATUS DO PORTADOR */
 .bloco-status { padding: 32px 12px 12px; min-height: 0; min-width: 0; container-type: size; }
-.status-recursos { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: clamp(8px, 4cqh, 16px); color: var(--marrom-placa); font-family: "MedievalSharp", serif; }
+.status-recursos { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: clamp(14px, 7cqh, 28px); color: var(--marrom-placa); font-family: "MedievalSharp", serif; }
 .status-recurso { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.status-recurso + .status-recurso { border-top: 1px solid var(--ouro-escuro); padding-top: clamp(8px, 4cqh, 16px); }
+.status-recurso + .status-recurso { border-top: 1px solid var(--ouro-escuro); padding-top: clamp(14px, 7cqh, 28px); }
 .status-cabecalho, .status-controles, .status-valores { display: flex; align-items: center; gap: 5px; }
 .status-cabecalho { justify-content: space-between; }
 .status-cabecalho h3 { margin: 0; font-family: "Metamorphous", serif; font-size: clamp(.8rem, 4.8cqw, 1.1rem); }
