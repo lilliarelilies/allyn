@@ -1952,3 +1952,60 @@ input{
 
 }
 
+
+/* ATRIBUTOS E PERÍCIAS */
+.bloco-atributos {
+    padding: 18px 12px 12px;
+    min-width: 0;
+    min-height: 0;
+    container-type: size;
+}
+.grupos-atributos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
+    align-content: space-evenly;
+    gap: 8px 12px;
+    height: 100%;
+    color: var(--marrom-placa);
+}
+.grupo-atributo {
+    min-width: 0;
+    border-bottom: 1px solid var(--ouro-escuro);
+    padding-bottom: 5px;
+}
+.cabecalho-atributo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 4px;
+}
+.cabecalho-atributo h3 {
+    margin: 0;
+    font-family: "Metamorphous", serif;
+    font-size: clamp(.7rem, 4.5cqw, 1rem);
+    color: var(--marrom-placa);
+}
+.valor-atributo {
+    border: 1px solid var(--ouro-escuro);
+    min-width: 1.4em;
+    text-align: center;
+    font-family: "MedievalSharp", serif;
+}
+.lista-pericias {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-family: "MedievalSharp", serif;
+    font-size: clamp(.7rem, 3.8cqw, .95rem);
+    line-height: 1.25;
+}
+.lista-pericias li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px;
+    padding: 2px 0;
+}
+.valor-pericia { flex-shrink: 0; }
