@@ -149,6 +149,7 @@ function preencherFichaPersonagem(personagem) {
     if (campoClasse) {
         campoClasse.value = personagem.classe ?? "Sobrevivente";
     }
+    atualizarPontosDisponiveis();
 
     // Recuperar foto do Supabase
     if (personagem.id && fotoPreview) {
@@ -651,19 +652,67 @@ function definirGrauPericia(botao, grau) {
     atualizarModificadorPericia(botao);
 }
 
-document.querySelectorAll(".seletor-pericia").forEach(function(botao) {
-    botao.addEventListener("click", function() {
-        definirGrauPericia(botao, (Number(botao.dataset.grau) + 1) % 4);
+// =========================================
+// DISTRIBUIÇÃO DE PONTOS POR NÍVEL
+// =========================================
+const custoGraus = [0, 1, 3, 6];
+const camposAtributos = [...document.querySelectorAll("input.valor-atributo")];
+const botoesPericias = [...document.querySelectorAll(".seletor-pericia")];
+
+function limitesProgressao() {
+    const nivel = Math.max(1, Math.min(10, Math.floor(Number(personagemAtual?.nivel) || 1)));
+    return {
+        atributos: 6 + nivel - 1,
+        pericias: 4 + 2 * (nivel - 1) + Number(nivel >= 5) + Number(nivel >= 10),
+        limiteAtributo: nivel >= 10 ? 5 : nivel >= 5 ? 4 : 3,
+        grauMaximo: nivel >= 10 ? 3 : nivel >= 5 ? 2 : 1
+    };
+}
+
+function valorAtributo(campo) {
+    return Math.max(0, Math.floor(Number(campo.value) || 0));
+}
+
+function atualizarPontosDisponiveis() {
+    const limites = limitesProgressao();
+    const usadosA = camposAtributos.reduce((soma, campo) => soma + valorAtributo(campo), 0);
+    const usadosP = botoesPericias.reduce((soma, botao) => soma + custoGraus[Number(botao.dataset.grau)], 0);
+    camposAtributos.forEach(campo => {
+        campo.min = "0";
+        campo.max = String(Math.max(0, Math.min(limites.limiteAtributo, limites.atributos - usadosA + valorAtributo(campo))));
+    });
+    const contador = document.getElementById("pontos-disponiveis");
+    if (contador) contador.textContent = "ATR " + (limites.atributos - usadosA) + "/" + limites.atributos + " · PER " + (limites.pericias - usadosP) + "/" + limites.pericias;
+}
+
+botoesPericias.forEach(botao => {
+    botao.addEventListener("click", () => {
+        const limites = limitesProgressao();
+        const atual = Number(botao.dataset.grau);
+        const usados = botoesPericias.reduce((soma, item) => soma + custoGraus[Number(item.dataset.grau)], 0);
+        let proximo = (atual + 1) % (limites.grauMaximo + 1);
+        if (usados - custoGraus[atual] + custoGraus[proximo] > limites.pericias) {
+            if (atual === 0) return;
+            proximo = 0;
+        }
+        definirGrauPericia(botao, proximo);
+        atualizarPontosDisponiveis();
     });
 });
 
-document.querySelectorAll("input.valor-atributo").forEach(function(campo) {
+camposAtributos.forEach(campo => {
     function atualizarGrupo() {
+        const limites = limitesProgressao();
+        const outros = camposAtributos.filter(item => item !== campo).reduce((soma, item) => soma + valorAtributo(item), 0);
+        const maximo = Math.max(0, Math.min(limites.limiteAtributo, limites.atributos - outros));
+        if (campo.value !== "") campo.value = String(Math.min(maximo, valorAtributo(campo)));
         campo.closest(".grupo-atributo").querySelectorAll(".seletor-pericia").forEach(atualizarModificadorPericia);
+        atualizarPontosDisponiveis();
     }
     campo.addEventListener("input", atualizarGrupo);
-    campo.addEventListener("change", function() {
-        if (campo.value === "" || !Number.isInteger(campo.valueAsNumber)) campo.value = "0";
+    campo.addEventListener("change", () => {
+        if (campo.value === "") campo.value = "0";
         atualizarGrupo();
     });
 });
+atualizarPontosDisponiveis();
