@@ -2000,7 +2000,7 @@ input{
     padding: 0;
     margin: 0;
     font-family: "MedievalSharp", serif;
-    font-size: clamp(.78rem, 4.2cqw, 1.05rem);
+    font-size: clamp(.7rem, min(4.2cqw, 2.05cqh), 1.05rem);
     line-height: 1.2;
     flex: 1;
     display: flex;
@@ -2012,7 +2012,7 @@ input{
     justify-content: space-between;
     align-items: baseline;
     gap: 4px;
-    padding: 2px 0;
+    padding: 0;
 }
 .valor-pericia { flex-shrink: 0; }
 
@@ -2035,8 +2035,9 @@ input{
 .valor-atributo::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .seletor-pericia {
     display: flex;
-    align-items: baseline;
-    gap: 3px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
     flex: 1;
     min-width: 0;
     padding: 0;
@@ -2048,7 +2049,7 @@ input{
     cursor: pointer;
 }
 .nome-pericia { flex: 1; }
-.grau-pericia { flex-shrink: 0; font-family: sans-serif; font-size: .65em; letter-spacing: -1px; color: var(--ouro-escuro); }
+.grau-pericia { flex-shrink: 0; font-family: inherit; font-size: .72em; line-height: 1; color: var(--ouro-escuro); }
 .seletor-pericia[data-grau="0"] .grau-pericia { color: var(--marrom-claro); }
 .seletor-pericia[data-grau="3"] .grau-pericia { color: var(--marrom-placa); }
 .seletor-pericia:focus-visible, .valor-atributo:focus-visible { outline: 2px solid var(--ouro-escuro); outline-offset: 2px; }
