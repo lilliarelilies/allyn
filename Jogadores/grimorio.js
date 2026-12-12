@@ -645,6 +645,7 @@ function atualizarModificadorPericia(botao) {
 function definirGrauPericia(botao, grau) {
     botao.dataset.grau = String(grau);
     botao.querySelector(".grau-pericia").textContent = grausPericia[grau];
+    botao.querySelector(".bolinhas-pericia").textContent = ["○○○", "●○○", "●●○", "●●●"][grau];
     botao.title = grausPericia[grau];
     botao.setAttribute("aria-label", botao.querySelector(".nome-pericia").textContent + ": " + grausPericia[grau]);
     atualizarModificadorPericia(botao);
