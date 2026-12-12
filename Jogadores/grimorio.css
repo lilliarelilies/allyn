@@ -2102,3 +2102,21 @@ input{
 .bloco-atributos .lista-pericias {
     font-size: clamp(.65rem, min(4.2cqw, 1.95cqh), 1.05rem);
 }
+
+/* STATUS DO PORTADOR */
+.bloco-status { padding: 22px 12px 8px; min-height: 0; min-width: 0; container-type: size; }
+.status-recursos { height: 100%; display: flex; flex-direction: column; justify-content: space-evenly; gap: 4px; color: var(--marrom-placa); font-family: "MedievalSharp", serif; }
+.status-recurso { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.status-recurso + .status-recurso { border-top: 1px solid var(--ouro-escuro); padding-top: 5px; }
+.status-cabecalho, .status-controles, .status-valores { display: flex; align-items: center; gap: 5px; }
+.status-cabecalho { justify-content: space-between; }
+.status-cabecalho h3 { margin: 0; font-family: "Metamorphous", serif; font-size: clamp(.8rem, 4.8cqw, 1.1rem); }
+.status-valores { flex-shrink: 0; font-size: clamp(.75rem, 4cqw, 1rem); }
+.bloco-status .status-valores input { width: 2.8em; min-width: 0; margin: 0; padding: 1px; box-sizing: border-box; text-align: center; font: inherit; color: inherit; background: transparent; border: 1px solid var(--ouro-escuro); border-radius: 0; appearance: textfield; }
+.status-valores input::-webkit-inner-spin-button, .status-valores input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.status-controles button { width: 1.5em; height: 1.5em; padding: 0; flex-shrink: 0; background: transparent; border: 1px solid var(--ouro-escuro); color: inherit; font: inherit; cursor: pointer; }
+.status-barra { flex: 1; min-width: 0; height: clamp(8px, 5cqh, 18px); border: 1px solid var(--ouro-escuro); background: rgba(112, 32, 0, .08); overflow: hidden; }
+.status-preenchimento { height: 100%; width: 0; transition: width .2s, background-color .2s; }
+[data-status="vida"] .status-preenchimento { background: #913f3f; }
+[data-status="sanidade"] .status-preenchimento { background: #74608c; }
+#exposicao-descricao { margin: 0; text-align: center; font-style: italic; font-size: clamp(.65rem, min(4cqw, 5cqh), .95rem); line-height: 1.15; min-height: 2.3em; }
