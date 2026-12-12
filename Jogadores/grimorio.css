@@ -2061,3 +2061,14 @@ input{
 .bolinhas-pericia { grid-column: 2; grid-row: 1; font-family: sans-serif; font-size: .65em; letter-spacing: -1px; color: var(--ouro-escuro); white-space: nowrap; }
 .seletor-pericia[data-grau="0"] .bolinhas-pericia { color: var(--marrom-claro); }
 .seletor-pericia[data-grau="3"] .bolinhas-pericia { color: var(--marrom-placa); }
+
+/* Contador compacto, sem acrescentar rolagem à ficha. */
+.bloco-atributos .pontos-disponiveis {
+    height: 16px;
+    line-height: 16px;
+    text-align: center;
+    font-size: clamp(.65rem, 3.5cqw, .9rem);
+    color: var(--marrom-placa);
+    font-variant-numeric: tabular-nums;
+}
+.bloco-atributos .grupos-atributos { height: calc(100% - 16px); }
