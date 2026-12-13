@@ -2120,3 +2120,24 @@ input{
 [data-status="vida"] .status-preenchimento { background: #913f3f; }
 [data-status="sanidade"] .status-preenchimento { background: #74608c; }
 #exposicao-descricao { margin: 0; text-align: center; font-style: italic; font-size: clamp(.65rem, min(4cqw, 5cqh), .95rem); line-height: 1.15; min-height: 2.3em; }
+
+/* INVENTÁRIO — espaços de favoritos */
+.bloco-inventario {
+    padding: 28px 16px 14px;
+    min-width: 0;
+    min-height: 0;
+}
+.inventario-favoritos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    height: 100%;
+}
+.espaco-inventario {
+    min-width: 0;
+    min-height: 0;
+    border: 1px solid var(--ouro-escuro);
+    background: rgba(112, 32, 0, .035);
+    box-sizing: border-box;
+}
