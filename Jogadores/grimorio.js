@@ -920,13 +920,10 @@ document.getElementById("limpar-icone").onclick=()=>{iconeSelecionado="";renderi
 renderizarIcones();
 
 let timerFicha, salvandoFicha=false, fichaPendente=false;
-const avisoFicha=document.createElement("span");
-avisoFicha.setAttribute("role","status");
-avisoFicha.style.cssText="position:fixed;bottom:8px;right:12px;z-index:9999;background:#efe3c5;color:#79542c;padding:4px 8px;font-size:12px";
-avisoFicha.hidden=true;document.body.append(avisoFicha);
+
 function agendarSalvamento(){
  if(!personagemAtual||!vinculoAtual)return;
- fichaPendente=true;avisoFicha.hidden=false;avisoFicha.textContent="Alterações pendentes…";
+ fichaPendente=true;
  clearTimeout(timerFicha);timerFicha=setTimeout(salvarFicha,350);
 }
 async function salvarFicha(){
@@ -934,17 +931,17 @@ async function salvarFicha(){
  salvandoFicha=true;fichaPendente=false;
  const ficha={atributos:Object.fromEntries(camposAtributos.map(c=>[c.getAttribute("aria-label"),valorAtributo(c)])),pericias:Object.fromEntries(botoesPericias.map(b=>[b.querySelector(".nome-pericia").textContent.trim(),Number(b.dataset.grau)])),inventario:itensInventario,exposicao:inteiroStatus(document.getElementById("exposicao-atual").value,0,100)};
  for(const tipo of ["vida","sanidade"]){ficha[tipo+"_maxima"]=inteiroStatus(document.getElementById(tipo+"-max").value,1,2147483647);ficha[tipo+"_atual"]=inteiroStatus(document.getElementById(tipo+"-atual").value,0,ficha[tipo+"_maxima"]);}
- avisoFicha.textContent="Salvando…";
+
  try{
  const {data,error}=await supabaseClient.rpc("salvar_ficha",{p_nome:personagemAtual.nome,p_vinculo:vinculoAtual,p_ficha:ficha});
  if(error||!data?.ok)throw error||new Error(data?.erro);
  personagemAtual.exposicao=ficha.exposicao;
- avisoFicha.textContent=fichaPendente?"Alterações pendentes…":"Ficha salva";
- }catch(e){console.error("Erro ao salvar ficha",e);fichaPendente=true;avisoFicha.textContent="Não salvo — clique para tentar novamente";return;}
+
+ }catch(e){console.error("Erro ao salvar ficha",e);fichaPendente=true;alert("Não foi possível salvar a ficha. Uma nova alteração tentará salvar novamente.");return;}
  finally{salvandoFicha=false;}
  if(fichaPendente)salvarFicha();
 }
-avisoFicha.onclick=()=>salvarFicha();
+
 document.addEventListener("input",e=>{if(e.target.matches(".valor-atributo,.status-recurso input"))agendarSalvamento();});
 document.addEventListener("change",e=>{if(e.target.matches(".valor-atributo,.status-recurso input"))agendarSalvamento();});
 document.addEventListener("click",e=>{if(e.target.closest(".seletor-pericia,.status-recurso [data-ajuste]"))agendarSalvamento();});
