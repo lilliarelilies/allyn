@@ -348,6 +348,7 @@ if (vinculo) {
             // Mantém capa e ficha sincronizadas com o registro do Supabase.
             atualizarCapa(personagemAtual);
             preencherFichaPersonagem(personagemAtual);
+            await carregarHabilidades();
             if (DEBUG) {
 
                 console.log(
@@ -946,3 +947,33 @@ document.addEventListener("input",e=>{if(e.target.matches(".valor-atributo,.stat
 document.addEventListener("change",e=>{if(e.target.matches(".valor-atributo,.status-recurso input"))agendarSalvamento();});
 document.addEventListener("click",e=>{if(e.target.closest(".seletor-pericia,.status-recurso [data-ajuste]"))agendarSalvamento();});
 window.addEventListener("beforeunload",e=>{if(fichaPendente||salvandoFicha){e.preventDefault();e.returnValue="";}});
+
+const habilidadesSobrevivente=[{"nome":"Último fôlego","descricao":"Continuar uma ação urgente apesar do esgotamento. A aplicação da habilidade depende da natureza da ação (fala ou movimento). As condições específicas de cada tipo de ação ainda serão definidas."},{"nome":"Improviso","descricao":"Transformar um objeto disponível em solução temporária."},{"nome":"Mãos firmes","descricao":"Concluir uma tarefa delicada sob pressão. A possibilidade de concluir a tarefa depende dos atributos exigidos por ela. A habilidade não permite superar limitações incompatíveis com a tarefa: por exemplo, um personagem com Força 1 não conseguiria empurrar uma pedra sob pressão, nem um personagem com Ocultismo 1 conseguiria realizar um ritual sob pressão."},{"nome":"Instinto de fuga","descricao":"Reagir a uma ameaça súbita procurando abrigo."},{"nome":"Amparo","descricao":"Ajudar um aliado abalado a recuperar a compostura."},{"nome":"Lição aprendida","descricao":"Aproveitar a experiência de uma falha anterior em situação semelhante. Após uma falha, a segunda tentativa pode receber uma DT reduzida ou um bônus de +5 no resultado do dado. É obrigatório realizar uma nova rolagem."},{"nome":"Força emprestada","descricao":"Cooperar com um aliado em uma tarefa física difícil."},{"nome":"Sangue frio","descricao":"Resistir ao pânico imediato sem eliminar suas consequências."}];
+let habilidadesEscolhidas=[], habilidadesSeladas=false;
+const listaHabilidades=document.getElementById("habilidades-lista");
+const modalHabilidades=document.getElementById("habilidades-modal");
+const detalheHabilidade=document.getElementById("habilidade-detalhe");
+async function carregarHabilidades(){
+ const {data,error}=await supabaseClient.rpc("consultar_habilidades",{p_nome:personagemAtual.nome,p_vinculo:vinculoAtual});
+ if(error||!data?.ok)throw new Error("Não foi possível carregar habilidades.");
+ habilidadesEscolhidas=data.habilidades||[];habilidadesSeladas=habilidadesEscolhidas.length===3;renderizarHabilidades();
+}
+function renderizarHabilidades(){
+ listaHabilidades.replaceChildren();
+ const disponiveis=habilidadesSeladas?habilidadesSobrevivente.filter(h=>habilidadesEscolhidas.includes(h.nome)):personagemAtual?.classe==="Sobrevivente"?habilidadesSobrevivente:[];
+ for(const h of disponiveis){
+ const card=document.createElement("div");card.className="habilidade-card";card.dataset.nome=h.nome;
+ if(!habilidadesSeladas&&habilidadesEscolhidas.includes(h.nome))card.classList.add("escolhida");
+ const nome=document.createElement("button");nome.type="button";nome.textContent=h.nome+" ⌄";nome.onclick=()=>{detalheHabilidade.querySelector("h3").textContent=h.nome;detalheHabilidade.querySelector("p").textContent=h.descricao;detalheHabilidade.showModal();};card.append(nome);
+ if(!habilidadesSeladas){const escolher=document.createElement("button");escolher.type="button";escolher.textContent=habilidadesEscolhidas.includes(h.nome)?"✦":"✧";escolher.setAttribute("aria-label","Escolher "+h.nome);escolher.setAttribute("aria-pressed",String(habilidadesEscolhidas.includes(h.nome)));escolher.onclick=()=>{if(habilidadesEscolhidas.includes(h.nome))habilidadesEscolhidas=habilidadesEscolhidas.filter(n=>n!==h.nome);else if(habilidadesEscolhidas.length<3)habilidadesEscolhidas.push(h.nome);renderizarHabilidades();};card.append(escolher);}
+ listaHabilidades.append(card);
+ }
+ if(!habilidadesSeladas&&disponiveis.length){const b=document.createElement("button");b.type="button";b.textContent="Confirmar escolha ("+habilidadesEscolhidas.length+"/3)";b.disabled=habilidadesEscolhidas.length!==3;b.onclick=()=>{document.getElementById("habilidades-confirmacao").textContent=habilidadesEscolhidas.join(" • ");modalHabilidades.showModal();};listaHabilidades.append(b);}
+}
+detalheHabilidade.querySelector("button").onclick=()=>detalheHabilidade.close();
+document.getElementById("habilidades-cancelar").onclick=()=>modalHabilidades.close();
+document.getElementById("habilidades-selar").onclick=async function(){
+ this.disabled=true;
+ try{const {data,error}=await supabaseClient.rpc("selar_habilidades",{p_nome:personagemAtual.nome,p_vinculo:vinculoAtual,p_habilidades:habilidadesEscolhidas});if(error||!data?.ok)throw new Error(data?.erro||error?.message);modalHabilidades.close();habilidadesSeladas=true;listaHabilidades.querySelectorAll(".habilidade-card").forEach(c=>{if(!habilidadesEscolhidas.includes(c.dataset.nome))c.classList.add("desvanecer");c.querySelectorAll("button").forEach(b=>b.disabled=true);});setTimeout(renderizarHabilidades,700);}
+ catch(e){alert(e.message||"Não foi possível selar habilidades.");}finally{this.disabled=false;}
+};
