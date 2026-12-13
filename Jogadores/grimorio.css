@@ -2184,3 +2184,5 @@ input{
 .item-imagem > svg { width:55%; height:65%; color:#98712d; }
 #limpar-icone { font-size:.75rem; justify-self:end; }
 #inventario-form { max-height:100%; overflow:auto; }
+
+.inventario-card .item-retirar { position:absolute; bottom:calc(1.3em + 7px); right:4px; z-index:2; padding:0; width:1.5em; height:1.5em; line-height:1; color:var(--marrom-placa); background:#efe3c5; }
