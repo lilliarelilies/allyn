@@ -151,6 +151,9 @@ function preencherFichaPersonagem(personagem) {
     }
     atualizarPontosDisponiveis();
     preencherStatusPersonagem(personagem);
+    itensInventario = [];
+    paginaInventario = 0;
+    renderizarInventario();
 
     // Recuperar foto do Supabase
     if (personagem.id && fotoPreview) {
@@ -788,3 +791,83 @@ document.querySelectorAll(".status-recurso").forEach(secao => {
     });
     atualizarStatus(secao);
 });
+
+// Inventário de teste — dados em memória
+let itensInventario = [];
+let paginaInventario = 0;
+const gradeInventario = document.getElementById("inventario-grade");
+const modalInventario = document.getElementById("inventario-modal");
+const formInventario = document.getElementById("inventario-form");
+function preencherCardInventario(card,item) {
+    const imagem = card.querySelector(".item-imagem");
+    imagem.querySelectorAll("img").forEach(el=>el.remove());
+    card.querySelector(".item-quantidade").textContent = item ? "×"+item.quantidade : "";
+    card.querySelector(".item-nome").textContent = item ? item.nome : "";
+    card.title = item ? item.nome + (item.descricao ? "\n"+item.descricao : "") : "";
+    if(item?.imagem) {
+        const img = document.createElement("img");
+        img.src = item.imagem; img.alt = item.nome;
+        imagem.prepend(img);
+    }
+}
+function renderizarInventario() {
+    const favoritos = itensInventario.filter(item=>item.favorito);
+    document.querySelectorAll(".inventario-favoritos .espaco-inventario").forEach((card,i)=>preencherCardInventario(card,favoritos[i]));
+    document.getElementById("total-favoritos").textContent = favoritos.length+" / 9 favoritos";
+    const totalPaginas = Math.floor(itensInventario.length/18)+1;
+    paginaInventario = Math.max(0,Math.min(totalPaginas-1,paginaInventario));
+    gradeInventario.replaceChildren();
+    itensInventario.slice(paginaInventario*18,paginaInventario*18+18).forEach(item=>{
+        const card=document.createElement("div");
+        card.className="inventario-card";
+        card.innerHTML='<div class="item-imagem"><span class="item-quantidade"></span></div><div class="item-nome"></div>';
+        const estrela=document.createElement("button");
+        estrela.type="button"; estrela.className="item-favorito";
+        estrela.textContent=item.favorito?"✦":"✧";
+        estrela.setAttribute("aria-label","Fixar ou desafixar "+item.nome);
+        estrela.setAttribute("aria-pressed",String(item.favorito));
+        estrela.onclick=()=>{
+            if(!item.favorito && favoritos.length>=9){alert("Você pode fixar até nove itens.");return;}
+            item.favorito=!item.favorito;renderizarInventario();
+        };
+        card.append(estrela);preencherCardInventario(card,item);gradeInventario.append(card);
+    });
+    if(paginaInventario===totalPaginas-1){
+        const adicionar=document.createElement("button");
+        adicionar.type="button";adicionar.className="adicionar-item";
+        adicionar.innerHTML="<span>+</span>Adicionar item";
+        adicionar.onclick=()=>{formInventario.reset();modalInventario.hidden=false;formInventario.elements.nome.focus();};
+        gradeInventario.append(adicionar);
+    }
+    document.getElementById("inventario-paginacao").textContent=(paginaInventario+1)+" / "+totalPaginas;
+    document.getElementById("inventario-anterior").disabled=paginaInventario===0;
+    document.getElementById("inventario-proximo").disabled=paginaInventario===totalPaginas-1;
+}
+document.getElementById("inventario-anterior").onclick=()=>{paginaInventario--;renderizarInventario();};
+document.getElementById("inventario-proximo").onclick=()=>{paginaInventario++;renderizarInventario();};
+document.getElementById("inventario-cancelar").onclick=()=>{modalInventario.hidden=true;};
+formInventario.addEventListener("submit",event=>{
+    event.preventDefault();
+    const campos=formInventario.elements;
+    const item={nome:campos.nome.value.trim(),quantidade:Number(campos.quantidade.value),descricao:campos.descricao.value.trim(),imagem:"",favorito:false};
+    if(!item.nome)return;
+    const arquivo=campos.imagem.files[0];
+    if(arquivo && !arquivo.type.startsWith("image/")){alert("Selecione uma imagem.");return;}
+    if(arquivo)item.imagem=URL.createObjectURL(arquivo);
+    itensInventario.push(item);
+    paginaInventario=Math.floor((itensInventario.length-1)/18);
+    modalInventario.hidden=true;renderizarInventario();
+});
+document.getElementById("voltar-ficha").onclick=()=>{
+    if(livro.dataset.virando==="true" || paginaAtual<1)return;
+    const anterior=paginas[paginaAtual-1];
+    if(!anterior.classList.contains("pagina-ficha"))return;
+    livro.dataset.virando="true";
+    anterior.style.zIndex="8";
+    anterior.classList.remove("virada");
+    paginaAtual--;
+    const concluir=()=>{livro.dataset.virando="false";};
+    anterior.addEventListener("transitionend",concluir,{once:true});
+    setTimeout(concluir,1200);
+};
+renderizarInventario();
