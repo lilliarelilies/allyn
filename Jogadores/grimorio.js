@@ -964,11 +964,12 @@ function renderizarHabilidades(){
  for(const h of disponiveis){
  const card=document.createElement("div");card.className="habilidade-card";card.dataset.nome=h.nome;
  if(!habilidadesSeladas&&habilidadesEscolhidas.includes(h.nome))card.classList.add("escolhida");
- const nome=document.createElement("button");nome.type="button";nome.textContent=h.nome+" ⌄";nome.onclick=()=>{detalheHabilidade.querySelector("h3").textContent=h.nome;detalheHabilidade.querySelector("p").textContent=h.descricao;detalheHabilidade.showModal();};card.append(nome);
+ const nome=document.createElement("button");nome.type="button";nome.textContent=h.nome;nome.onclick=()=>{detalheHabilidade.querySelector("h3").textContent=h.nome;detalheHabilidade.querySelector("p").textContent=h.descricao;detalheHabilidade.showModal();};card.append(nome);
  if(!habilidadesSeladas){const escolher=document.createElement("button");escolher.type="button";escolher.textContent=habilidadesEscolhidas.includes(h.nome)?"✦":"✧";escolher.setAttribute("aria-label","Escolher "+h.nome);escolher.setAttribute("aria-pressed",String(habilidadesEscolhidas.includes(h.nome)));escolher.onclick=()=>{if(habilidadesEscolhidas.includes(h.nome))habilidadesEscolhidas=habilidadesEscolhidas.filter(n=>n!==h.nome);else if(habilidadesEscolhidas.length<3)habilidadesEscolhidas.push(h.nome);renderizarHabilidades();};card.append(escolher);}
  listaHabilidades.append(card);
  }
  if(!habilidadesSeladas&&disponiveis.length){const b=document.createElement("button");b.type="button";b.textContent="Confirmar escolha ("+habilidadesEscolhidas.length+"/3)";b.disabled=habilidadesEscolhidas.length!==3;b.onclick=()=>{document.getElementById("habilidades-confirmacao").textContent=habilidadesEscolhidas.join(" • ");modalHabilidades.showModal();};listaHabilidades.append(b);}
+ if(habilidadesSeladas&&personagemAtual?.classe==="Sobrevivente"){const b=document.createElement("button");b.type="button";b.textContent="Reajustar habilidades";b.onclick=()=>{habilidadesSeladas=false;renderizarHabilidades();};listaHabilidades.append(b);}
 }
 detalheHabilidade.querySelector("button").onclick=()=>detalheHabilidade.close();
 document.getElementById("habilidades-cancelar").onclick=()=>modalHabilidades.close();
