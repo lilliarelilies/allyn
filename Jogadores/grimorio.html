@@ -394,7 +394,7 @@
         <h3>Adicionar item</h3>
         <label>Nome<input name="nome" required maxlength="60"></label>
         <label>Quantidade<input name="quantidade" type="number" min="1" max="9999" value="1" required></label>
-        <label>Imagem (opcional)<input name="imagem" type="file" accept="image/*"></label>
+        <div class="biblioteca-icones"><label for="categoria-icone">Escolher ícone</label><select id="categoria-icone"></select><div id="grade-icones"></div><button type="button" id="limpar-icone">Sem ícone</button></div><label>Imagem personalizada (opcional)<input name="imagem" type="file" accept="image/*"></label>
         <label>Descrição<textarea name="descricao" rows="3"></textarea></label>
         <div class="inventario-topo"><button type="button" id="inventario-cancelar">Cancelar</button><button type="submit">Salvar</button></div>
       </form>
