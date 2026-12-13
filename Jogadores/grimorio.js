@@ -804,6 +804,8 @@ function preencherCardInventario(card,item) {
     card.querySelector(".item-quantidade").textContent = item ? "×"+item.quantidade : "";
     card.querySelector(".item-nome").textContent = item ? item.nome : "";
     card.title = item ? item.nome + (item.descricao ? "\n"+item.descricao : "") : "";
+    imagem.querySelectorAll("svg").forEach(el=>el.remove());
+    if(item?.icone && !item.imagem) imagem.insertAdjacentHTML("afterbegin", svgIcone(item.icone));
     if(item?.imagem) {
         const img = document.createElement("img");
         img.src = item.imagem; img.alt = item.nome;
@@ -836,7 +838,7 @@ function renderizarInventario() {
         const adicionar=document.createElement("button");
         adicionar.type="button";adicionar.className="adicionar-item";
         adicionar.innerHTML="<span>+</span>Adicionar item";
-        adicionar.onclick=()=>{formInventario.reset();modalInventario.hidden=false;formInventario.elements.nome.focus();};
+        adicionar.onclick=()=>{formInventario.reset();iconeSelecionado="";renderizarIcones();modalInventario.hidden=false;formInventario.elements.nome.focus();};
         gradeInventario.append(adicionar);
     }
     document.getElementById("inventario-paginacao").textContent=(paginaInventario+1)+" / "+totalPaginas;
@@ -849,7 +851,7 @@ document.getElementById("inventario-cancelar").onclick=()=>{modalInventario.hidd
 formInventario.addEventListener("submit",event=>{
     event.preventDefault();
     const campos=formInventario.elements;
-    const item={nome:campos.nome.value.trim(),quantidade:Number(campos.quantidade.value),descricao:campos.descricao.value.trim(),imagem:"",favorito:false};
+    const item={nome:campos.nome.value.trim(),quantidade:Number(campos.quantidade.value),descricao:campos.descricao.value.trim(),imagem:"",icone:iconeSelecionado,favorito:false};
     if(!item.nome)return;
     const arquivo=campos.imagem.files[0];
     if(arquivo && !arquivo.type.startsWith("image/")){alert("Selecione uma imagem.");return;}
@@ -871,3 +873,26 @@ document.getElementById("voltar-ficha").onclick=()=>{
     setTimeout(concluir,1200);
 };
 renderizarInventario();
+
+const bibliotecaIcones = {
+ "Equipamentos": {"Livro":"M4 4h7v16H4z M13 4h7v16h-7z","Lanterna":"M8 7h8l3 14H5z M9 7V4h6v3 M12 10v8","Bolsa":"M8 7h8l4 14H4z M8 7l-2-4h12l-2 4","Chave":"M9 14a5 5 0 1 1 4-8a5 5 0 0 1-4 8 M12 12l9 9 M17 17l3-3","Escudo":"M12 3l8 3v7q-2 6-8 9q-6-3-8-9V6z","Corda":"M7 4c14-3 14 15 0 12s-4-13 4-8s-2 12-7 13"},
+ "Alquimia": {"Poção":"M9 3h6 M10 3v7l-6 9q-1 3 3 3h10q4 0 3-3l-6-9V3 M7 16h10","Ervas":"M5 21Q7 7 21 3Q21 17 5 21 M5 21L16 9","Cogumelo":"M3 12a9 9 0 0 1 18 0z M10 12l-2 9h8l-2-9","Frasco":"M8 3h8v4l3 4v10H5V11l3-4z M5 15h14","Flor":"M12 10C3 1 1 13 9 13C1 21 14 24 12 15C21 24 24 10 15 12C24 3 11 1 12 10 M12 12v10","Cristal":"M12 2l7 7-7 13-7-13z M5 9h14 M12 2v20"},
+ "Artefatos": {"Amuleto":"M5 3q0 9 7 11q7-2 7-11 M12 14l4 4-4 4-4-4z","Anel":"M12 9a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M8 6l4-4 4 4-4 3z","Pergaminho":"M5 3h14v16H5z M8 7h8 M8 11h8 M8 15h5","Lua":"M19 3A10 10 0 1 0 21 17A9 9 0 0 1 19 3","Estrela":"M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z","Moeda":"M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20 M12 6v12 M8 9h8 M8 15h8"}
+};
+let iconeSelecionado="";
+const categoriaIcone=document.getElementById("categoria-icone");
+function svgIcone(nome){
+ const caminho=Object.values(bibliotecaIcones).map(c=>c[nome]).find(Boolean);
+ return caminho ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+caminho+'"/></svg>' : "";
+}
+function renderizarIcones(){
+ const grade=document.getElementById("grade-icones");grade.replaceChildren();
+ Object.keys(bibliotecaIcones[categoriaIcone.value]||{}).forEach(nome=>{
+ const b=document.createElement("button");b.type="button";b.title=nome;b.setAttribute("aria-label",nome);b.setAttribute("aria-pressed",String(nome===iconeSelecionado));b.innerHTML=svgIcone(nome);
+ b.onclick=()=>{iconeSelecionado=nome;formInventario.elements.imagem.value="";renderizarIcones();};grade.append(b);
+ });
+}
+Object.keys(bibliotecaIcones).forEach(nome=>categoriaIcone.add(new Option(nome,nome)));
+categoriaIcone.onchange=renderizarIcones;
+document.getElementById("limpar-icone").onclick=()=>{iconeSelecionado="";renderizarIcones();};
+renderizarIcones();
