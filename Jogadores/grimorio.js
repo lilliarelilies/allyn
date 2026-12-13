@@ -832,7 +832,23 @@ function renderizarInventario() {
             if(!item.favorito && favoritos.length>=9){alert("Você pode fixar até nove itens.");return;}
             item.favorito=!item.favorito;renderizarInventario();
         };
-        card.append(estrela);preencherCardInventario(card,item);gradeInventario.append(card);
+        const retirar=document.createElement("button");
+        retirar.type="button"; retirar.className="item-retirar";
+        retirar.textContent="−"; retirar.title="Retirar unidades ou excluir";
+        retirar.setAttribute("aria-label","Retirar "+item.nome);
+        retirar.onclick=()=>{
+            const resposta=prompt("Quantas unidades de "+item.nome+" deseja retirar? (1 a "+item.quantidade+")","1");
+            if(resposta===null)return;
+            const quantidade=Number(resposta);
+            if(!Number.isInteger(quantidade)||quantidade<1||quantidade>item.quantidade){alert("Quantidade inválida.");return;}
+            if(quantidade===item.quantidade){
+                if(!confirm("Excluir "+item.nome+" do inventário?"))return;
+                if(item.imagem.startsWith("blob:"))URL.revokeObjectURL(item.imagem);
+                itensInventario=itensInventario.filter(obj=>obj!==item);
+            }else{item.quantidade-=quantidade;}
+            renderizarInventario();
+        };
+        card.append(estrela,retirar);preencherCardInventario(card,item);gradeInventario.append(card);
     });
     if(paginaInventario===totalPaginas-1){
         const adicionar=document.createElement("button");
