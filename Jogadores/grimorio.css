@@ -2141,3 +2141,27 @@ input{
     background: rgba(112, 32, 0, .035);
     box-sizing: border-box;
 }
+
+/* Cards de inventário */
+.espaco-inventario, .inventario-card { display:flex; flex-direction:column; min-height:0; min-width:0; overflow:hidden; }
+.item-imagem { flex:1; min-height:0; position:relative; display:flex; align-items:center; justify-content:center; }
+.item-imagem img { width:100%; height:100%; object-fit:contain; }
+.item-quantidade { position:absolute; top:3px; right:5px; color:var(--marrom-placa); font-size:.8rem; }
+.item-nome { border-top:1px solid var(--ouro-escuro); text-align:center; min-height:1.3em; padding:2px; font-family:"MedievalSharp",serif; font-size:clamp(.65rem,.85vw,1rem); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.inventario-pagina { position:absolute; inset:35px 55px; display:flex; flex-direction:column; gap:12px; color:var(--marrom-placa); font-family:"MedievalSharp",serif; }
+.inventario-topo { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.inventario-topo h2 { margin:0; font-family:"Kings",serif; font-size:2.5rem; font-weight:normal; color:var(--ouro-escuro); }
+.inventario-grade { flex:1; min-height:0; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); grid-template-rows:repeat(3,minmax(0,1fr)); gap:12px; }
+.inventario-card { border:1px solid var(--ouro-escuro); background:rgba(112,32,0,.035); position:relative; }
+.inventario-pagina button { color:inherit; font:inherit; background:transparent; border:1px solid var(--ouro-escuro); padding:4px 10px; cursor:pointer; }
+.inventario-pagina button:disabled { opacity:.4; cursor:default; }
+.inventario-card .item-favorito { position:absolute; top:2px; left:3px; z-index:1; border:0; padding:0 4px; font-size:1.5rem; color:var(--ouro-escuro); }
+.inventario-card .item-nome { font-size:clamp(.7rem,1vw,1.1rem); }
+.inventario-grade .adicionar-item { border-style:dashed; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+.adicionar-item span { font-size:2rem; }
+#inventario-modal[hidden] { display:none; }
+#inventario-modal { position:absolute; inset:0; z-index:20; background:rgba(65,42,20,.35); display:grid; place-items:center; }
+#inventario-form { background:#efe3c5; border:2px solid var(--ouro-escuro); padding:20px; width:min(380px,90%); box-sizing:border-box; display:grid; gap:10px; }
+#inventario-form h3 { margin:0; }
+#inventario-form label { display:grid; gap:4px; }
+#inventario-form input, #inventario-form textarea { box-sizing:border-box; width:100%; min-width:0; font:inherit; background:transparent; border:1px solid var(--ouro-escuro); color:inherit; }
