@@ -128,8 +128,8 @@ if (ultimoPersonagemSalvo && nome) {
 // =========================================
 
 function preencherFichaPersonagem(personagem) {
-    document.querySelectorAll('input.valor-atributo').forEach(campo => { campo.value = '0'; });
-    document.querySelectorAll('.seletor-pericia').forEach(botao => definirGrauPericia(botao, 0));
+    document.querySelectorAll('input.valor-atributo').forEach(campo => { campo.value = personagem.atributos?.[campo.getAttribute('aria-label')] ?? 0; });
+    document.querySelectorAll('.seletor-pericia').forEach(botao => definirGrauPericia(botao, personagem.pericias?.[botao.querySelector('.nome-pericia').textContent.trim()] ?? 0));
 
     const campoNome = document.getElementById("ficha-nome");
     const campoNivel = document.getElementById("ficha-nivel");
@@ -151,7 +151,7 @@ function preencherFichaPersonagem(personagem) {
     }
     atualizarPontosDisponiveis();
     preencherStatusPersonagem(personagem);
-    itensInventario = [];
+    itensInventario = personagem.inventario ?? [];
     paginaInventario = 0;
     renderizarInventario();
 
@@ -337,7 +337,9 @@ if (vinculo) {
             // PERSONAGEM CARREGADO
             // =====================================
 
-            personagemAtual = data;
+            const ficha = await supabaseClient.rpc("carregar_ficha",{p_nome:nomePersonagem,p_vinculo:vinculoPersonagem});
+            if(ficha.error || !ficha.data?.ok) throw new Error("Não foi possível carregar a ficha.");
+            personagemAtual = ficha.data;
             vinculoAtual = vinculoPersonagem;
 
             // Salva apenas o nome neste computador. O vínculo nunca é armazenado.
@@ -766,8 +768,8 @@ function atualizarStatus(secao) {
 
 function preencherStatusPersonagem(personagem) {
     for (const tipo of ["vida", "sanidade"]) {
-        document.getElementById(tipo + "-max").value = 20;
-        document.getElementById(tipo + "-atual").value = 20;
+        document.getElementById(tipo + "-max").value = personagem[tipo+"_maxima"] ?? 20;
+        document.getElementById(tipo + "-atual").value = personagem[tipo+"_atual"] ?? 20;
     }
     document.getElementById("exposicao-atual").value = inteiroStatus(personagem.exposicao ?? 0, 0, 100);
     document.querySelectorAll(".status-recurso").forEach(atualizarStatus);
@@ -830,7 +832,7 @@ function renderizarInventario() {
         estrela.setAttribute("aria-pressed",String(item.favorito));
         estrela.onclick=()=>{
             if(!item.favorito && favoritos.length>=9){alert("Você pode fixar até nove itens.");return;}
-            item.favorito=!item.favorito;renderizarInventario();
+            item.favorito=!item.favorito;renderizarInventario();agendarSalvamento();
         };
         const retirar=document.createElement("button");
         retirar.type="button"; retirar.className="item-retirar";
@@ -846,7 +848,7 @@ function renderizarInventario() {
                 if(item.imagem.startsWith("blob:"))URL.revokeObjectURL(item.imagem);
                 itensInventario=itensInventario.filter(obj=>obj!==item);
             }else{item.quantidade-=quantidade;}
-            renderizarInventario();
+            renderizarInventario();agendarSalvamento();
         };
         card.append(estrela,retirar);preencherCardInventario(card,item);gradeInventario.append(card);
     });
@@ -864,17 +866,21 @@ function renderizarInventario() {
 document.getElementById("inventario-anterior").onclick=()=>{paginaInventario--;renderizarInventario();};
 document.getElementById("inventario-proximo").onclick=()=>{paginaInventario++;renderizarInventario();};
 document.getElementById("inventario-cancelar").onclick=()=>{modalInventario.hidden=true;};
-formInventario.addEventListener("submit",event=>{
+formInventario.addEventListener("submit",async event=>{
     event.preventDefault();
     const campos=formInventario.elements;
     const item={nome:campos.nome.value.trim(),quantidade:Number(campos.quantidade.value),descricao:campos.descricao.value.trim(),imagem:"",icone:iconeSelecionado,favorito:false};
     if(!item.nome)return;
     const arquivo=campos.imagem.files[0];
     if(arquivo && !arquivo.type.startsWith("image/")){alert("Selecione uma imagem.");return;}
-    if(arquivo)item.imagem=URL.createObjectURL(arquivo);
+    if(arquivo){
+        if(!["image/jpeg","image/png","image/webp"].includes(arquivo.type)||arquivo.size>512000){alert("Use JPG, PNG ou WebP de até 500 KB.");return;}
+        try{item.imagem=await new Promise((resolve,reject)=>{const leitor=new FileReader();leitor.onload=()=>resolve(leitor.result);leitor.onerror=reject;leitor.readAsDataURL(arquivo);});}catch{alert("Erro ao ler imagem.");return;}
+    }
+    item.id=crypto.randomUUID();
     itensInventario.push(item);
     paginaInventario=Math.floor((itensInventario.length-1)/18);
-    modalInventario.hidden=true;renderizarInventario();
+    modalInventario.hidden=true;renderizarInventario();agendarSalvamento();
 });
 document.getElementById("voltar-ficha").onclick=()=>{
     if(livro.dataset.virando==="true" || paginaAtual<1)return;
@@ -912,3 +918,34 @@ Object.keys(bibliotecaIcones).forEach(nome=>categoriaIcone.add(new Option(nome,n
 categoriaIcone.onchange=renderizarIcones;
 document.getElementById("limpar-icone").onclick=()=>{iconeSelecionado="";renderizarIcones();};
 renderizarIcones();
+
+let timerFicha, salvandoFicha=false, fichaPendente=false;
+const avisoFicha=document.createElement("span");
+avisoFicha.setAttribute("role","status");
+avisoFicha.style.cssText="position:fixed;bottom:8px;right:12px;z-index:9999;background:#efe3c5;color:#79542c;padding:4px 8px;font-size:12px";
+avisoFicha.hidden=true;document.body.append(avisoFicha);
+function agendarSalvamento(){
+ if(!personagemAtual||!vinculoAtual)return;
+ fichaPendente=true;avisoFicha.hidden=false;avisoFicha.textContent="Alterações pendentes…";
+ clearTimeout(timerFicha);timerFicha=setTimeout(salvarFicha,350);
+}
+async function salvarFicha(){
+ if(salvandoFicha||!fichaPendente)return;
+ salvandoFicha=true;fichaPendente=false;
+ const ficha={atributos:Object.fromEntries(camposAtributos.map(c=>[c.getAttribute("aria-label"),valorAtributo(c)])),pericias:Object.fromEntries(botoesPericias.map(b=>[b.querySelector(".nome-pericia").textContent.trim(),Number(b.dataset.grau)])),inventario:itensInventario,exposicao:inteiroStatus(document.getElementById("exposicao-atual").value,0,100)};
+ for(const tipo of ["vida","sanidade"]){ficha[tipo+"_maxima"]=inteiroStatus(document.getElementById(tipo+"-max").value,1,2147483647);ficha[tipo+"_atual"]=inteiroStatus(document.getElementById(tipo+"-atual").value,0,ficha[tipo+"_maxima"]);}
+ avisoFicha.textContent="Salvando…";
+ try{
+ const {data,error}=await supabaseClient.rpc("salvar_ficha",{p_nome:personagemAtual.nome,p_vinculo:vinculoAtual,p_ficha:ficha});
+ if(error||!data?.ok)throw error||new Error(data?.erro);
+ personagemAtual.exposicao=ficha.exposicao;
+ avisoFicha.textContent=fichaPendente?"Alterações pendentes…":"Ficha salva";
+ }catch(e){console.error("Erro ao salvar ficha",e);fichaPendente=true;avisoFicha.textContent="Não salvo — clique para tentar novamente";return;}
+ finally{salvandoFicha=false;}
+ if(fichaPendente)salvarFicha();
+}
+avisoFicha.onclick=()=>salvarFicha();
+document.addEventListener("input",e=>{if(e.target.matches(".valor-atributo,.status-recurso input"))agendarSalvamento();});
+document.addEventListener("change",e=>{if(e.target.matches(".valor-atributo,.status-recurso input"))agendarSalvamento();});
+document.addEventListener("click",e=>{if(e.target.closest(".seletor-pericia,.status-recurso [data-ajuste]"))agendarSalvamento();});
+window.addEventListener("beforeunload",e=>{if(fichaPendente||salvandoFicha){e.preventDefault();e.returnValue="";}});
