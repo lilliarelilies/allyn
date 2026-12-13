@@ -361,15 +361,15 @@
 
                   <h2>Inventário</h2>
                   <div class="inventario-favoritos" aria-label="Espaços de itens favoritos">
-                    <div class="espaco-inventario"></div>
-                    <div class="espaco-inventario"></div>
-                    <div class="espaco-inventario"></div>
-                    <div class="espaco-inventario"></div>
-                    <div class="espaco-inventario"></div>
-                    <div class="espaco-inventario"></div>
-                    <div class="espaco-inventario"></div>
-                    <div class="espaco-inventario"></div>
-                    <div class="espaco-inventario"></div>
+                    <div class="espaco-inventario"><div class="item-imagem"><span class="item-quantidade"></span></div><div class="item-nome"></div></div>
+                    <div class="espaco-inventario"><div class="item-imagem"><span class="item-quantidade"></span></div><div class="item-nome"></div></div>
+                    <div class="espaco-inventario"><div class="item-imagem"><span class="item-quantidade"></span></div><div class="item-nome"></div></div>
+                    <div class="espaco-inventario"><div class="item-imagem"><span class="item-quantidade"></span></div><div class="item-nome"></div></div>
+                    <div class="espaco-inventario"><div class="item-imagem"><span class="item-quantidade"></span></div><div class="item-nome"></div></div>
+                    <div class="espaco-inventario"><div class="item-imagem"><span class="item-quantidade"></span></div><div class="item-nome"></div></div>
+                    <div class="espaco-inventario"><div class="item-imagem"><span class="item-quantidade"></span></div><div class="item-nome"></div></div>
+                    <div class="espaco-inventario"><div class="item-imagem"><span class="item-quantidade"></span></div><div class="item-nome"></div></div>
+                    <div class="espaco-inventario"><div class="item-imagem"><span class="item-quantidade"></span></div><div class="item-nome"></div></div>
                   </div>
 
                   </div>
@@ -384,7 +384,23 @@
              <div class="canto-virar-ficha"></div>
 
 </div>
-        <div class="pagina inventario"></div>
+        <div class="pagina inventario">
+  <div class="inventario-pagina">
+    <header class="inventario-topo"><button type="button" id="voltar-ficha">‹ Ficha</button><h2>Inventário</h2><span id="total-favoritos">0 / 9</span></header>
+    <div id="inventario-grade" class="inventario-grade"></div>
+    <footer class="inventario-topo"><button type="button" id="inventario-anterior">‹</button><span id="inventario-paginacao"></span><button type="button" id="inventario-proximo">›</button></footer>
+    <div id="inventario-modal" hidden>
+      <form id="inventario-form">
+        <h3>Adicionar item</h3>
+        <label>Nome<input name="nome" required maxlength="60"></label>
+        <label>Quantidade<input name="quantidade" type="number" min="1" max="9999" value="1" required></label>
+        <label>Imagem (opcional)<input name="imagem" type="file" accept="image/*"></label>
+        <label>Descrição<textarea name="descricao" rows="3"></textarea></label>
+        <div class="inventario-topo"><button type="button" id="inventario-cancelar">Cancelar</button><button type="submit">Salvar</button></div>
+      </form>
+    </div>
+  </div>
+</div>
 
                 </div>
 
