@@ -22,11 +22,10 @@ function renderizar() {
         const card=elemento("button","","campanha");
         card.type="button";
         card.append(elemento("span","✧","selo"),elemento("h2",campanha.nome),elemento("p",campanha.descricao||"Sem descrição"),elemento("p",campanha.personagens+" personagens"));
-        card.onclick=()=> {
-            document.querySelector("#mesa-nome").textContent=campanha.nome;
-            document.querySelector("#mesa-descricao").textContent=campanha.descricao;
-            document.querySelector("#mesa-contagem").textContent=campanha.personagens+" personagens";
-            mesa.showModal()
+        card.onclick = () => {
+
+            location.href = "../Mestre/campanhas.html?campanha=" + encodeURIComponent(campanha.nome);
+
         };
         grade.append(card)
     }
