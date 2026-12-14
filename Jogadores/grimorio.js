@@ -787,8 +787,8 @@ function atualizarStatus(secao) {
 function preencherStatusPersonagem(personagem) {
 
     // Condições controladas pelo mestre.
-    document.getElementById("condicao-envenenado").hidden = !personagem.envenenado;
-    document.getElementById("condicao-morrendo").hidden = !personagem.morrendo;
+    document.getElementById("condicao-envenenado").setAttribute("aria-pressed", String(Boolean(personagem.envenenado)));
+    document.getElementById("condicao-morrendo").setAttribute("aria-pressed", String(Boolean(personagem.morrendo)));
 
     for (const tipo of ["vida", "sanidade"]) {
         document.getElementById(tipo + "-max").value = personagem[tipo+"_maxima"] ?? 20;
@@ -1207,3 +1207,17 @@ document.getElementById("habilidades-selar").onclick=async function(){
  }
  catch(e){alert(e.message||"Não foi possível selar habilidades.");}finally{this.disabled=false;}
 };
+
+
+// Condições: interação visual temporária para testes.
+document.querySelectorAll(".condicoes-status .condicao").forEach(botao => {
+
+    botao.addEventListener("click", () => {
+
+        const ativa = botao.getAttribute("aria-pressed") === "true";
+
+        botao.setAttribute("aria-pressed", String(!ativa));
+
+    });
+
+});
