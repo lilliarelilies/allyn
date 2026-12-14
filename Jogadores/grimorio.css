@@ -2734,3 +2734,58 @@ input{
      padding:2px;
  }
 }
+
+
+/* ======================================== */
+/*          CONDIÇÕES DO PERSONAGEM         */
+/* ======================================== */
+
+.condicoes-status {
+    position: absolute;
+    top: 5px;
+    right: 8px;
+    display: flex;
+    gap: 5px;
+}
+
+.condicao {
+    font-family: "MedievalSharp", serif;
+    font-size: clamp(.55rem, 2.7cqw, .8rem);
+    border: 1px solid currentColor;
+    padding: 2px 5px;
+    border-radius: 3px;
+    animation: pulsar-condicao 1.8s ease-in-out infinite;
+}
+
+.condicao[hidden] {
+    display: none;
+}
+
+.condicao.envenenado {
+    color: #42652c;
+    background: #dce4b7;
+}
+
+.condicao.morrendo {
+    color: #962e3e;
+    background: #efd0c8;
+    animation-duration: 1s;
+}
+
+@keyframes pulsar-condicao {
+    0%, 100% {
+        opacity: 1;
+        box-shadow: 0 0 6px currentColor;
+    }
+
+    50% {
+        opacity: .65;
+        box-shadow: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .condicao {
+        animation: none;
+    }
+}
