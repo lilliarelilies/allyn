@@ -2742,10 +2742,16 @@ input{
 
 .condicoes-status {
     position: absolute;
-    top: 5px;
-    right: 8px;
+    bottom: 5px;
+    left: 0;
+    right: 0;
     display: flex;
+    justify-content: center;
     gap: 5px;
+}
+
+.bloco-status:has(.condicao:not([hidden])) {
+    padding-bottom: 30px;
 }
 
 .condicao {
