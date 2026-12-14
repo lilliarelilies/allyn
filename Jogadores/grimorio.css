@@ -2741,57 +2741,50 @@ input{
 /* ======================================== */
 
 .condicoes-status {
-    position: absolute;
-    bottom: 5px;
-    left: 0;
-    right: 0;
     display: flex;
     justify-content: center;
-    gap: 5px;
+    gap: 8px;
+    flex-shrink: 0;
 }
 
-.bloco-status:has(.condicao:not([hidden])) {
-    padding-bottom: 30px;
+.bloco-status .status-recursos {
+    gap: clamp(3px, 2.5cqh, 12px);
 }
 
-.condicao {
+.bloco-status .status-recurso + .status-recurso {
+    padding-top: clamp(3px, 2.5cqh, 12px);
+}
+
+.condicoes-status .condicao {
     font-family: "MedievalSharp", serif;
     font-size: clamp(.55rem, 2.7cqw, .8rem);
-    border: 1px solid currentColor;
-    padding: 2px 5px;
+    color: var(--marrom-placa);
+    background: transparent;
+    border: 1px solid var(--ouro-escuro);
+    padding: 2px 7px;
     border-radius: 3px;
-    animation: pulsar-condicao 1.8s ease-in-out infinite;
+    cursor: pointer;
 }
 
-.condicao[hidden] {
-    display: none;
-}
-
-.condicao.envenenado {
-    color: #42652c;
-    background: #dce4b7;
-}
-
-.condicao.morrendo {
+.condicoes-status .condicao[aria-pressed="true"] {
     color: #962e3e;
     background: #efd0c8;
-    animation-duration: 1s;
+    border-color: #962e3e;
+    animation: pulsar-condicao 1.5s ease-in-out infinite;
 }
 
 @keyframes pulsar-condicao {
     0%, 100% {
-        opacity: 1;
-        box-shadow: 0 0 6px currentColor;
+        box-shadow: 0 0 8px #b52e40;
     }
 
     50% {
-        opacity: .65;
-        box-shadow: none;
+        box-shadow: 0 0 2px #b52e40;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .condicao {
+    .condicoes-status .condicao {
         animation: none;
     }
 }
