@@ -2788,3 +2788,54 @@ input{
         animation: none;
     }
 }
+
+
+/* Aparência das condições durante os testes */
+
+.condicoes-status {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+}
+
+.condicoes-status .condicao {
+    font-size: clamp(.7rem, 3.2cqw, .95rem);
+    padding: 3px 8px;
+}
+
+.condicoes-status .condicao[aria-pressed="true"] {
+    animation-name: brilho-condicao;
+}
+
+.condicoes-status .envenenado[aria-pressed="true"] {
+    color: #42652c;
+    background: #dce4b7;
+    border-color: currentColor;
+}
+
+.condicoes-status .machucado[aria-pressed="true"] {
+    color: #782c35;
+    background: #e6c4bb;
+    border-color: currentColor;
+}
+
+.condicoes-status .sufocando[aria-pressed="true"] {
+    color: #405c79;
+    background: #d1dce3;
+    border-color: currentColor;
+}
+
+.condicoes-status .combustao[aria-pressed="true"] {
+    color: #a65317;
+    background: #f2d2a0;
+    border-color: currentColor;
+}
+
+@keyframes brilho-condicao {
+    0%, 100% {
+        box-shadow: 0 0 8px currentColor;
+    }
+
+    50% {
+        box-shadow: 0 0 2px currentColor;
+    }
+}
