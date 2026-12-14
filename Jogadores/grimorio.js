@@ -764,6 +764,12 @@ function atualizarStatus(secao) {
         const descricao = document.getElementById("exposicao-descricao");
         descricao.textContent = frasesExposicao[Math.min(5, Math.floor(valor / 20))];
         descricao.style.color = cor;
+    } else if (tipo === "vida" || tipo === "sanidade") {
+        const t = valor / limite;
+        const base = tipo === "vida" ? [145, 63, 63] : [116, 96, 140];
+        const escuro = [12, 10, 8];
+        const cor = "rgb(" + base.map((c, i) => Math.round(escuro[i] * (1 - t) + c * t)).join(",") + ")";
+        preenchimento.style.backgroundColor = cor;
     }
 }
 
