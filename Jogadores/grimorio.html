@@ -557,10 +557,7 @@
 
                   <h2>Status</h2>
 
-                  <div class="condicoes-status" role="status">
-                      <span id="condicao-envenenado" class="condicao envenenado" hidden>Envenenado</span>
-                      <span id="condicao-morrendo" class="condicao morrendo" hidden>Morrendo</span>
-                  </div>
+                  
 <div class="status-recursos">
 <section class="status-recurso" data-status="vida">
     <div class="status-cabecalho">
@@ -616,6 +613,12 @@
     </div>
     <p id="exposicao-descricao" aria-live="polite">Você é praticamente desconhecido.</p>
 </section>
+
+    <div class="condicoes-status">
+        <button type="button" id="condicao-envenenado" class="condicao envenenado" aria-pressed="false">Envenenado</button>
+        <button type="button" id="condicao-morrendo" class="condicao morrendo" aria-pressed="false">Morrendo</button>
+    </div>
+
 </div>
 
                   </div>
