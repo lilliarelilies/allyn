@@ -128,8 +128,11 @@ if (ultimoPersonagemSalvo && nome) {
 // =========================================
 
 function preencherFichaPersonagem(personagem) {
-    document.querySelectorAll('input.valor-atributo').forEach(campo => { campo.value = personagem.atributos?.[campo.getAttribute('aria-label')] ?? 0; });
-    document.querySelectorAll('.seletor-pericia').forEach(botao => definirGrauPericia(botao, personagem.pericias?.[botao.querySelector('.nome-pericia').textContent.trim()] ?? 0));
+    document.querySelectorAll('input.valor-atributo').forEach(campo => {
+        campo.value = personagem.atributos?.[campo.getAttribute('aria-label')] ?? 0;
+    });
+    document.querySelectorAll('.seletor-pericia').forEach(botao => definirGrauPericia(botao,
+    personagem.pericias?.[botao.querySelector('.nome-pericia').textContent.trim()] ?? 0));
 
     const campoNome = document.getElementById("ficha-nome");
     const campoNivel = document.getElementById("ficha-nivel");
@@ -337,7 +340,11 @@ if (vinculo) {
             // PERSONAGEM CARREGADO
             // =====================================
 
-            const ficha = await supabaseClient.rpc("carregar_ficha",{p_nome:nomePersonagem,p_vinculo:vinculoPersonagem});
+            const ficha = await supabaseClient.rpc("carregar_ficha",
+            {
+                p_nome:nomePersonagem,
+                p_vinculo:vinculoPersonagem
+            });
             if(ficha.error || !ficha.data?.ok) throw new Error("Não foi possível carregar a ficha.");
             personagemAtual = ficha.data;
             vinculoAtual = vinculoPersonagem;
@@ -686,7 +693,9 @@ function atualizarPontosDisponiveis() {
     const usadosP = botoesPericias.reduce((soma, botao) => soma + custoGraus[Number(botao.dataset.grau)], 0);
     camposAtributos.forEach(campo => {
         campo.min = "0";
-        campo.max = String(Math.max(0, Math.min(limites.limiteAtributo, limites.atributos - usadosA + valorAtributo(campo))));
+        campo.max = String(Math.max(0,
+        Math.min(limites.limiteAtributo,
+        limites.atributos - usadosA + valorAtributo(campo))));
     });
     const contadorAtributos = document.getElementById("pontos-atributos");
     const contadorPericias = document.getElementById("pontos-pericias");
@@ -712,7 +721,9 @@ botoesPericias.forEach(botao => {
 camposAtributos.forEach(campo => {
     function atualizarGrupo() {
         const limites = limitesProgressao();
-        const outros = camposAtributos.filter(item => item !== campo).reduce((soma, item) => soma + valorAtributo(item), 0);
+        const outros = camposAtributos.filter(item => item !== campo).reduce((soma,
+        item) => soma + valorAtributo(item),
+        0);
         const maximo = Math.max(0, Math.min(limites.limiteAtributo, limites.atributos - outros));
         if (campo.value !== "") campo.value = String(Math.min(maximo, valorAtributo(campo)));
         campo.closest(".grupo-atributo").querySelectorAll(".seletor-pericia").forEach(atualizarModificadorPericia);
@@ -823,7 +834,9 @@ function preencherCardInventario(card,item) {
 }
 function renderizarInventario() {
     const favoritos = itensInventario.filter(item=>item.favorito);
-    document.querySelectorAll(".inventario-favoritos .espaco-inventario").forEach((card,i)=>preencherCardInventario(card,favoritos[i]));
+    document.querySelectorAll(".inventario-favoritos .espaco-inventario").forEach((card,
+    i)=>preencherCardInventario(card,
+    favoritos[i]));
     document.getElementById("total-favoritos").textContent = favoritos.length+" / 9 favoritos";
     const totalPaginas = Math.floor(itensInventario.length/18)+1;
     paginaInventario = Math.max(0,Math.min(totalPaginas-1,paginaInventario));
@@ -849,7 +862,10 @@ function renderizarInventario() {
             const resposta=prompt("Quantas unidades de "+item.nome+" deseja retirar? (1 a "+item.quantidade+")","1");
             if(resposta===null)return;
             const quantidade=Number(resposta);
-            if(!Number.isInteger(quantidade)||quantidade<1||quantidade>item.quantidade){alert("Quantidade inválida.");return;}
+            if(!Number.isInteger(quantidade)||quantidade<1||quantidade>item.quantidade){
+                alert("Quantidade inválida.");
+                return;
+            }
             if(quantidade===item.quantidade){
                 if(!confirm("Excluir "+item.nome+" do inventário?"))return;
                 if(item.imagem.startsWith("blob:"))URL.revokeObjectURL(item.imagem);
@@ -863,7 +879,13 @@ function renderizarInventario() {
         const adicionar=document.createElement("button");
         adicionar.type="button";adicionar.className="adicionar-item";
         adicionar.innerHTML="<span>+</span>Adicionar item";
-        adicionar.onclick=()=>{formInventario.reset();iconeSelecionado="";renderizarIcones();modalInventario.hidden=false;formInventario.elements.nome.focus();};
+        adicionar.onclick=()=>{
+            formInventario.reset();
+            iconeSelecionado="";
+            renderizarIcones();
+            modalInventario.hidden=false;
+            formInventario.elements.nome.focus();
+        };
         gradeInventario.append(adicionar);
     }
     document.getElementById("inventario-paginacao").textContent=(paginaInventario+1)+" / "+totalPaginas;
@@ -876,13 +898,37 @@ document.getElementById("inventario-cancelar").onclick=()=>{modalInventario.hidd
 formInventario.addEventListener("submit",async event=>{
     event.preventDefault();
     const campos=formInventario.elements;
-    const item={nome:campos.nome.value.trim(),quantidade:Number(campos.quantidade.value),descricao:campos.descricao.value.trim(),imagem:"",icone:iconeSelecionado,favorito:false};
+    const item={
+        nome:campos.nome.value.trim(),
+        quantidade:Number(campos.quantidade.value),
+        descricao:campos.descricao.value.trim(),
+        imagem:"",
+        icone:iconeSelecionado,
+        favorito:false
+    };
     if(!item.nome)return;
     const arquivo=campos.imagem.files[0];
     if(arquivo && !arquivo.type.startsWith("image/")){alert("Selecione uma imagem.");return;}
     if(arquivo){
-        if(!["image/jpeg","image/png","image/webp"].includes(arquivo.type)||arquivo.size>512000){alert("Use JPG, PNG ou WebP de até 500 KB.");return;}
-        try{item.imagem=await new Promise((resolve,reject)=>{const leitor=new FileReader();leitor.onload=()=>resolve(leitor.result);leitor.onerror=reject;leitor.readAsDataURL(arquivo);});}catch{alert("Erro ao ler imagem.");return;}
+        if(!["image/jpeg",
+        "image/png",
+        "image/webp"].includes(arquivo.type)||arquivo.size>512000){
+            alert("Use JPG, PNG ou WebP de até 500 KB.");
+            return;
+        }
+        try{
+            item.imagem=await new Promise((resolve,
+            reject)=>{
+                const leitor=new FileReader();
+                leitor.onload=()=>resolve(leitor.result);
+                leitor.onerror=reject;
+                leitor.readAsDataURL(arquivo);
+            });
+        }
+        catch{
+            alert("Erro ao ler imagem.");
+            return;
+        }
     }
     item.id=crypto.randomUUID();
     itensInventario.push(item);
@@ -904,9 +950,30 @@ document.getElementById("voltar-ficha").onclick=()=>{
 renderizarInventario();
 
 const bibliotecaIcones = {
- "Equipamentos": {"Livro":"M4 4h7v16H4z M13 4h7v16h-7z","Lanterna":"M8 7h8l3 14H5z M9 7V4h6v3 M12 10v8","Bolsa":"M8 7h8l4 14H4z M8 7l-2-4h12l-2 4","Chave":"M9 14a5 5 0 1 1 4-8a5 5 0 0 1-4 8 M12 12l9 9 M17 17l3-3","Escudo":"M12 3l8 3v7q-2 6-8 9q-6-3-8-9V6z","Corda":"M7 4c14-3 14 15 0 12s-4-13 4-8s-2 12-7 13"},
- "Alquimia": {"Poção":"M9 3h6 M10 3v7l-6 9q-1 3 3 3h10q4 0 3-3l-6-9V3 M7 16h10","Ervas":"M5 21Q7 7 21 3Q21 17 5 21 M5 21L16 9","Cogumelo":"M3 12a9 9 0 0 1 18 0z M10 12l-2 9h8l-2-9","Frasco":"M8 3h8v4l3 4v10H5V11l3-4z M5 15h14","Flor":"M12 10C3 1 1 13 9 13C1 21 14 24 12 15C21 24 24 10 15 12C24 3 11 1 12 10 M12 12v10","Cristal":"M12 2l7 7-7 13-7-13z M5 9h14 M12 2v20"},
- "Artefatos": {"Amuleto":"M5 3q0 9 7 11q7-2 7-11 M12 14l4 4-4 4-4-4z","Anel":"M12 9a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M8 6l4-4 4 4-4 3z","Pergaminho":"M5 3h14v16H5z M8 7h8 M8 11h8 M8 15h5","Lua":"M19 3A10 10 0 1 0 21 17A9 9 0 0 1 19 3","Estrela":"M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z","Moeda":"M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20 M12 6v12 M8 9h8 M8 15h8"}
+ "Equipamentos": {
+     "Livro":"M4 4h7v16H4z M13 4h7v16h-7z",
+     "Lanterna":"M8 7h8l3 14H5z M9 7V4h6v3 M12 10v8",
+     "Bolsa":"M8 7h8l4 14H4z M8 7l-2-4h12l-2 4",
+     "Chave":"M9 14a5 5 0 1 1 4-8a5 5 0 0 1-4 8 M12 12l9 9 M17 17l3-3",
+     "Escudo":"M12 3l8 3v7q-2 6-8 9q-6-3-8-9V6z",
+     "Corda":"M7 4c14-3 14 15 0 12s-4-13 4-8s-2 12-7 13"
+ },
+ "Alquimia": {
+     "Poção":"M9 3h6 M10 3v7l-6 9q-1 3 3 3h10q4 0 3-3l-6-9V3 M7 16h10",
+     "Ervas":"M5 21Q7 7 21 3Q21 17 5 21 M5 21L16 9",
+     "Cogumelo":"M3 12a9 9 0 0 1 18 0z M10 12l-2 9h8l-2-9",
+     "Frasco":"M8 3h8v4l3 4v10H5V11l3-4z M5 15h14",
+     "Flor":"M12 10C3 1 1 13 9 13C1 21 14 24 12 15C21 24 24 10 15 12C24 3 11 1 12 10 M12 12v10",
+     "Cristal":"M12 2l7 7-7 13-7-13z M5 9h14 M12 2v20"
+ },
+ "Artefatos": {
+     "Amuleto":"M5 3q0 9 7 11q7-2 7-11 M12 14l4 4-4 4-4-4z",
+     "Anel":"M12 9a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M8 6l4-4 4 4-4 3z",
+     "Pergaminho":"M5 3h14v16H5z M8 7h8 M8 11h8 M8 15h5",
+     "Lua":"M19 3A10 10 0 1 0 21 17A9 9 0 0 1 19 3",
+     "Estrela":"M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z",
+     "Moeda":"M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20 M12 6v12 M8 9h8 M8 15h8"
+ }
 };
 let iconeSelecionado="";
 const categoriaIcone=document.getElementById("categoria-icone");
@@ -917,7 +984,14 @@ function svgIcone(nome){
 function renderizarIcones(){
  const grade=document.getElementById("grade-icones");grade.replaceChildren();
  Object.keys(bibliotecaIcones[categoriaIcone.value]||{}).forEach(nome=>{
- const b=document.createElement("button");b.type="button";b.title=nome;b.setAttribute("aria-label",nome);b.setAttribute("aria-pressed",String(nome===iconeSelecionado));b.innerHTML=svgIcone(nome);
+ const b=document.createElement("button");
+ b.type="button";
+ b.title=nome;
+ b.setAttribute("aria-label",
+ nome);
+ b.setAttribute("aria-pressed",
+ String(nome===iconeSelecionado));
+ b.innerHTML=svgIcone(nome);
  b.onclick=()=>{iconeSelecionado=nome;formInventario.elements.imagem.value="";renderizarIcones();};grade.append(b);
  });
 }
@@ -936,33 +1010,116 @@ function agendarSalvamento(){
 async function salvarFicha(){
  if(salvandoFicha||!fichaPendente)return;
  salvandoFicha=true;fichaPendente=false;
- const ficha={atributos:Object.fromEntries(camposAtributos.map(c=>[c.getAttribute("aria-label"),valorAtributo(c)])),pericias:Object.fromEntries(botoesPericias.map(b=>[b.querySelector(".nome-pericia").textContent.trim(),Number(b.dataset.grau)])),inventario:itensInventario,exposicao:inteiroStatus(document.getElementById("exposicao-atual").value,0,100)};
- for(const tipo of ["vida","sanidade"]){ficha[tipo+"_maxima"]=inteiroStatus(document.getElementById(tipo+"-max").value,1,2147483647);ficha[tipo+"_atual"]=inteiroStatus(document.getElementById(tipo+"-atual").value,0,ficha[tipo+"_maxima"]);}
+ const ficha={
+     atributos:Object.fromEntries(camposAtributos.map(c=>[c.getAttribute("aria-label"),
+     valorAtributo(c)])),
+     pericias:Object.fromEntries(botoesPericias.map(b=>[b.querySelector(".nome-pericia").textContent.trim(),
+     Number(b.dataset.grau)])),
+     inventario:itensInventario,
+     exposicao:inteiroStatus(document.getElementById("exposicao-atual").value,
+     0,
+     100)
+ };
+ for(const tipo of ["vida",
+ "sanidade"]){
+     ficha[tipo+"_maxima"]=inteiroStatus(document.getElementById(tipo+"-max").value,
+     1,
+     2147483647);
+     ficha[tipo+"_atual"]=inteiroStatus(document.getElementById(tipo+"-atual").value,
+     0,
+     ficha[tipo+"_maxima"]);
+ }
 
  try{
- const {data,error}=await supabaseClient.rpc("salvar_ficha",{p_nome:personagemAtual.nome,p_vinculo:vinculoAtual,p_ficha:ficha});
+ const {
+     data,
+     error
+ }
+ =await supabaseClient.rpc("salvar_ficha",
+ {
+     p_nome:personagemAtual.nome,
+     p_vinculo:vinculoAtual,
+     p_ficha:ficha
+ });
  if(error||!data?.ok)throw error||new Error(data?.erro);
  personagemAtual.exposicao=ficha.exposicao;
 
- }catch(e){console.error("Erro ao salvar ficha",e);fichaPendente=true;alert("Não foi possível salvar a ficha. Uma nova alteração tentará salvar novamente.");return;}
+ }
+ catch(e){
+ console.error("Erro ao salvar ficha",
+ e);
+ fichaPendente=true;
+ alert("Não foi possível salvar a ficha. Uma nova alteração tentará salvar novamente.");
+ return;
+ }
  finally{salvandoFicha=false;}
  if(fichaPendente)salvarFicha();
 }
 
-document.addEventListener("input",e=>{if(e.target.matches(".valor-atributo,.status-recurso input"))agendarSalvamento();});
-document.addEventListener("change",e=>{if(e.target.matches(".valor-atributo,.status-recurso input"))agendarSalvamento();});
-document.addEventListener("click",e=>{if(e.target.closest(".seletor-pericia,.status-recurso [data-ajuste]"))agendarSalvamento();});
+document.addEventListener("input",
+e=>{
+    if(e.target.matches(".valor-atributo,.status-recurso input"))agendarSalvamento();
+});
+document.addEventListener("change",
+e=>{
+    if(e.target.matches(".valor-atributo,.status-recurso input"))agendarSalvamento();
+});
+document.addEventListener("click",
+e=>{
+    if(e.target.closest(".seletor-pericia,.status-recurso [data-ajuste]"))agendarSalvamento();
+});
 window.addEventListener("beforeunload",e=>{if(fichaPendente||salvandoFicha){e.preventDefault();e.returnValue="";}});
 
-const habilidadesSobrevivente=[{"nome":"Último fôlego","descricao":"Continuar uma ação urgente apesar do esgotamento. A aplicação da habilidade depende da natureza da ação (fala ou movimento). As condições específicas de cada tipo de ação ainda serão definidas."},{"nome":"Improviso","descricao":"Transformar um objeto disponível em solução temporária."},{"nome":"Mãos firmes","descricao":"Concluir uma tarefa delicada sob pressão. A possibilidade de concluir a tarefa depende dos atributos exigidos por ela. A habilidade não permite superar limitações incompatíveis com a tarefa: por exemplo, um personagem com Força 1 não conseguiria empurrar uma pedra sob pressão, nem um personagem com Ocultismo 1 conseguiria realizar um ritual sob pressão."},{"nome":"Instinto de fuga","descricao":"Reagir a uma ameaça súbita procurando abrigo."},{"nome":"Amparo","descricao":"Ajudar um aliado abalado a recuperar a compostura."},{"nome":"Lição aprendida","descricao":"Aproveitar a experiência de uma falha anterior em situação semelhante. Após uma falha, a segunda tentativa pode receber uma DT reduzida ou um bônus de +5 no resultado do dado. É obrigatório realizar uma nova rolagem."},{"nome":"Força emprestada","descricao":"Cooperar com um aliado em uma tarefa física difícil."},{"nome":"Sangue frio","descricao":"Resistir ao pânico imediato sem eliminar suas consequências."}];
+const habilidadesSobrevivente=[{
+    "nome":"Último fôlego",
+    "descricao":"Continuar uma ação urgente apesar do esgotamento. A aplicação da habilidade depende da natureza da ação (fala ou movimento). As condições específicas de cada tipo de ação ainda serão definidas."
+},
+{
+    "nome":"Improviso",
+    "descricao":"Transformar um objeto disponível em solução temporária."
+},
+{
+    "nome":"Mãos firmes",
+    "descricao":"Concluir uma tarefa delicada sob pressão. A possibilidade de concluir a tarefa depende dos atributos exigidos por ela. A habilidade não permite superar limitações incompatíveis com a tarefa: por exemplo, um personagem com Força 1 não conseguiria empurrar uma pedra sob pressão, nem um personagem com Ocultismo 1 conseguiria realizar um ritual sob pressão."
+},
+{
+    "nome":"Instinto de fuga",
+    "descricao":"Reagir a uma ameaça súbita procurando abrigo."
+},
+{
+    "nome":"Amparo",
+    "descricao":"Ajudar um aliado abalado a recuperar a compostura."
+},
+{
+    "nome":"Lição aprendida",
+    "descricao":"Aproveitar a experiência de uma falha anterior em situação semelhante. Após uma falha, a segunda tentativa pode receber uma DT reduzida ou um bônus de +5 no resultado do dado. É obrigatório realizar uma nova rolagem."
+},
+{
+    "nome":"Força emprestada",
+    "descricao":"Cooperar com um aliado em uma tarefa física difícil."
+},
+{
+    "nome":"Sangue frio",
+    "descricao":"Resistir ao pânico imediato sem eliminar suas consequências."
+}];
 let habilidadesEscolhidas=[], habilidadesSeladas=false;
 const listaHabilidades=document.getElementById("habilidades-lista");
 const modalHabilidades=document.getElementById("habilidades-modal");
 const detalheHabilidade=document.getElementById("habilidade-detalhe");
 async function carregarHabilidades(){
- const {data,error}=await supabaseClient.rpc("consultar_habilidades",{p_nome:personagemAtual.nome,p_vinculo:vinculoAtual});
+ const {
+     data,
+     error
+ }
+ =await supabaseClient.rpc("consultar_habilidades",
+ {
+     p_nome:personagemAtual.nome,
+     p_vinculo:vinculoAtual
+ });
  if(error||!data?.ok)throw new Error("Não foi possível carregar habilidades.");
- habilidadesEscolhidas=data.habilidades||[];habilidadesSeladas=habilidadesEscolhidas.length===3;renderizarHabilidades();
+ habilidadesEscolhidas=data.habilidades||[];
+ habilidadesSeladas=habilidadesEscolhidas.length===3;
+ renderizarHabilidades();
 }
 function renderizarHabilidades(){
  listaHabilidades.replaceChildren();
@@ -970,17 +1127,78 @@ function renderizarHabilidades(){
  for(const h of disponiveis){
  const card=document.createElement("div");card.className="habilidade-card";card.dataset.nome=h.nome;
  if(!habilidadesSeladas&&habilidadesEscolhidas.includes(h.nome))card.classList.add("escolhida");
- const nome=document.createElement("button");nome.type="button";nome.textContent=h.nome;nome.onclick=()=>{detalheHabilidade.querySelector("h3").textContent=h.nome;detalheHabilidade.querySelector("p").textContent=h.descricao;detalheHabilidade.showModal();};card.append(nome);
- if(!habilidadesSeladas){const escolher=document.createElement("button");escolher.type="button";escolher.textContent=habilidadesEscolhidas.includes(h.nome)?"✦":"✧";escolher.setAttribute("aria-label","Escolher "+h.nome);escolher.setAttribute("aria-pressed",String(habilidadesEscolhidas.includes(h.nome)));escolher.onclick=()=>{if(habilidadesEscolhidas.includes(h.nome))habilidadesEscolhidas=habilidadesEscolhidas.filter(n=>n!==h.nome);else if(habilidadesEscolhidas.length<3)habilidadesEscolhidas.push(h.nome);renderizarHabilidades();};card.append(escolher);}
+ const nome=document.createElement("button");
+ nome.type="button";
+ nome.textContent=h.nome;
+ nome.onclick=()=>{
+     detalheHabilidade.querySelector("h3").textContent=h.nome;
+     detalheHabilidade.querySelector("p").textContent=h.descricao;
+     detalheHabilidade.showModal();
+ };
+ card.append(nome);
+ if(!habilidadesSeladas){
+     const escolher=document.createElement("button");
+     escolher.type="button";
+     escolher.textContent=habilidadesEscolhidas.includes(h.nome)?"✦":"✧";
+     escolher.setAttribute("aria-label",
+     "Escolher "+h.nome);
+     escolher.setAttribute("aria-pressed",
+     String(habilidadesEscolhidas.includes(h.nome)));
+     escolher.onclick=()=>{
+         if(habilidadesEscolhidas.includes(h.nome))habilidadesEscolhidas=habilidadesEscolhidas.filter(n=>n!==h.nome);
+         else if(habilidadesEscolhidas.length<3)habilidadesEscolhidas.push(h.nome);
+         renderizarHabilidades();
+     };
+     card.append(escolher);
+ }
  listaHabilidades.append(card);
  }
- if(!habilidadesSeladas&&disponiveis.length){const b=document.createElement("button");b.type="button";b.textContent="Confirmar escolha ("+habilidadesEscolhidas.length+"/3)";b.disabled=habilidadesEscolhidas.length!==3;b.onclick=()=>{document.getElementById("habilidades-confirmacao").textContent=habilidadesEscolhidas.join(" • ");modalHabilidades.showModal();};listaHabilidades.append(b);}
- if(habilidadesSeladas&&personagemAtual?.classe==="Sobrevivente"){const b=document.createElement("button");b.type="button";b.textContent="Reajustar habilidades";b.onclick=()=>{habilidadesSeladas=false;renderizarHabilidades();};listaHabilidades.append(b);}
+ if(!habilidadesSeladas&&disponiveis.length){
+     const b=document.createElement("button");
+     b.type="button";
+     b.textContent="Confirmar escolha ("+habilidadesEscolhidas.length+"/3)";
+     b.disabled=habilidadesEscolhidas.length!==3;
+     b.onclick=()=>{
+         document.getElementById("habilidades-confirmacao").textContent=habilidadesEscolhidas.join(" • ");
+         modalHabilidades.showModal();
+     };
+     listaHabilidades.append(b);
+ }
+ if(habilidadesSeladas&&personagemAtual?.classe==="Sobrevivente"){
+     const b=document.createElement("button");
+     b.type="button";
+     b.textContent="Reajustar habilidades";
+     b.onclick=()=>{
+         habilidadesSeladas=false;
+         renderizarHabilidades();
+     };
+     listaHabilidades.append(b);
+ }
 }
 detalheHabilidade.querySelector("button").onclick=()=>detalheHabilidade.close();
 document.getElementById("habilidades-cancelar").onclick=()=>modalHabilidades.close();
 document.getElementById("habilidades-selar").onclick=async function(){
  this.disabled=true;
- try{const {data,error}=await supabaseClient.rpc("selar_habilidades",{p_nome:personagemAtual.nome,p_vinculo:vinculoAtual,p_habilidades:habilidadesEscolhidas});if(error||!data?.ok)throw new Error(data?.erro||error?.message);modalHabilidades.close();habilidadesSeladas=true;listaHabilidades.querySelectorAll(".habilidade-card").forEach(c=>{if(!habilidadesEscolhidas.includes(c.dataset.nome))c.classList.add("desvanecer");c.querySelectorAll("button").forEach(b=>b.disabled=true);});setTimeout(renderizarHabilidades,700);}
+ try{
+     const {
+         data,
+         error
+     }
+     =await supabaseClient.rpc("selar_habilidades",
+     {
+         p_nome:personagemAtual.nome,
+         p_vinculo:vinculoAtual,
+         p_habilidades:habilidadesEscolhidas
+     });
+     if(error||!data?.ok)throw new Error(data?.erro||error?.message);
+     modalHabilidades.close();
+     habilidadesSeladas=true;
+     listaHabilidades.querySelectorAll(".habilidade-card").forEach(c=>{
+         if(!habilidadesEscolhidas.includes(c.dataset.nome))c.classList.add("desvanecer");
+         c.querySelectorAll("button").forEach(b=>b.disabled=true);
+     });
+     setTimeout(renderizarHabilidades,
+     700);
+ }
  catch(e){alert(e.message||"Não foi possível selar habilidades.");}finally{this.disabled=false;}
 };
