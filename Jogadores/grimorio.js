@@ -785,6 +785,11 @@ function atualizarStatus(secao) {
 }
 
 function preencherStatusPersonagem(personagem) {
+
+    // Condições controladas pelo mestre.
+    document.getElementById("condicao-envenenado").hidden = !personagem.envenenado;
+    document.getElementById("condicao-morrendo").hidden = !personagem.morrendo;
+
     for (const tipo of ["vida", "sanidade"]) {
         document.getElementById(tipo + "-max").value = personagem[tipo+"_maxima"] ?? 20;
         document.getElementById(tipo + "-atual").value = personagem[tipo+"_atual"] ?? 20;
