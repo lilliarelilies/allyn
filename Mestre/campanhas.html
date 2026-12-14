@@ -1,47 +1,57 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
     <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>Crônicas de Allyn</title>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Monitor do Mestre</title>
         <link rel="stylesheet" href="mestre.css">
     </head>
     <body>
         <main>
             <header>
+                <a href="../sistema/sistema.html">‹ Campanhas</a>
                 <p class="marca">ALLYN RPG · ÁREA DO MESTRE</p>
-                <h1>Crônicas de Allyn</h1>
-                <p>Selecione uma campanha para abrir sua mesa.</p>
+                <h1>Monitor do Mestre</h1>
+                <p id="nome-campanha"></p>
+                <p class="aviso">Dados demonstrativos</p>
             </header>
-            <section id="campanhas" aria-label="Campanhas">
+
+            <section class="indicadores">
+                <article>
+                    <span>Personagens</span>
+                    <strong id="total"></strong>
+                </article>
+                <article>
+                    <span>Com condições</span>
+                    <strong id="afetados"></strong>
+                </article>
+                <article>
+                    <span>Rodada</span>
+                    <strong id="rodada">1</strong>
+                    <button id="avancar" type="button">Próxima rodada</button>
+                </article>
             </section>
-            <p class="aviso">Prévia de desenvolvimento · campanhas de demonstração neste navegador</p>
+
+            <h2>Visão geral dos personagens</h2>
+
+            <section class="tabela">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Personagem</th>
+                            <th>Nível</th>
+                            <th>Classe / Especialização</th>
+                            <th>Vida</th>
+                            <th>Sanidade</th>
+                            <th>Exposição</th>
+                            <th>Condições</th>
+                        </tr>
+                    </thead>
+                    <tbody id="personagens"></tbody>
+                </table>
+            </section>
         </main>
-        <dialog id="nova">
-            <form id="form">
-                <h2>Nova campanha</h2>
-                <label>Nome da campanha<input name="nome" required maxlength="100" autofocus>
-                </label>
-                <label>Descrição<textarea name="descricao" rows="3" maxlength="300">
-                </textarea>
-            </label>
-            <footer>
-                <button type="button" id="cancelar">Cancelar</button>
-                <button type="submit">Criar campanha</button>
-            </footer>
-        </form>
-    </dialog>
-    <dialog id="mesa">
-        <h2 id="mesa-nome">
-    </h2>
-    <p id="mesa-descricao">
-</p>
-<p id="mesa-contagem">
-</p>
-<p>O painel coletivo será conectado ao Supabase na próxima etapa.</p>
-<button id="fechar-mesa">Voltar às campanhas</button>
-</dialog>
-<script src="mestre.js">
-</script>
-</body>
+
+        <script src="mestre.js"></script>
+    </body>
 </html>
