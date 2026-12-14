@@ -1,5 +1,47 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crônicas de Allyn</title><link rel="stylesheet" href="mestre.css"></head>
-<body><main><header><p class="marca">ALLYN RPG · ÁREA DO MESTRE</p><h1>Crônicas de Allyn</h1><p>Selecione uma campanha para abrir sua mesa.</p></header><section id="campanhas" aria-label="Campanhas"></section><p class="aviso">Prévia de desenvolvimento · campanhas de demonstração neste navegador</p></main>
-<dialog id="nova"><form id="form"><h2>Nova campanha</h2><label>Nome da campanha<input name="nome" required maxlength="100" autofocus></label><label>Descrição<textarea name="descricao" rows="3" maxlength="300"></textarea></label><footer><button type="button" id="cancelar">Cancelar</button><button type="submit">Criar campanha</button></footer></form></dialog>
-<dialog id="mesa"><h2 id="mesa-nome"></h2><p id="mesa-descricao"></p><p id="mesa-contagem"></p><p>O painel coletivo será conectado ao Supabase na próxima etapa.</p><button id="fechar-mesa">Voltar às campanhas</button></dialog><script src="mestre.js"></script></body></html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Crônicas de Allyn</title>
+        <link rel="stylesheet" href="mestre.css">
+    </head>
+    <body>
+        <main>
+            <header>
+                <p class="marca">ALLYN RPG · ÁREA DO MESTRE</p>
+                <h1>Crônicas de Allyn</h1>
+                <p>Selecione uma campanha para abrir sua mesa.</p>
+            </header>
+            <section id="campanhas" aria-label="Campanhas">
+            </section>
+            <p class="aviso">Prévia de desenvolvimento · campanhas de demonstração neste navegador</p>
+        </main>
+        <dialog id="nova">
+            <form id="form">
+                <h2>Nova campanha</h2>
+                <label>Nome da campanha<input name="nome" required maxlength="100" autofocus>
+                </label>
+                <label>Descrição<textarea name="descricao" rows="3" maxlength="300">
+                </textarea>
+            </label>
+            <footer>
+                <button type="button" id="cancelar">Cancelar</button>
+                <button type="submit">Criar campanha</button>
+            </footer>
+        </form>
+    </dialog>
+    <dialog id="mesa">
+        <h2 id="mesa-nome">
+    </h2>
+    <p id="mesa-descricao">
+</p>
+<p id="mesa-contagem">
+</p>
+<p>O painel coletivo será conectado ao Supabase na próxima etapa.</p>
+<button id="fechar-mesa">Voltar às campanhas</button>
+</dialog>
+<script src="mestre.js">
+</script>
+</body>
+</html>
