@@ -599,28 +599,22 @@
     <div class="status-cabecalho">
         <h3>Exposição</h3>
         <div class="status-valores">
-            <input type="number" min="0" max="100" step="1" id="exposicao-atual" value="0" aria-label="Exposição de teste">
+            <input type="number" min="0" max="100" step="1" id="exposicao-atual" value="0" aria-label="Exposição de teste" disabled>
             <span>%</span>
         </div>
     </div>
     <div class="status-controles">
-        <button type="button" data-ajuste="-1" aria-label="Diminuir exposição">−</button>
+        
         <div class="status-barra" role="progressbar" aria-label="Exposição">
             <div class="status-preenchimento">
             </div>
         </div>
-        <button type="button" data-ajuste="1" aria-label="Aumentar exposição">+</button>
+        
     </div>
     <p id="exposicao-descricao" aria-live="polite">Você é praticamente desconhecido.</p>
 </section>
 
-    <div class="condicoes-status">
-        <button type="button" id="condicao-envenenado" class="condicao envenenado" aria-pressed="false">Envenenado</button>
-        <button type="button" id="condicao-machucado" class="condicao machucado" aria-pressed="false">Machucado</button>
-        <button type="button" id="condicao-sufocando" class="condicao sufocando" aria-pressed="false">Sufocando</button>
-        <button type="button" id="condicao-combustao" class="condicao combustao" aria-pressed="false">Em combustão</button>
-        <button type="button" id="condicao-morrendo" class="condicao morrendo" aria-pressed="false">Morrendo</button>
-    </div>
+    
 
 </div>
 
@@ -713,7 +707,7 @@
                       <h3>Selar habilidades</h3>
                       <p id="habilidades-confirmacao">
                   </p>
-                  <p>Durante os testes, você poderá reajustar suas escolhas.</p>
+                  <p>Após confirmar, suas escolhas serão definitivas.</p>
                   <button type="button" id="habilidades-cancelar">Reconsiderar</button>
                   <button type="button" id="habilidades-selar">Selar vínculo</button>
                   </dialog>
