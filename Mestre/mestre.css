@@ -178,3 +178,52 @@ td input {
 .condicao[data-cor="3"][aria-pressed="true"] {
     color: #a65317;
 }
+
+/* Convite da campanha */
+.convite {
+    margin: 10px auto 0;
+    width: fit-content;
+    max-width: 100%;
+    font-size: .9rem;
+}
+
+.convite label {
+    display: block;
+    margin-bottom: 5px;
+}
+
+.convite-controles {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#codigo-campanha {
+    width: 8.5em;
+    text-align: center;
+    letter-spacing: .15em;
+    font-weight: bold;
+    padding: 6px;
+    background: #fff8e733;
+}
+
+.convite button {
+    padding: 6px 10px;
+}
+
+.convite button:not(:disabled):hover {
+    background: #98712d22;
+}
+
+.convite button:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+#aviso-convite {
+    min-height: 1.1em;
+    margin: 4px 0 0;
+    font-size: .8rem;
+}
