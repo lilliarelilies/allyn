@@ -184,6 +184,61 @@ document.getElementById("avancar").onclick = () => {
 
 };
 
+const campoCodigo = document.getElementById("codigo-campanha");
+const copiarCodigo = document.getElementById("copiar-codigo");
+const gerarCodigo = document.getElementById("gerar-codigo");
+const avisoConvite = document.getElementById("aviso-convite");
+let temporizadorConvite;
+
+function avisarConvite(texto, temporario = false) {
+    clearTimeout(temporizadorConvite);
+    avisoConvite.textContent = texto;
+    if (temporario) temporizadorConvite = setTimeout(() => avisoConvite.textContent = "", 3000);
+}
+
+function mostrarCodigo(codigo) {
+    campoCodigo.value = codigo || "";
+    copiarCodigo.disabled = !codigo;
+    gerarCodigo.hidden = Boolean(codigo);
+    avisarConvite(codigo ? "" : "O código antigo não pode ser recuperado.");
+}
+
+copiarCodigo.onclick = async () => {
+    if (!campoCodigo.value) return;
+    try {
+        await navigator.clipboard.writeText(campoCodigo.value);
+        avisarConvite("Código copiado!", true);
+    } catch {
+        campoCodigo.focus();
+        campoCodigo.select();
+        try {
+            if (!document.execCommand("copy")) throw new Error();
+            avisarConvite("Código copiado!", true);
+        } catch {
+            avisarConvite("Código selecionado. Copie manualmente.");
+        }
+    }
+};
+
+gerarCodigo.onclick = async () => {
+    if (!confirm("Gerar um novo código? O convite antigo deixará de funcionar, mas os jogadores já vinculados permanecerão na campanha.")) return;
+    gerarCodigo.disabled = true;
+    try {
+        const {data,error} = await supabaseClient.rpc("gerar_codigo_campanha", {
+            p_token: localStorage.getItem("allyn_conta_sessao"),
+            p_mestre_token: sessionStorage.getItem("allyn_mestre_sessao"),
+            p_campanha: campanha
+        });
+        if (error || !data) throw new Error();
+        mostrarCodigo(data);
+        avisarConvite("Novo código gerado.", true);
+    } catch {
+        avisarConvite("Não foi possível gerar o código. Tente novamente.");
+    } finally {
+        gerarCodigo.disabled = false;
+    }
+};
+
 async function iniciar(){
  const {data,error}=await supabaseClient.rpc("monitor_campanha",{p_token:localStorage.getItem("allyn_conta_sessao"),p_mestre_token:sessionStorage.getItem("allyn_mestre_sessao"),p_campanha:campanha});
  if(error||!data){alert("Selecione uma campanha e desbloqueie a área do mestre.");location.replace("../sistema/sistema.html");return;}
@@ -192,7 +247,8 @@ async function iniciar(){
  document.getElementById("rodada").textContent=rodada;
  document.querySelector(".aviso").textContent="Dados reais · Edição temporariamente desativada";
  renderizar();
- document.querySelectorAll("main input, main button").forEach(el=>el.disabled=true);
+ document.querySelectorAll(".indicadores button, .tabela input, .tabela button").forEach(el=>el.disabled=true);
+ mostrarCodigo(data.convite_codigo);
  document.querySelector("main").hidden=false;
 }
 iniciar().catch(()=>location.replace("../sistema/sistema.html"));
