@@ -7,13 +7,13 @@
         <link rel="stylesheet" href="mestre.css">
     </head>
     <body>
-        <main>
+        <main hidden>
             <header>
                 <a href="../sistema/sistema.html">‹ Campanhas</a>
                 <p class="marca">ALLYN RPG · ÁREA DO MESTRE</p>
                 <h1>Monitor do Mestre</h1>
                 <p id="nome-campanha"></p>
-                <p class="aviso" role="status">Prévia do monitor · Dados demonstrativos</p>
+                <p class="aviso" role="status">Carregando campanha…</p>
             </header>
 
             <section class="indicadores">
@@ -52,6 +52,8 @@
             </section>
         </main>
 
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../supabase.js"></script>
         <script src="mestre.js"></script>
     </body>
 </html>
