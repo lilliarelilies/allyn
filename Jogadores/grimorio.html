@@ -197,6 +197,7 @@
             <strong>Atributos Secundários:</strong> Nenhum<br>
             <strong>Proficiências:</strong> Percepção, Sobrevivência e Vontade<br>
             <strong>Dado de Vida:</strong> 2 + d8 + Constituição<br>
+            <strong>Dado de Sanidade:</strong> 10 + d8 + 2 × Ocultismo no nível I; +2 + d8 a cada nível de Sobrevivente.<br>
             <strong>Recurso Exclusivo:</strong> Potencial Inexplorado<br>
         </p>
         <p class="descricao-recurso">
@@ -569,11 +570,11 @@
 <div class="status-recursos">
 <section class="status-recurso" data-status="vida">
     <div class="status-cabecalho">
-        <h3>Vida</h3>
+        <h3>Vida <small class="status-teto" id="vida-teto"></small></h3>
         <div class="status-valores">
-            <input type="number" min="0" step="1" id="vida-atual" value="20" aria-label="vida atual">
+            <input type="number" min="0" step="1" id="vida-atual" value="3" aria-label="vida atual">
             <span>/</span>
-            <input type="number" min="1" step="1" id="vida-max" value="20" aria-label="vida máxima">
+            <input type="number" min="1" step="1" id="vida-max" value="3" max="13" aria-label="vida máxima">
         </div>
     </div>
     <div class="status-controles">
@@ -587,11 +588,11 @@
 </section>
 <section class="status-recurso" data-status="sanidade">
     <div class="status-cabecalho">
-        <h3>Sanidade</h3>
+        <h3>Sanidade <small class="status-teto" id="sanidade-teto"></small></h3>
         <div class="status-valores">
-            <input type="number" min="0" step="1" id="sanidade-atual" value="20" aria-label="sanidade atual">
+            <input type="number" min="0" step="1" id="sanidade-atual" value="11" aria-label="sanidade atual">
             <span>/</span>
-            <input type="number" min="1" step="1" id="sanidade-max" value="20" aria-label="sanidade máxima">
+            <input type="number" min="1" step="1" id="sanidade-max" value="11" max="24" aria-label="sanidade máxima">
         </div>
     </div>
     <div class="status-controles">
