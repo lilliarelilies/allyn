@@ -464,6 +464,7 @@ async function salvarClasseENivel() {
         personagemAtual.classe = novaClasse;
 
         atualizarCapa(personagemAtual);
+        atualizarTetosRecursos();
 
         console.log("Classe e nível salvos no Supabase.");
 
@@ -757,7 +758,42 @@ camposAtributos.forEach(campo => {
 });
 atualizarPontosDisponiveis();
 
-// STATUS — edição local para testes, sem gravação no Supabase
+// Progressão acumulada: os quatro primeiros níveis sempre usam Sobrevivente.
+function tetosRecursos(nivel, classe) {
+    const n = Math.max(1, Math.min(10, Math.floor(Number(nivel) || 1)));
+    const c = String(classe || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const regras = {
+        acolhedor:[5,8,3,8], acolhedores:[5,8,3,8], acolhedora:[5,8,3,8], acolhedoras:[5,8,3,8],
+        alquimista:[3,6,3,8], alquimistas:[3,6,3,8],
+        errante:[5,8,2,8], errantes:[5,8,2,8],
+        guardiao:[6,10,2,6], guardioes:[6,10,2,6], guardia:[6,10,2,6],
+        ocultista:[3,6,4,10], ocultistas:[3,6,4,10],
+        oraculo:[2,6,4,10], oraculos:[2,6,4,10]
+    };
+    const sobrevivente = [2,8,2,8];
+    let vida = 0, sanidade = 10;
+    for (let i = 1; i <= n; i++) {
+        const [bv, dv, bs, ds] = i < 5 ? sobrevivente : (regras[c] || sobrevivente);
+        vida += bv + dv + (i===10 ? 5 : i>=5 ? 4 : 3);
+        sanidade += i===1 ? 8 : bs + ds;
+    }
+    sanidade += 2*(n===10 ? 5 : n>=5 ? 4 : 3);
+    const [bv,dv,bs,ds] = n<5 ? sobrevivente : (regras[c] || sobrevivente);
+    return {vida,sanidade,formulaVida:bv+" + d"+dv+" + Constituição",formulaSanidade:n===1?"10 + d8 + 2 × Ocultismo":bs+" + d"+ds+" (mais 2 por novo ponto de Ocultismo)"};
+}
+function atualizarTetosRecursos() {
+    const tetos = tetosRecursos(personagemAtual?.nivel, personagemAtual?.classe);
+    for (const tipo of ["vida","sanidade"]) {
+        const campo = document.getElementById(tipo+"-max");
+        campo.max = String(tetos[tipo]);
+        campo.title = "Teto: "+tetos[tipo]+". "+tetos[tipo==="vida"?"formulaVida":"formulaSanidade"];
+        campo.setAttribute("aria-label",tipo+" máxima; teto "+tetos[tipo]);
+        const selo = document.getElementById(tipo+"-teto");
+        if(selo) { selo.textContent="Teto "+tetos[tipo]; selo.title=campo.title; }
+    }
+}
+
+// STATUS — edição com persistência no Supabase
 const frasesExposicao = [
     "Você é praticamente desconhecido.",
     "Alguns inquisidores já ouviram falar de você.",
@@ -834,6 +870,7 @@ function preencherStatusPersonagem(personagem) {
         secao.querySelectorAll("input,button").forEach(campo=>campo.disabled=bloquear);
     });
 
+    atualizarTetosRecursos();
     // Condições controladas pelo mestre.
     atualizarCondicoes(personagem);
 
@@ -851,9 +888,12 @@ document.querySelectorAll(".status-recurso").forEach(secao => {
     const tipo = secao.dataset.status;
     const atual = document.getElementById(tipo + "-atual");
     secao.querySelectorAll("input").forEach(campo => {
-        campo.addEventListener("input", () => atualizarStatus(secao));
+        campo.addEventListener("input", () => { if (!campo.id.endsWith("-max")) atualizarStatus(secao); });
         campo.addEventListener("change", () => {
-            if (campo.value === "") campo.value = campo.id.endsWith("-max") ? 1 : 0;
+            if (campo.id.endsWith("-max")) {
+                if (campo.value === "") campo.value = String(personagemAtual?.[tipo+"_maxima"] ?? 1);
+                campo.value = String(inteiroStatus(campo.value,1,tetosRecursos(personagemAtual?.nivel,personagemAtual?.classe)[tipo]));
+            } else if (campo.value === "") campo.value = "0";
             atualizarStatus(secao);
         });
     });
@@ -1086,7 +1126,7 @@ async function salvarFicha(){
      100)
  };
  for(const tipo of ["vida","sanidade"]){
-     const maximo=inteiroStatus(document.getElementById(tipo+"-max").value,1,2147483647);
+     const maximo=inteiroStatus(document.getElementById(tipo+"-max").value,1,recursosEnviados.has(tipo+"_maxima")?tetosRecursos(personagemAtual?.nivel,personagemAtual?.classe)[tipo]:2147483647);
      if(recursosEnviados.has(tipo+"_maxima"))ficha[tipo+"_maxima"]=maximo;
      if(recursosEnviados.has(tipo+"_atual"))ficha[tipo+"_atual"]=inteiroStatus(document.getElementById(tipo+"-atual").value,0,maximo);
  }
@@ -1121,7 +1161,7 @@ async function salvarFicha(){
 document.addEventListener("input",
 e=>{
     if(e.target.matches(".valor-atributo"))agendarSalvamento();
-    else if(e.target.matches(".status-recurso input"))registrarRecurso(e.target);
+    else if(e.target.matches(".status-recurso input:not([id$='-max'])"))registrarRecurso(e.target);
 });
 document.addEventListener("change",
 e=>{
