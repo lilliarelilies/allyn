@@ -6,6 +6,11 @@ let ultimaVisao="", consultaAtual=null;
 const parametros=()=>({p_token:localStorage.getItem("allyn_conta_sessao"),p_mestre_token:sessionStorage.getItem("allyn_mestre_sessao"),p_campanha:campanha});
 const avisoEdicao=document.querySelector(".aviso");
 
+function campoMonitorEmEdicao(){
+    const campo=document.activeElement;
+    return campo?.matches(".tabela input") && campo.value!==campo.defaultValue;
+}
+
 function bloquearEdicao(bloquear){
     document.querySelectorAll(".indicadores button, .tabela input, .tabela button").forEach(el=>el.disabled=bloquear);
 }
@@ -20,7 +25,7 @@ function lerMonitor(forcar=false){
         data.personagens.sort((a,b)=>a.nome.localeCompare(b.nome)||a.id.localeCompare(b.id));
         const visao=JSON.stringify([data.rodada,data.personagens]);
         document.getElementById("nome-campanha").textContent=data.nome;
-        if(forcar||(!salvando&&!document.activeElement?.matches(".tabela input")&&visao!==ultimaVisao)){
+        if(forcar||(!salvando&&!campoMonitorEmEdicao()&&visao!==ultimaVisao)){
             personagens=data.personagens;rodada=data.rodada;
             document.getElementById("rodada").textContent=rodada;
             renderizar();
@@ -145,7 +150,7 @@ function renderizar() {
 
         campoNivel.max = 10;
 
-        campoNivel.value = personagem.nivel;
+        campoNivel.defaultValue = String(personagem.nivel);
 
         campoNivel.onchange = () => editarPersonagem(personagem,"nivel",Math.max(1,Math.min(10,Math.floor(Number(campoNivel.value)||1))));
 
@@ -157,7 +162,7 @@ function renderizar() {
 
             const campo = elemento("input", "");
 
-            campo.value = personagem[chave] ?? "";
+            campo.defaultValue = personagem[chave] ?? "";
             campo.maxLength=80;
 
             campo.setAttribute("aria-label", chave);
@@ -269,9 +274,10 @@ async function iniciar(){
     avisoEdicao.textContent="";
     document.querySelector("main").hidden=false;
     setInterval(async()=>{
-        if(salvando||consultando||document.hidden||document.activeElement?.matches(".tabela input"))return;
+        if(salvando||consultando||document.hidden||campoMonitorEmEdicao())return;
         try{await lerMonitor();}
         catch(e){avisoEdicao.textContent="Não foi possível atualizar o monitor.";}
     },5000);
 }
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&iniciado&&!salvando)lerMonitor().catch(()=>{});});
 iniciar().catch(()=>{alert("Selecione uma campanha e desbloqueie a área do mestre.");location.replace("../sistema/sistema.html");});
