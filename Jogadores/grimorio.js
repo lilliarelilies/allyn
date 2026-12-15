@@ -374,6 +374,7 @@ if (vinculo) {
             }
 
             abrirGrimorio();
+            iniciarSincronizacaoFicha();
 
         } catch (erro) {
 
@@ -1200,3 +1201,112 @@ document.getElementById("habilidades-selar").onclick=async function(){
 };
 
 
+
+
+// =========================================
+// SINCRONIZAÇÃO AUTOMÁTICA DA FICHA
+// =========================================
+
+let intervaloSincronizacao = null;
+let consultandoFicha = false;
+let versaoEdicaoLocal = 0;
+
+document.addEventListener("input", () => {
+
+    versaoEdicaoLocal++;
+
+});
+
+document.addEventListener("click", () => {
+
+    versaoEdicaoLocal++;
+
+});
+
+async function sincronizarFicha() {
+
+    if (!personagemAtual || !vinculoAtual || document.hidden) return;
+
+    if (consultandoFicha || salvandoFicha || fichaPendente) return;
+
+    if (document.activeElement?.matches("input, textarea, select")) return;
+
+    if (document.querySelector("dialog[open]") || !modalInventario.hidden) return;
+
+    const versao = versaoEdicaoLocal;
+    const id = personagemAtual.id;
+
+    consultandoFicha = true;
+
+    try {
+
+        const { data, error } = await supabaseClient.rpc("carregar_ficha", {
+
+            p_nome: personagemAtual.nome,
+            p_vinculo: vinculoAtual
+
+        });
+
+        if (error || !data?.ok) return;
+
+        if (personagemAtual.id !== id || versao !== versaoEdicaoLocal || salvandoFicha || fichaPendente) return;
+
+        const mudouProgressao = data.nivel !== personagemAtual.nivel || data.classe !== personagemAtual.classe;
+
+        personagemAtual = data;
+
+        atualizarCapa(data);
+
+        document.getElementById("ficha-nivel").value = data.nivel;
+        document.getElementById("ficha-classe").value = data.classe;
+
+        preencherStatusPersonagem(data);
+
+        for (const campo of camposAtributos) {
+
+            campo.value = data.atributos?.[campo.getAttribute("aria-label")] ?? 0;
+
+        }
+
+        for (const botao of botoesPericias) {
+
+            definirGrauPericia(botao, data.pericias?.[botao.querySelector(".nome-pericia").textContent.trim()] ?? 0);
+
+        }
+
+        atualizarPontosDisponiveis();
+
+        if (JSON.stringify(itensInventario) !== JSON.stringify(data.inventario ?? [])) {
+
+            itensInventario = data.inventario ?? [];
+            renderizarInventario();
+
+        }
+
+        if (mudouProgressao) renderizarHabilidades();
+
+    } catch (erro) {
+
+        console.warn("Sincronização temporariamente indisponível:", erro);
+
+    } finally {
+
+        consultandoFicha = false;
+
+    }
+
+}
+
+function iniciarSincronizacaoFicha() {
+
+    clearInterval(intervaloSincronizacao);
+
+    intervaloSincronizacao = setInterval(sincronizarFicha, 5000);
+
+}
+
+document.addEventListener("visibilitychange", () => {
+
+    if (!document.hidden) sincronizarFicha();
+
+});
