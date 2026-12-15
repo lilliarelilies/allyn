@@ -1,25 +1,6 @@
-// Dados demonstrativos do monitor
-
-const campanha = new URLSearchParams(location.search).get("campanha") || "Campanha de testes";
-
-document.getElementById("nome-campanha").textContent = campanha;
-
+const campanha = new URLSearchParams(location.search).get("campanha");
 const condicoes = ["Envenenado", "Machucado", "Sufocando", "Em combustão", "Morrendo"];
-
-const personagens = Array.from({ length: 7 }, (_, indice) => ({
-    nome: "Personagem " + (indice + 1),
-    nivel: 1,
-    classe: "Sobrevivente",
-    especializacao: "—",
-    vida: 20,
-    vidaMax: 20,
-    sanidade: 20,
-    sanidadeMax: 20,
-    exposicao: 0,
-    condicoes: []
-}));
-
-let rodada = 1;
+let personagens=[], rodada=0;
 
 function elemento(tag, texto, classe) {
 
@@ -203,4 +184,15 @@ document.getElementById("avancar").onclick = () => {
 
 };
 
-renderizar();
+async function iniciar(){
+ const {data,error}=await supabaseClient.rpc("monitor_campanha",{p_token:localStorage.getItem("allyn_conta_sessao"),p_mestre_token:sessionStorage.getItem("allyn_mestre_sessao"),p_campanha:campanha});
+ if(error||!data){alert("Selecione uma campanha e desbloqueie a área do mestre.");location.replace("../sistema/sistema.html");return;}
+ personagens=data.personagens;rodada=data.rodada;
+ document.getElementById("nome-campanha").textContent=data.nome;
+ document.getElementById("rodada").textContent=rodada;
+ document.querySelector(".aviso").textContent="Dados reais · Edição temporariamente desativada";
+ renderizar();
+ document.querySelectorAll("main input, main button").forEach(el=>el.disabled=true);
+ document.querySelector("main").hidden=false;
+}
+iniciar().catch(()=>location.replace("../sistema/sistema.html"));
