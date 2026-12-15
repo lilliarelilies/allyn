@@ -154,6 +154,7 @@ function preencherFichaPersonagem(personagem) {
 
     if (campoClasse) {
         campoClasse.value = personagem.classe ?? "Sobrevivente";
+        document.getElementById("ficha-subclasse").value = personagem.especializacao ?? "";
     }
     atualizarPontosDisponiveis();
     preencherStatusPersonagem(personagem);
@@ -789,6 +790,11 @@ function atualizarStatus(secao) {
 }
 
 function preencherStatusPersonagem(personagem) {
+    // A ficha vinculada somente consulta os recursos controlados pelo mestre.
+    document.querySelectorAll(".status-recurso").forEach(secao=>{
+        const bloquear=Boolean(personagem.campanha_id)||secao.dataset.status==="exposicao";
+        secao.querySelectorAll("input,button").forEach(campo=>campo.disabled=bloquear);
+    });
 
     // Condições controladas pelo mestre.
 
@@ -1051,7 +1057,7 @@ async function salvarFicha(){
      p_ficha:ficha
  });
  if(error||!data?.ok)throw error||new Error(data?.erro);
- personagemAtual.exposicao=ficha.exposicao;
+ // A Exposição é administrada pelo mestre.
 
  }
  catch(e){
@@ -1262,6 +1268,7 @@ async function sincronizarFicha() {
 
         document.getElementById("ficha-nivel").value = data.nivel;
         document.getElementById("ficha-classe").value = data.classe;
+        document.getElementById("ficha-subclasse").value = data.especializacao ?? "";
 
         preencherStatusPersonagem(data);
 
