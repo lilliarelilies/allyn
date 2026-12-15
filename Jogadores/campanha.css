@@ -33,3 +33,22 @@
 #vinculos button:hover { background:#dfcca4; }
 #aviso-vinculo { font-size:.9rem; }
 .vazio { grid-column:1/-1; text-align:center; padding:24px; }
+
+/* Campanha compartilhada em telas de toque. */
+@media (max-width: 760px) {
+    .voltar { min-height:44px; display:inline-flex; align-items:center; }
+    #mesa-jogadores h2 { font-size:1.8rem; }
+    .resumo-mesa { gap:8px 12px; margin-top:12px; }
+    .resumo-mesa span { padding:5px 7px; }
+    .personagens { grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:12px; }
+    .personagem { padding:16px; }
+    .identidade > div:last-child { min-width:0; }
+    .identidade h3 { font-size:1.65rem; }
+    .recurso span { font-size:1rem; }
+    .trilho { height:10px; }
+    .condicoes { justify-content:center; }
+    .condicao { font-size:.95rem; padding:5px 9px; }
+    .base-mesa { margin-top:22px; }
+    #vinculos summary { min-height:44px; padding:12px 0; box-sizing:border-box; }
+    #vinculos button { min-height:44px; }
+}
