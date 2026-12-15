@@ -7,7 +7,7 @@
         <link rel="stylesheet" href="sistema.css">
     </head>
     <body>
-        <main>
+        <main id="area-campanhas" hidden>
             <header>
                 <p class="marca">ALLYN RPG · SISTEMA</p>
                 <h1>Crônicas de Allyn</h1>
@@ -49,6 +49,65 @@
             <button type="button" id="fechar-mesa">Voltar às campanhas</button>
         </dialog>
 
+        <dialog id="login-mestre">
+            <form id="form-mestre">
+                <h2>O Vínculo do Mestre</h2>
+                <label>Nome <input name="nome" required maxlength="100" autocomplete="username"></label>
+                <label>Vínculo <input name="vinculo" type="password" required minlength="8" autocomplete="current-password"></label>
+                <p id="erro-mestre" role="status"></p>
+                <button type="submit" value="entrar">Entrar</button>
+                <button type="submit" value="cadastrar">Cadastrar</button>
+            </form>
+        </dialog>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../supabase.js"></script>
         <script src="sistema.js"></script>
+        <script>
+        (() => {
+            const dialog = document.querySelector("#login-mestre");
+            const form = document.querySelector("#form-mestre");
+            const aviso = document.querySelector("#erro-mestre");
+            const area = document.querySelector("#area-campanhas");
+            dialog.addEventListener("cancel", e => e.preventDefault());
+            async function abrir() {
+                const {data,error} = await supabaseClient.rpc("perfil_mestre");
+                if(error || !data?.length) return false;
+                area.hidden = false;
+                if(dialog.open) dialog.close();
+                return true;
+            }
+            async function iniciar() {
+                const {data} = await supabaseClient.auth.getSession();
+                if(data.session && await abrir()) return;
+                dialog.showModal();
+            }
+            form.onsubmit = async e => {
+                e.preventDefault();
+                const nome = form.elements.nome.value.trim();
+                const password = form.elements.vinculo.value;
+                const cadastro = e.submitter.value === "cadastrar";
+                if(!nome) return;
+                const botoes = [...form.querySelectorAll("button")];
+                botoes.forEach(b => b.disabled = true);
+                aviso.textContent = "";
+                try {
+                    const bytes = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(nome.normalize("NFKC").toLowerCase()));
+                    const hash = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,"0")).join("");
+                    const email = hash + "@mestres.allyn.invalid";
+                    const resultado = cadastro ? await supabaseClient.auth.signUp({email,password}) : await supabaseClient.auth.signInWithPassword({email,password});
+                    if(resultado.error) throw resultado.error;
+                    if(!resultado.data.session) throw new Error("Cadastro sem sessão. Verifique a configuração de confirmação de e-mail do Supabase.");
+                    if(cadastro) {
+                        const {error} = await supabaseClient.rpc("registrar_mestre",{p_nome:nome});
+                        if(error) throw error;
+                    }
+                    if(!await abrir()) throw new Error("Perfil de mestre não encontrado.");
+                    form.reset();
+                } catch(error) { aviso.textContent = error.message; }
+                finally { botoes.forEach(b => b.disabled = false); }
+            };
+            iniciar().catch(error => { aviso.textContent = error.message; if(!dialog.open) dialog.showModal(); });
+        })();
+        </script>
     </body>
 </html>
