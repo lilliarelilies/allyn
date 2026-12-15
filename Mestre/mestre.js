@@ -2,7 +2,7 @@ const campanha = new URLSearchParams(location.search).get("campanha");
 const condicoes = ["Envenenado", "Machucado", "Sufocando", "Em combustão", "Morrendo"];
 let personagens=[], rodada=0;
 let salvando=false, consultando=false, iniciado=false;
-let ultimaVisao="";
+let ultimaVisao="", consultaAtual=null;
 const parametros=()=>({p_token:localStorage.getItem("allyn_conta_sessao"),p_mestre_token:sessionStorage.getItem("allyn_mestre_sessao"),p_campanha:campanha});
 const avisoEdicao=document.querySelector(".aviso");
 
@@ -10,16 +10,17 @@ function bloquearEdicao(bloquear){
     document.querySelectorAll(".indicadores button, .tabela input, .tabela button").forEach(el=>el.disabled=bloquear);
 }
 
-async function lerMonitor(forcar=false){
-    if(consultando)return;
+function lerMonitor(forcar=false){
+    if(consultaAtual)return consultaAtual;
     consultando=true;
+    consultaAtual=(async()=>{
     try {
         const {data,error}=await supabaseClient.rpc("monitor_campanha",parametros());
         if(error||!data)throw new Error(error?.message||"Não foi possível atualizar o monitor.");
         data.personagens.sort((a,b)=>a.nome.localeCompare(b.nome)||a.id.localeCompare(b.id));
         const visao=JSON.stringify([data.rodada,data.personagens]);
         document.getElementById("nome-campanha").textContent=data.nome;
-        if(forcar||visao!==ultimaVisao){
+        if(forcar||(!salvando&&!document.activeElement?.matches(".tabela input")&&visao!==ultimaVisao)){
             personagens=data.personagens;rodada=data.rodada;
             document.getElementById("rodada").textContent=rodada;
             renderizar();
@@ -27,15 +28,18 @@ async function lerMonitor(forcar=false){
         }
         if(!iniciado)mostrarCodigo(data.convite_codigo);
         return true;
-    } finally {consultando=false;}
+    } finally {consultando=false;consultaAtual=null;}
+    })();
+    return consultaAtual;
 }
 
 async function editar(rpc,campos){
-    if(salvando||consultando)return;
+    if(salvando)return;
     salvando=true;
     bloquearEdicao(true);
     avisoEdicao.textContent="Salvando…";
     try{
+        if(consultaAtual)await consultaAtual.catch(()=>{});
         const {error}=await supabaseClient.rpc(rpc,{...parametros(),...campos});
         if(error)throw new Error(error.message);
         avisoEdicao.textContent="Alteração salva.";
