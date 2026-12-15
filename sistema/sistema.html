@@ -64,49 +64,37 @@
         <script src="sistema.js"></script>
         <script>
         (() => {
-            const dialog = document.querySelector("#login-mestre");
-            const form = document.querySelector("#form-mestre");
-            const aviso = document.querySelector("#erro-mestre");
-            const area = document.querySelector("#area-campanhas");
-            dialog.addEventListener("cancel", e => e.preventDefault());
-            async function abrir() {
-                const {data,error} = await supabaseClient.rpc("perfil_mestre");
-                if(error || !data?.length) return false;
-                area.hidden = false;
+            const dialog=document.querySelector("#login-mestre"), form=document.querySelector("#form-mestre"), aviso=document.querySelector("#erro-mestre"), area=document.querySelector("#area-campanhas");
+            const chave="allyn_mestre_sessao";
+            dialog.addEventListener("cancel",e=>e.preventDefault());
+            async function abrir(token) {
+                const {data,error}=await supabaseClient.rpc("perfil_mestre_vinculo",{p_token:token});
+                if(error || !data) return false;
+                area.hidden=false;
                 if(dialog.open) dialog.close();
                 return true;
             }
-            async function iniciar() {
-                const {data} = await supabaseClient.auth.getSession();
-                if(data.session && await abrir()) return;
-                dialog.showModal();
-            }
-            form.onsubmit = async e => {
+            form.onsubmit=async e=>{
                 e.preventDefault();
-                const nome = form.elements.nome.value.trim();
-                const password = form.elements.vinculo.value;
-                const cadastro = e.submitter.value === "cadastrar";
-                if(!nome) return;
-                const botoes = [...form.querySelectorAll("button")];
-                botoes.forEach(b => b.disabled = true);
-                aviso.textContent = "";
+                const nome=form.elements.nome.value.trim(), vinculo=form.elements.vinculo.value;
+                const botoes=[...form.querySelectorAll("button")];
+                botoes.forEach(b=>b.disabled=true);
+                aviso.textContent="";
                 try {
-                    const bytes = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(nome.normalize("NFKC").toLowerCase()));
-                    const hash = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,"0")).join("");
-                    const email = hash + "@mestres.allyn.invalid";
-                    const resultado = cadastro ? await supabaseClient.auth.signUp({email,password}) : await supabaseClient.auth.signInWithPassword({email,password});
-                    if(resultado.error) throw resultado.error;
-                    if(!resultado.data.session) throw new Error("Cadastro sem sessão. Verifique a configuração de confirmação de e-mail do Supabase.");
-                    if(cadastro) {
-                        const {error} = await supabaseClient.rpc("registrar_mestre",{p_nome:nome});
-                        if(error) throw error;
-                    }
-                    if(!await abrir()) throw new Error("Perfil de mestre não encontrado.");
+                    const {data,error}=await supabaseClient.rpc("abrir_mestre",{p_nome:nome,p_vinculo:vinculo,p_criar:e.submitter.value==="cadastrar"});
+                    if(error) throw error;
+                    if(!await abrir(data.token)) throw new Error("Sessão inválida.");
+                    localStorage.setItem(chave,data.token);
                     form.reset();
-                } catch(error) { aviso.textContent = error.message; }
-                finally { botoes.forEach(b => b.disabled = false); }
+                } catch(error){aviso.textContent=error.message;}
+                finally{botoes.forEach(b=>b.disabled=false);}
             };
-            iniciar().catch(error => { aviso.textContent = error.message; if(!dialog.open) dialog.showModal(); });
+            (async()=>{
+                const token=localStorage.getItem(chave);
+                if(token && await abrir(token)) return;
+                localStorage.removeItem(chave);
+                dialog.showModal();
+            })().catch(error=>{aviso.textContent=error.message;if(!dialog.open)dialog.showModal();});
         })();
         </script>
     </body>
