@@ -52,3 +52,7 @@
     #vinculos summary { min-height:44px; padding:12px 0; box-sizing:border-box; }
     #vinculos button { min-height:44px; }
 }
+
+/* Mantém retrato e nome dentro dos limites do card. */
+.identidade > div:last-child { min-width:0; flex:1; }
+.identidade h3 { overflow-wrap:anywhere; word-break:break-word; }
