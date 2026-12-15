@@ -20,6 +20,15 @@ const miolo = document.querySelector(".miolo");
 
 const paginas = document.querySelectorAll(".pagina");
 
+const mediaGrimorioMobile=window.matchMedia("(max-width: 899px), (pointer: coarse) and (max-width: 1200px)");
+function abrirPaginaMobile(pagina){
+    livro.dataset.mobilePagina=pagina;
+    document.querySelectorAll("[data-pagina-mobile]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.paginaMobile===pagina)));
+    if(mediaGrimorioMobile.matches)window.scrollTo({top:0,behavior:"auto"});
+}
+document.querySelectorAll("[data-pagina-mobile]").forEach(b=>b.addEventListener("click",()=>abrirPaginaMobile(b.dataset.paginaMobile)));
+document.getElementById("mobile-confirmar-nome").addEventListener("click",()=>nome.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})));
+document.getElementById("mobile-confirmar-vinculo").addEventListener("click",()=>{if(!vinculo.disabled)vinculo.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));});
 let paginaAtual = 0;
 let personagemAtual = null;
 let criandoPersonagem = false;
@@ -264,6 +273,7 @@ function abrirGrimorio() {
     overlay.style.display = "none";
 
     livro.classList.add("aberto");
+    if(mediaGrimorioMobile.matches)abrirPaginaMobile("ficha");
 
     setTimeout(function() {
 
@@ -975,6 +985,7 @@ formInventario.addEventListener("submit",async event=>{
     modalInventario.hidden=true;renderizarInventario();agendarSalvamento();
 });
 document.getElementById("voltar-ficha").onclick=()=>{
+    if(mediaGrimorioMobile.matches){abrirPaginaMobile("ficha");return;}
     if(livro.dataset.virando==="true" || paginaAtual<1)return;
     const anterior=paginas[paginaAtual-1];
     if(!anterior.classList.contains("pagina-ficha"))return;
