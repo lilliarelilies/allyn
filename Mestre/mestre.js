@@ -1,6 +1,60 @@
 const campanha = new URLSearchParams(location.search).get("campanha");
 const condicoes = ["Envenenado", "Machucado", "Sufocando", "Em combustão", "Morrendo"];
 let personagens=[], rodada=0;
+let salvando=false, consultando=false, iniciado=false;
+let ultimaVisao="";
+const parametros=()=>({p_token:localStorage.getItem("allyn_conta_sessao"),p_mestre_token:sessionStorage.getItem("allyn_mestre_sessao"),p_campanha:campanha});
+const avisoEdicao=document.querySelector(".aviso");
+
+function bloquearEdicao(bloquear){
+    document.querySelectorAll(".indicadores button, .tabela input, .tabela button").forEach(el=>el.disabled=bloquear);
+}
+
+async function lerMonitor(forcar=false){
+    if(consultando)return;
+    consultando=true;
+    try {
+        const {data,error}=await supabaseClient.rpc("monitor_campanha",parametros());
+        if(error||!data)throw new Error(error?.message||"Não foi possível atualizar o monitor.");
+        data.personagens.sort((a,b)=>a.nome.localeCompare(b.nome)||a.id.localeCompare(b.id));
+        const visao=JSON.stringify([data.rodada,data.personagens]);
+        document.getElementById("nome-campanha").textContent=data.nome;
+        if(forcar||visao!==ultimaVisao){
+            personagens=data.personagens;rodada=data.rodada;
+            document.getElementById("rodada").textContent=rodada;
+            renderizar();
+            ultimaVisao=visao;
+        }
+        if(!iniciado)mostrarCodigo(data.convite_codigo);
+        return true;
+    } finally {consultando=false;}
+}
+
+async function editar(rpc,campos){
+    if(salvando||consultando)return;
+    salvando=true;
+    bloquearEdicao(true);
+    avisoEdicao.textContent="Salvando…";
+    try{
+        const {error}=await supabaseClient.rpc(rpc,{...parametros(),...campos});
+        if(error)throw new Error(error.message);
+        avisoEdicao.textContent="Alteração salva.";
+        try {await lerMonitor(true);}
+        catch {avisoEdicao.textContent="Alteração salva. Atualizando o monitor…";}
+    }catch(e){
+        avisoEdicao.textContent=e.message||"Não foi possível salvar.";
+        renderizar();
+        try{await lerMonitor(true);}catch{}
+    }finally{
+        salvando=false;
+        bloquearEdicao(false);
+    }
+}
+
+function editarPersonagem(p,campo,valor){
+    return editar("mestre_editar_personagem",{p_personagem:p.id,p_campo:campo,p_valor:String(valor)});
+}
+
 
 function elemento(tag, texto, classe) {
 
@@ -48,21 +102,8 @@ function criarRecurso(personagem, chave, maximo, cor) {
 
     }
 
-    menos.onclick = () => {
-
-        personagem[chave] = Math.max(0, personagem[chave] - 1);
-
-        atualizar();
-
-    };
-
-    mais.onclick = () => {
-
-        personagem[chave] = Math.min(maximo, personagem[chave] + 1);
-
-        atualizar();
-
-    };
+    menos.onclick = () => editarPersonagem(personagem,chave,-1);
+    mais.onclick = () => editarPersonagem(personagem,chave,1);
 
     controles.append(menos, valor, mais);
 
@@ -102,13 +143,7 @@ function renderizar() {
 
         campoNivel.value = personagem.nivel;
 
-        campoNivel.onchange = () => {
-
-            personagem.nivel = Math.max(1, Math.min(10, Math.floor(Number(campoNivel.value) || 1)));
-
-            campoNivel.value = personagem.nivel;
-
-        };
+        campoNivel.onchange = () => editarPersonagem(personagem,"nivel",Math.max(1,Math.min(10,Math.floor(Number(campoNivel.value)||1))));
 
         nivel.append(campoNivel);
 
@@ -118,15 +153,12 @@ function renderizar() {
 
             const campo = elemento("input", "");
 
-            campo.value = personagem[chave];
+            campo.value = personagem[chave] ?? "";
+            campo.maxLength=80;
 
             campo.setAttribute("aria-label", chave);
 
-            campo.onchange = () => {
-
-                personagem[chave] = campo.value;
-
-            };
+            campo.onchange = () => editarPersonagem(personagem,chave,campo.value.trim());
 
             classe.append(campo);
 
@@ -142,17 +174,11 @@ function renderizar() {
 
             botao.setAttribute("aria-pressed", String(personagem.condicoes.includes(nome)));
 
-            botao.onclick = () => {
-
-                const ativa = personagem.condicoes.includes(nome);
-
-                personagem.condicoes = ativa ? personagem.condicoes.filter(c => c !== nome) : [...personagem.condicoes, nome];
-
-                botao.setAttribute("aria-pressed", String(!ativa));
-
-                atualizarResumo();
-
-            };
+            botao.onclick = () => editar("mestre_definir_condicao",{
+                p_personagem:personagem.id,
+                p_condicao:["envenenado","machucado","sufocando","combustao","morrendo"][indice],
+                p_ativa:!personagem.condicoes.includes(nome)
+            });
 
             estados.append(botao);
 
@@ -176,13 +202,7 @@ function renderizar() {
 
 }
 
-document.getElementById("avancar").onclick = () => {
-
-    rodada++;
-
-    document.getElementById("rodada").textContent = rodada;
-
-};
+document.getElementById("avancar").onclick = () => editar("mestre_avancar_rodada",{p_rodada_esperada:rodada});
 
 const campoCodigo = document.getElementById("codigo-campanha");
 const copiarCodigo = document.getElementById("copiar-codigo");
@@ -240,15 +260,14 @@ gerarCodigo.onclick = async () => {
 };
 
 async function iniciar(){
- const {data,error}=await supabaseClient.rpc("monitor_campanha",{p_token:localStorage.getItem("allyn_conta_sessao"),p_mestre_token:sessionStorage.getItem("allyn_mestre_sessao"),p_campanha:campanha});
- if(error||!data){alert("Selecione uma campanha e desbloqueie a área do mestre.");location.replace("../sistema/sistema.html");return;}
- personagens=data.personagens;rodada=data.rodada;
- document.getElementById("nome-campanha").textContent=data.nome;
- document.getElementById("rodada").textContent=rodada;
- document.querySelector(".aviso").textContent="Dados reais · Edição temporariamente desativada";
- renderizar();
- document.querySelectorAll(".indicadores button, .tabela input, .tabela button").forEach(el=>el.disabled=true);
- mostrarCodigo(data.convite_codigo);
- document.querySelector("main").hidden=false;
+    await lerMonitor(true);
+    iniciado=true;
+    avisoEdicao.textContent="";
+    document.querySelector("main").hidden=false;
+    setInterval(async()=>{
+        if(salvando||consultando||document.hidden||document.activeElement?.matches(".tabela input"))return;
+        try{await lerMonitor();}
+        catch(e){avisoEdicao.textContent="Não foi possível atualizar o monitor.";}
+    },5000);
 }
-iniciar().catch(()=>location.replace("../sistema/sistema.html"));
+iniciar().catch(()=>{alert("Selecione uma campanha e desbloqueie a área do mestre.");location.replace("../sistema/sistema.html");});
