@@ -14,6 +14,7 @@
                 <nav class="acessos">
                     <a href="../Jogadores/grimorio.html">Meu grimório</a>
                     <a href="../Mestre/campanhas.html" id="acesso-mestre">Área do mestre</a>
+                    <a href="#" id="sair-conta">Sair</a>
                 </nav>
                 <p>Selecione uma campanha para abrir sua mesa.</p>
             </header>
@@ -75,6 +76,17 @@
                 if(dialog.open) dialog.close();
                 return true;
             }
+            document.querySelector("#sair-conta").onclick=async e=>{
+                e.preventDefault();
+                try {
+                    const {error}=await supabaseClient.rpc("encerrar_conta",{p_token:localStorage.getItem(chave),p_mestre_token:sessionStorage.getItem("allyn_mestre_sessao")});
+                    if(error) throw error;
+                    localStorage.removeItem(chave);
+                    localStorage.removeItem("allyn_mestre_sessao");
+                    sessionStorage.removeItem("allyn_mestre_sessao");
+                    location.reload();
+                } catch(error){alert("Não foi possível encerrar a sessão: "+error.message);}
+            };
             const md=document.querySelector("#senha-mestre");
             document.querySelector("#acesso-mestre").onclick=e=>{e.preventDefault();md.showModal();};
             document.querySelector("#cancelar-senha").onclick=()=>md.close();
