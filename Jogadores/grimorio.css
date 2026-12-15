@@ -2845,10 +2845,16 @@ input{
 .condicoes-status[hidden] { display: none; }
 .condicoes-status .condicao {
     cursor: default;
-    font-size: clamp(.65rem, min(3.5cqw, 2.7cqh), .95rem);
-    padding: 2px 5px;
-    line-height: 1.15;
+    font-size: clamp(.9rem, min(4.2cqw, 4.5cqh), 1.2rem);
+    padding: 4px 9px;
+    line-height: 1.2;
     white-space: nowrap;
+}
+.condicoes-status {
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
 }
 @media (prefers-reduced-motion: reduce) {
     .condicoes-status .condicao[data-ativa="true"] { animation: none; }
