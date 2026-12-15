@@ -186,3 +186,11 @@ dialog button {
 .acessos a:hover {
     background: #dfcca4;
 }
+
+/* Menu da conta e navegação */
+.acessos { gap:12px; margin:24px auto 18px; }
+.acessos a,.acessos button { display:inline-flex; align-items:center; justify-content:center; min-width:150px; min-height:42px; padding:10px 20px; border:1px solid var(--ouro); background:transparent; color:var(--marrom); font:inherit; cursor:pointer; text-decoration:none; }
+.acessos a:hover,.acessos button:hover,.acessos button:focus-visible { background:#dfcca4; }
+#conta-acoes { display:grid; gap:12px; margin:20px 0; }
+#conta-acoes button { width:100%; background:transparent; padding:12px; }
+#conta-acoes button:hover { background:#dfcca4; }
