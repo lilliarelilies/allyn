@@ -131,5 +131,15 @@
             })().catch(error=>{aviso.textContent=error.message;if(!dialog.open)dialog.showModal();});
         })();
         </script>
-    </body>
+    <script>
+(function(){
+const token=()=>localStorage.getItem("allyn_conta_sessao");
+function botao(alvo,rotulo,fn){const b=document.createElement("button");b.type="button";b.textContent=rotulo;b.onclick=fn;document.querySelector(alvo).append(b);}
+function abrir(titulo,campos,fn){const d=document.createElement("dialog"),f=document.createElement("form"),h=document.createElement("h2"),msg=document.createElement("p");h.textContent=titulo;f.append(h);const inputs={};for(const [id,label,tipo] of campos){const l=document.createElement("label"),i=document.createElement("input");l.textContent=label;i.type=tipo;i.required=true;l.append(i);f.append(l);inputs[id]=i;}const b=document.createElement("button"),cancel=document.createElement("button");b.textContent="Confirmar";b.type="submit";cancel.type="button";cancel.textContent="Fechar";cancel.onclick=()=>d.close();f.append(b,cancel,msg);d.append(f);document.body.append(d);d.addEventListener("close",()=>d.remove());f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{await fn(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),msg,d);}catch(e){msg.textContent=e.message;}finally{b.disabled=false;}};d.showModal();}
+async function rpc(n,p){const {data,error}=await supabaseClient.rpc(n,p);if(error||!data)throw new Error(error?.message||"Não foi possível confirmar os dados.");return data;}
+botao("#form-mestre","Esqueci meu vínculo",()=>abrir("Recuperar conta",[["nome","Nome","text"],["codigo","Código de recuperação","password"],["novo","Novo vínculo","password"]],async(v,m,d)=>{await rpc("recuperar_conta",{p_nome:v.nome,p_codigo:v.codigo,p_novo:v.novo});m.textContent="Vínculo redefinido. Feche e entre novamente.";}));
+botao("#form-senha","Esqueci a senha de mestre",()=>abrir("Redefinir senha de mestre",[["vinculo","Vínculo da conta","password"],["nova","Nova senha de mestre","password"]],async(v,m,d)=>{await rpc("redefinir_mestre",{p_token:token(),p_vinculo:v.vinculo,p_nova:v.nova});sessionStorage.removeItem("allyn_mestre_sessao");m.textContent="Senha redefinida. Feche e use a nova senha.";}));
+botao("#area-campanhas nav","Código de recuperação",()=>abrir("Gerar código de recuperação",[["vinculo","Confirme seu vínculo","password"]],async(v,m,d)=>{const k=await rpc("gerar_recuperacao",{p_token:token(),p_vinculo:v.vinculo});m.textContent="Guarde este código em local seguro. O anterior foi invalidado.";const i=document.createElement("input");i.readOnly=true;i.value=k;m.append(i);i.select();}));
+})();
+</script></body>
 </html>
