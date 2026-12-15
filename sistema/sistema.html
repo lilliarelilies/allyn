@@ -13,7 +13,7 @@
                 <h1>Crônicas de Allyn</h1>
                 <nav class="acessos">
                     <a href="../Jogadores/grimorio.html">Meu grimório</a>
-                    <a href="../Mestre/campanhas.html">Área do mestre</a>
+                    <a href="../Mestre/campanhas.html" id="acesso-mestre">Área do mestre</a>
                 </nav>
                 <p>Selecione uma campanha para abrir sua mesa.</p>
             </header>
@@ -51,7 +51,7 @@
 
         <dialog id="login-mestre">
             <form id="form-mestre">
-                <h2>O Vínculo do Mestre</h2>
+                <h2>Acesse sua conta</h2>
                 <label>Nome <input name="nome" required maxlength="100" autocomplete="username"></label>
                 <label>Vínculo <input name="vinculo" type="password" required minlength="8" autocomplete="current-password"></label>
                 <p id="erro-mestre" role="status"></p>
@@ -61,19 +61,36 @@
         </dialog>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../supabase.js"></script>
+        <dialog id="senha-mestre"><form id="form-senha"><h2>Área do mestre</h2><label>Senha pessoal <input name="senha" type="password" minlength="8" required></label><p>Se for seu primeiro acesso, esta será sua senha de mestre.</p><p id="erro-senha" role="status"></p><button type="submit">Acessar</button><button type="button" id="cancelar-senha">Cancelar</button></form></dialog>
         <script src="sistema.js"></script>
         <script>
         (() => {
             const dialog=document.querySelector("#login-mestre"), form=document.querySelector("#form-mestre"), aviso=document.querySelector("#erro-mestre"), area=document.querySelector("#area-campanhas");
-            const chave="allyn_mestre_sessao";
+            const chave="allyn_conta_sessao";
             dialog.addEventListener("cancel",e=>e.preventDefault());
             async function abrir(token) {
-                const {data,error}=await supabaseClient.rpc("perfil_mestre_vinculo",{p_token:token});
+                const {data,error}=await supabaseClient.rpc("perfil_conta",{p_token:token});
                 if(error || !data) return false;
                 area.hidden=false;
                 if(dialog.open) dialog.close();
                 return true;
             }
+            const md=document.querySelector("#senha-mestre");
+            document.querySelector("#acesso-mestre").onclick=e=>{e.preventDefault();md.showModal();};
+            document.querySelector("#cancelar-senha").onclick=()=>md.close();
+            document.querySelector("#form-senha").onsubmit=async e=>{
+                e.preventDefault();
+                const f=e.currentTarget, b=f.querySelector("button[type=submit]");
+                b.disabled=true;
+                try {
+                    const {data,error}=await supabaseClient.rpc("desbloquear_mestre",{p_token:localStorage.getItem(chave),p_senha:f.elements.senha.value});
+                    if(error) throw error;
+                    sessionStorage.setItem("allyn_mestre_sessao",data.token);
+                    f.reset();
+                    location.href="../Mestre/campanhas.html";
+                }catch(error){document.querySelector("#erro-senha").textContent=error.message;}
+                finally{b.disabled=false;}
+            };
             form.onsubmit=async e=>{
                 e.preventDefault();
                 const nome=form.elements.nome.value.trim(), vinculo=form.elements.vinculo.value;
@@ -81,7 +98,7 @@
                 botoes.forEach(b=>b.disabled=true);
                 aviso.textContent="";
                 try {
-                    const {data,error}=await supabaseClient.rpc("abrir_mestre",{p_nome:nome,p_vinculo:vinculo,p_criar:e.submitter.value==="cadastrar"});
+                    const {data,error}=await supabaseClient.rpc("abrir_conta",{p_nome:nome,p_vinculo:vinculo,p_criar:e.submitter.value==="cadastrar"});
                     if(error) throw error;
                     if(!await abrir(data.token)) throw new Error("Sessão inválida.");
                     localStorage.setItem(chave,data.token);
