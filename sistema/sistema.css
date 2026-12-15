@@ -200,3 +200,22 @@ dialog button.recuperacao-link { display:block; margin:14px auto 0; padding:2px 
 dialog button.recuperacao-link:hover { color:var(--ouro); }
 #erro-senha:empty,#erro-mestre:empty { display:none; }
 #erro-senha,#erro-mestre { color:#913b32; }
+
+/* Telas menores: navegação e campanhas com área de toque confortável. */
+@media (max-width: 760px) {
+    body { padding: 8px; min-height: 100dvh; }
+    main { min-height: calc(100dvh - 16px); padding: 22px 13px; border-width: 5px; }
+    header { padding-bottom: 16px; margin-bottom: 20px; }
+    h1 { font-size: clamp(2.1rem, 9vw, 3rem); overflow-wrap: anywhere; }
+    header p { line-height: 1.4; }
+    .acessos { gap: 8px; margin: 18px 0; }
+    .acessos a, .acessos button { flex: 1 1 130px; min-width: 0; min-height: 44px; padding: 9px 12px; text-align: center; overflow-wrap:anywhere; }
+    #campanhas { grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 14px; }
+    .campanha { min-height: 150px; padding: 18px 12px; gap: 8px; min-width:0; }
+    .campanha h2 { overflow-wrap:anywhere; }
+    dialog { box-sizing: border-box; width: min(440px,calc(100vw - 24px)); max-height: 85dvh; overflow-y: auto; padding: 20px 16px; }
+    dialog input, dialog textarea, dialog select, #vincular-grimorio input { font-size: 16px; min-height:44px; }
+    dialog button { min-height:44px; }
+    dialog button.recuperacao-link { min-height:36px; }
+    dialog footer { flex-wrap:wrap; }
+}
