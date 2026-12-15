@@ -1317,7 +1317,7 @@ document.addEventListener("visibilitychange", () => {
 if(campanhaOrigem){
     const voltar=document.createElement("a");
     voltar.textContent="‹ Voltar à campanha";
-    voltar.href="../sistema/sistema.html?"+new URLSearchParams({campanha:campanhaOrigem});
+    voltar.href="campanha.html?"+new URLSearchParams({campanha:campanhaOrigem});
     voltar.style.cssText="position:fixed;bottom:12px;left:12px;z-index:1000;background:#efe3c5;color:#704520;border:1px solid #98712d;padding:8px 12px;text-decoration:none;font:inherit";
     document.body.append(voltar);
     if(personagemOrigem){
