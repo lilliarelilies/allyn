@@ -790,9 +790,9 @@ function atualizarStatus(secao) {
 }
 
 function preencherStatusPersonagem(personagem) {
-    // A ficha vinculada somente consulta os recursos controlados pelo mestre.
+    // Vida e Sanidade são editáveis; Exposição é controlada pelo mestre.
     document.querySelectorAll(".status-recurso").forEach(secao=>{
-        const bloquear=Boolean(personagem.campanha_id)||secao.dataset.status==="exposicao";
+        const bloquear=secao.dataset.status==="exposicao";
         secao.querySelectorAll("input,button").forEach(campo=>campo.disabled=bloquear);
     });
 
@@ -1016,6 +1016,14 @@ document.getElementById("limpar-icone").onclick=()=>{iconeSelecionado="";renderi
 renderizarIcones();
 
 let timerFicha, salvandoFicha=false, fichaPendente=false;
+const recursosPendentes=new Set();
+function registrarRecurso(campo){
+ if(!personagemAtual||!vinculoAtual||!campo)return;
+ const [tipo,parte]=campo.id.split("-");
+ if(!["vida","sanidade"].includes(tipo)||!["atual","max"].includes(parte))return;
+ recursosPendentes.add(tipo+"_"+(parte==="max"?"maxima":"atual"));
+ agendarSalvamento();
+}
 
 function agendarSalvamento(){
  if(!personagemAtual||!vinculoAtual)return;
@@ -1025,6 +1033,8 @@ function agendarSalvamento(){
 async function salvarFicha(){
  if(salvandoFicha||!fichaPendente)return;
  salvandoFicha=true;fichaPendente=false;
+ const recursosEnviados=new Set(recursosPendentes);
+ recursosPendentes.clear();
  const ficha={
      atributos:Object.fromEntries(camposAtributos.map(c=>[c.getAttribute("aria-label"),
      valorAtributo(c)])),
@@ -1035,14 +1045,10 @@ async function salvarFicha(){
      0,
      100)
  };
- for(const tipo of ["vida",
- "sanidade"]){
-     ficha[tipo+"_maxima"]=inteiroStatus(document.getElementById(tipo+"-max").value,
-     1,
-     2147483647);
-     ficha[tipo+"_atual"]=inteiroStatus(document.getElementById(tipo+"-atual").value,
-     0,
-     ficha[tipo+"_maxima"]);
+ for(const tipo of ["vida","sanidade"]){
+     const maximo=inteiroStatus(document.getElementById(tipo+"-max").value,1,2147483647);
+     if(recursosEnviados.has(tipo+"_maxima"))ficha[tipo+"_maxima"]=maximo;
+     if(recursosEnviados.has(tipo+"_atual"))ficha[tipo+"_atual"]=inteiroStatus(document.getElementById(tipo+"-atual").value,0,maximo);
  }
 
  try{
@@ -1064,6 +1070,7 @@ async function salvarFicha(){
  console.error("Erro ao salvar ficha",
  e);
  fichaPendente=true;
+ recursosEnviados.forEach(chave=>recursosPendentes.add(chave));
  alert("Não foi possível salvar a ficha. Uma nova alteração tentará salvar novamente.");
  return;
  }
@@ -1073,15 +1080,21 @@ async function salvarFicha(){
 
 document.addEventListener("input",
 e=>{
-    if(e.target.matches(".valor-atributo,.status-recurso input"))agendarSalvamento();
+    if(e.target.matches(".valor-atributo"))agendarSalvamento();
+    else if(e.target.matches(".status-recurso input"))registrarRecurso(e.target);
 });
 document.addEventListener("change",
 e=>{
-    if(e.target.matches(".valor-atributo,.status-recurso input"))agendarSalvamento();
+    if(e.target.matches(".valor-atributo"))agendarSalvamento();
+    else if(e.target.matches(".status-recurso input"))registrarRecurso(e.target);
 });
 document.addEventListener("click",
 e=>{
-    if(e.target.closest(".seletor-pericia,.status-recurso [data-ajuste]"))agendarSalvamento();
+    if(e.target.closest(".seletor-pericia"))agendarSalvamento();
+    else if(e.target.closest(".status-recurso [data-ajuste]")){
+        const secao=e.target.closest(".status-recurso");
+        registrarRecurso(document.getElementById(secao.dataset.status+"-atual"));
+    }
 });
 window.addEventListener("beforeunload",e=>{if(fichaPendente||salvandoFicha){e.preventDefault();e.returnValue="";}});
 
