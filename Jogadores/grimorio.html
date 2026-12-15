@@ -52,6 +52,7 @@
                 Pressione Enter para continuar.
 
                 </span>
+                <button class="mobile-only" type="button" id="mobile-confirmar-vinculo">Abrir grimório</button>
 
 
             </div>
@@ -66,7 +67,7 @@
         <!-- LIVRO -->
         <!-- ================================= -->
 
-<div class="livro">
+<div class="livro" data-mobile-pagina="ficha">
 
     <!-- ============================= -->
     <!-- CAPA -->
@@ -123,6 +124,7 @@
                         placeholder="Digite o nome do personagem"
                         autocomplete="off"
                         spellcheck="false">
+                    <button class="mobile-only" type="button" id="mobile-confirmar-nome">Continuar</button>
 
                     <div class="status">
 
@@ -149,6 +151,12 @@
     <!-- ============================= -->
 
     <div class="miolo">
+        <nav class="navegacao-grimorio-mobile" aria-label="Páginas do grimório">
+            <button type="button" data-pagina-mobile="ficha" aria-pressed="true">Ficha</button>
+            <button type="button" data-pagina-mobile="inventario" aria-pressed="false">Inventário</button>
+            <button type="button" data-pagina-mobile="classe" aria-pressed="false">Classe</button>
+            <button type="button" data-pagina-mobile="guarda" aria-pressed="false">Guarda</button>
+        </nav>
 
         <div class="paginas">
 
