@@ -2974,3 +2974,6 @@ input{
     .livro[data-mobile-pagina="ficha"] .pagina-ficha { max-width:780px; margin:auto; padding:30px 20px; }
     .bloco-atributos .grupos-atributos { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* Tetos acumulados dos recursos; não alteram a distribuição dos blocos. */
+.status-teto { font-family:inherit; font-weight:normal; font-size:.62em; white-space:nowrap; color:var(--ouro-escuro); }
