@@ -13,6 +13,7 @@
                 <h1>Crônicas de Allyn</h1>
                 <nav class="acessos">
                     <a href="../Jogadores/grimorio.html">Meu grimório</a>
+                    <button type="button" id="acesso-campanha">Entrar em campanha</button>
                     <a href="../Mestre/campanhas.html" id="acesso-mestre">Área do mestre</a>
                     <button type="button" id="minha-conta">Minha conta</button>
                 </nav>
@@ -44,7 +45,19 @@
             </form>
         </dialog>
 
-        <dialog id="entrar-campanha"><form id="form-entrada"><h2>Entrar em campanha</h2><label>Código de entrada <input name="codigo" required></label><button type="submit">Entrar</button><button type="button" onclick="this.closest('dialog').close()">Cancelar</button></form></dialog>
+        <dialog id="entrar-campanha">
+            <form id="form-entrada">
+                <h2>Entrar em campanha</h2>
+                <label>Código de entrada
+                    <input name="codigo" required minlength="6" maxlength="6" pattern="[A-Za-z0-9]{6}" autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus>
+                </label>
+                <p id="erro-entrada" role="status"></p>
+                <footer>
+                    <button type="button" onclick="this.closest('dialog').close()">Cancelar</button>
+                    <button type="submit">Entrar</button>
+                </footer>
+            </form>
+        </dialog>
         <dialog id="mesa">
             <h2 id="mesa-nome"></h2>
             <p id="mesa-descricao"></p>
