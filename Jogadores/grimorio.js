@@ -787,8 +787,8 @@ function atualizarStatus(secao) {
 function preencherStatusPersonagem(personagem) {
 
     // Condições controladas pelo mestre.
-    document.getElementById("condicao-envenenado").setAttribute("aria-pressed", String(Boolean(personagem.envenenado)));
-    document.getElementById("condicao-morrendo").setAttribute("aria-pressed", String(Boolean(personagem.morrendo)));
+
+
 
     for (const tipo of ["vida", "sanidade"]) {
         document.getElementById(tipo + "-max").value = personagem[tipo+"_maxima"] ?? 20;
@@ -1169,16 +1169,7 @@ function renderizarHabilidades(){
      };
      listaHabilidades.append(b);
  }
- if(habilidadesSeladas&&personagemAtual?.classe==="Sobrevivente"){
-     const b=document.createElement("button");
-     b.type="button";
-     b.textContent="Reajustar habilidades";
-     b.onclick=()=>{
-         habilidadesSeladas=false;
-         renderizarHabilidades();
-     };
-     listaHabilidades.append(b);
- }
+
 }
 detalheHabilidade.querySelector("button").onclick=()=>detalheHabilidade.close();
 document.getElementById("habilidades-cancelar").onclick=()=>modalHabilidades.close();
@@ -1209,15 +1200,3 @@ document.getElementById("habilidades-selar").onclick=async function(){
 };
 
 
-// Condições: interação visual temporária para testes.
-document.querySelectorAll(".condicoes-status .condicao").forEach(botao => {
-
-    botao.addEventListener("click", () => {
-
-        const ativa = botao.getAttribute("aria-pressed") === "true";
-
-        botao.setAttribute("aria-pressed", String(!ativa));
-
-    });
-
-});
