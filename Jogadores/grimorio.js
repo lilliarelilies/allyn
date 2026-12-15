@@ -113,7 +113,10 @@ async function carregarDadosCapa(nomePersonagem) {
 }
 
 // Recupera o último nome salvo somente neste navegador/computador.
-const ultimoPersonagemSalvo = localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM);
+const parametrosCampanha = new URLSearchParams(location.search);
+const campanhaOrigem = parametrosCampanha.get("campanha");
+const personagemOrigem = parametrosCampanha.get("personagem");
+const ultimoPersonagemSalvo = campanhaOrigem ? null : localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM);
 
 if (ultimoPersonagemSalvo && nome) {
     nome.value = ultimoPersonagemSalvo;
@@ -1310,3 +1313,32 @@ document.addEventListener("visibilitychange", () => {
     if (!document.hidden) sincronizarFicha();
 
 });
+
+if(campanhaOrigem){
+    const voltar=document.createElement("a");
+    voltar.textContent="‹ Voltar à campanha";
+    voltar.href="../sistema/sistema.html?"+new URLSearchParams({campanha:campanhaOrigem});
+    voltar.style.cssText="position:fixed;bottom:12px;left:12px;z-index:1000;background:#efe3c5;color:#704520;border:1px solid #98712d;padding:8px 12px;text-decoration:none;font:inherit";
+    document.body.append(voltar);
+    if(personagemOrigem){
+        (async()=>{
+            try {
+                const {data,error}=await supabaseClient.rpc("meus_grimorios_campanha",{p_token:localStorage.getItem("allyn_conta_sessao"),p_campanha:campanhaOrigem});
+                const p=(data||[]).find(x=>x.id===personagemOrigem&&x.vinculado);
+                if(error||!p)throw new Error("Grimório não vinculado a esta campanha.");
+                nome.value=p.nome;
+                nome.readOnly=true;
+                await carregarDadosCapa(p.nome);
+                criandoPersonagem=false;
+                tituloPopup.textContent="Confirmar Vínculo";
+                textoPopup.textContent="Digite seu vínculo para abrir o grimório desta campanha.";
+                overlay.style.display="flex";
+                vinculo.value="";
+                vinculo.focus();
+            }catch(e){
+                alert("Não foi possível abrir este grimório.");
+                location.replace(voltar.href);
+            }
+        })();
+    }
+}
