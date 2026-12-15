@@ -194,3 +194,9 @@ dialog button {
 #conta-acoes { display:grid; gap:12px; margin:20px 0; }
 #conta-acoes button { width:100%; background:transparent; padding:12px; }
 #conta-acoes button:hover { background:#dfcca4; }
+
+/* Recuperação discreta */
+dialog button.recuperacao-link { display:block; margin:14px auto 0; padding:2px 0; border:0; background:transparent; color:var(--marrom); font-size:.85rem; text-decoration:underline; text-underline-offset:3px; }
+dialog button.recuperacao-link:hover { color:var(--ouro); }
+#erro-senha:empty,#erro-mestre:empty { display:none; }
+#erro-senha,#erro-mestre { color:#913b32; }
