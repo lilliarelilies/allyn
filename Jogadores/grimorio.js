@@ -789,6 +789,29 @@ function atualizarStatus(secao) {
     }
 }
 
+const condicoesGrimorio=[
+    ["envenenado","Envenenado"],["machucado","Machucado"],
+    ["sufocando","Sufocando"],["combustao","Em combustão"],["morrendo","Morrendo"]
+];
+
+function atualizarCondicoes(personagem){
+    const area=document.getElementById("condicoes-personagem");
+    if(!area)return;
+    const ativas=condicoesGrimorio.filter(([chave])=>personagem[chave]===true);
+    const assinatura=ativas.map(([chave])=>chave).join(",");
+    if(area.dataset.ativas===assinatura)return;
+    area.replaceChildren();
+    for(const [chave,nome] of ativas){
+        const selo=document.createElement("span");
+        selo.className="condicao "+chave;
+        selo.dataset.ativa="true";
+        selo.textContent=nome;
+        area.append(selo);
+    }
+    area.dataset.ativas=assinatura;
+    area.hidden=ativas.length===0;
+}
+
 function preencherStatusPersonagem(personagem) {
     // Vida e Sanidade são editáveis; Exposição é controlada pelo mestre.
     document.querySelectorAll(".status-recurso").forEach(secao=>{
@@ -797,6 +820,7 @@ function preencherStatusPersonagem(personagem) {
     });
 
     // Condições controladas pelo mestre.
+    atualizarCondicoes(personagem);
 
 
 
@@ -1249,11 +1273,7 @@ async function sincronizarFicha() {
 
     if (!personagemAtual || !vinculoAtual || document.hidden) return;
 
-    if (consultandoFicha || salvandoFicha || fichaPendente) return;
-
-    if (document.activeElement?.matches("input, textarea, select")) return;
-
-    if (document.querySelector("dialog[open]") || !modalInventario.hidden) return;
+    if (consultandoFicha) return;
 
     const versao = versaoEdicaoLocal;
     const id = personagemAtual.id;
@@ -1271,7 +1291,13 @@ async function sincronizarFicha() {
 
         if (error || !data?.ok) return;
 
-        if (personagemAtual.id !== id || versao !== versaoEdicaoLocal || salvandoFicha || fichaPendente) return;
+        if (personagemAtual?.id !== id) return;
+
+        // Atualiza as condições independentemente de edições locais em andamento.
+        atualizarCondicoes(data);
+        if (versao !== versaoEdicaoLocal || salvandoFicha || fichaPendente) return;
+        if (document.activeElement?.matches("input, textarea, select")) return;
+        if (document.querySelector("dialog[open]") || !modalInventario.hidden) return;
 
         const mudouProgressao = data.nivel !== personagemAtual.nivel || data.classe !== personagemAtual.classe;
 
