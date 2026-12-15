@@ -35,6 +35,7 @@
                     Descrição
                     <textarea name="descricao" rows="3" maxlength="300"></textarea>
                 </label>
+                <label>Código de entrada <input name="codigo" required minlength="12" maxlength="128"></label>
                 <footer>
                     <button type="button" id="cancelar">Cancelar</button>
                     <button type="submit">Criar campanha</button>
@@ -42,6 +43,7 @@
             </form>
         </dialog>
 
+        <dialog id="entrar-campanha"><form id="form-entrada"><h2>Entrar em campanha</h2><label>Código de entrada <input name="codigo" required></label><button type="submit">Entrar</button><button type="button" onclick="this.closest('dialog').close()">Cancelar</button></form></dialog>
         <dialog id="mesa">
             <h2 id="mesa-nome"></h2>
             <p id="mesa-descricao"></p>
@@ -72,7 +74,9 @@
             async function abrir(token) {
                 const {data,error}=await supabaseClient.rpc("perfil_conta",{p_token:token});
                 if(error || !data) return false;
+                localStorage.setItem(chave,token);
                 area.hidden=false;
+                carregarCampanhas();
                 if(dialog.open) dialog.close();
                 return true;
             }
@@ -99,7 +103,8 @@
                     if(error) throw error;
                     sessionStorage.setItem("allyn_mestre_sessao",data.token);
                     f.reset();
-                    location.href="../Mestre/campanhas.html";
+                    md.close();
+                    if(window.acaoMestre){const acao=window.acaoMestre;window.acaoMestre=null;acao();}else {carregarCampanhas();}
                 }catch(error){document.querySelector("#erro-senha").textContent=error.message;}
                 finally{b.disabled=false;}
             };
