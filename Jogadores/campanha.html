@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Campanha · Allyn RPG</title>
+    <link rel="stylesheet" href="../sistema/sistema.css">
+    <link rel="stylesheet" href="campanha.css">
+</head>
+<body>
+    <main>
+        <a class="voltar" href="../sistema/sistema.html">‹ Campanhas</a>
+        <p id="mensagem" role="status">Carregando campanha…</p>
+        <div id="mesa-jogadores" hidden>
+            <header>
+                <p class="marca">ALLYN RPG · CAMPANHA</p>
+                <h1 id="nome-campanha"></h1>
+                <p id="descricao-campanha"></p>
+                <div class="resumo-mesa"><span>Universo: Allyn</span><span>Rodada <strong id="rodada"></strong></span><span id="quantidade"></span></div>
+            </header>
+            <h2>Companheiros de campanha</h2>
+            <section id="personagens" class="personagens" aria-label="Personagens da campanha"></section>
+            <section class="base-mesa">
+                <h2>Meu grimório</h2>
+                <div id="meus-grimorios" class="acessos"></div>
+                <details id="vinculos">
+                    <summary>Vincular um grimório à campanha</summary>
+                    <div id="selecionar-grimorio" class="acessos"></div>
+                    <form id="vincular-grimorio">
+                        <label>Nome do personagem<input name="nome" required maxlength="100"></label>
+                        <label>Vínculo original<input name="vinculo" type="password" required autocomplete="off"></label>
+                        <button type="submit">Vincular grimório existente</button>
+                    </form>
+                    <p id="aviso-vinculo" role="status"></p>
+                </details>
+            </section>
+        </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../supabase.js"></script>
+    <script src="campanha.js"></script>
+</body>
+</html>
