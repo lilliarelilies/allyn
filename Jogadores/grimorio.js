@@ -231,6 +231,11 @@ if (nome) {
 
             criandoPersonagem = data !== true;
 
+            if (criandoPersonagem && [...nomePersonagem].length > 40) {
+                alert("O nome do personagem deve ter no máximo 40 caracteres.");
+                return;
+            }
+
             if (criandoPersonagem) {
 
                 tituloPopup.textContent = "Firmar Vínculo";
