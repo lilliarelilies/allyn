@@ -14,7 +14,7 @@
                 <nav class="acessos">
                     <a href="../Jogadores/grimorio.html">Meu grimório</a>
                     <a href="../Mestre/campanhas.html" id="acesso-mestre">Área do mestre</a>
-                    <a href="#" id="sair-conta">Sair</a>
+                    <button type="button" id="minha-conta">Minha conta</button>
                 </nav>
                 <p>Selecione uma campanha para abrir sua mesa.</p>
             </header>
@@ -24,6 +24,7 @@
 
         </main>
 
+        <dialog id="conta-opcoes"><h2>Minha conta</h2><div id="conta-acoes"><button type="button" id="sair-conta">Sair da conta</button></div><footer><button type="button" onclick="this.closest('dialog').close()">Voltar</button></footer></dialog>
         <dialog id="nova">
             <form id="form">
                 <h2>Nova campanha</h2>
@@ -139,7 +140,8 @@ function abrir(titulo,campos,fn){const d=document.createElement("dialog"),f=docu
 async function rpc(n,p){const {data,error}=await supabaseClient.rpc(n,p);if(error||!data)throw new Error(error?.message||"Não foi possível confirmar os dados.");return data;}
 botao("#form-mestre","Esqueci meu vínculo",()=>abrir("Recuperar conta",[["nome","Nome","text"],["codigo","Código de recuperação","password"],["novo","Novo vínculo","password"]],async(v,m,d)=>{await rpc("recuperar_conta",{p_nome:v.nome,p_codigo:v.codigo,p_novo:v.novo});m.textContent="Vínculo redefinido. Feche e entre novamente.";}));
 botao("#form-senha","Esqueci a senha de mestre",()=>abrir("Redefinir senha de mestre",[["vinculo","Vínculo da conta","password"],["nova","Nova senha de mestre","password"]],async(v,m,d)=>{await rpc("redefinir_mestre",{p_token:token(),p_vinculo:v.vinculo,p_nova:v.nova});sessionStorage.removeItem("allyn_mestre_sessao");m.textContent="Senha redefinida. Feche e use a nova senha.";}));
-botao("#area-campanhas nav","Código de recuperação",()=>abrir("Gerar código de recuperação",[["vinculo","Confirme seu vínculo","password"]],async(v,m,d)=>{const k=await rpc("gerar_recuperacao",{p_token:token(),p_vinculo:v.vinculo});m.textContent="Guarde este código em local seguro. O anterior foi invalidado.";const i=document.createElement("input");i.readOnly=true;i.value=k;m.append(i);i.select();}));
+document.querySelector("#minha-conta").onclick=()=>document.querySelector("#conta-opcoes").showModal();
+botao("#conta-acoes","Código de recuperação",()=>abrir("Gerar código de recuperação",[["vinculo","Confirme seu vínculo","password"]],async(v,m,d)=>{const k=await rpc("gerar_recuperacao",{p_token:token(),p_vinculo:v.vinculo});m.textContent="Guarde este código em local seguro. O anterior foi invalidado.";const i=document.createElement("input");i.readOnly=true;i.value=k;m.append(i);i.select();}));
 })();
 </script></body>
 </html>
