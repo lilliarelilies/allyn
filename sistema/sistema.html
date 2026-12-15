@@ -106,7 +106,7 @@
                     f.reset();
                     md.close();
                     if(window.acaoMestre){const acao=window.acaoMestre;window.acaoMestre=null;acao();}else {carregarCampanhas();}
-                }catch(error){document.querySelector("#erro-senha").textContent=error.message;}
+                }catch(error){document.querySelector("#erro-senha").textContent=(error.code==="23505"?"Já existe um perfil de mestre. Entre em contato com a administração.":error.message==="Senha inválida"?"Senha inválida":"Não foi possível acessar a área do mestre.");}
                 finally{b.disabled=false;}
             };
             form.onsubmit=async e=>{
