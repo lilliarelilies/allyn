@@ -13,6 +13,15 @@
                 <p class="marca">ALLYN RPG · ÁREA DO MESTRE</p>
                 <h1>Monitor do Mestre</h1>
                 <p id="nome-campanha"></p>
+                <section class="convite" aria-label="Convite da campanha">
+                    <label for="codigo-campanha">Código de entrada</label>
+                    <div class="convite-controles">
+                        <input id="codigo-campanha" type="text" readonly aria-label="Código de entrada" placeholder="—">
+                        <button id="copiar-codigo" type="button" disabled>Copiar código</button>
+                        <button id="gerar-codigo" type="button" hidden>Gerar novo código</button>
+                    </div>
+                    <p id="aviso-convite" role="status" aria-live="polite"></p>
+                </section>
                 <p class="aviso" role="status">Carregando campanha…</p>
             </header>
 
