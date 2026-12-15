@@ -1144,6 +1144,8 @@ async function salvarFicha(){
  });
  if(error||!data?.ok)throw error||new Error(data?.erro);
  // A Exposição é administrada pelo mestre.
+ const ativo=document.activeElement;
+ if(!fichaPendente && ativo?.matches(".valor-atributo, .status-recurso input")) ativo.dataset.valorSincronizado=ativo.value;
 
  }
  catch(e){
@@ -1313,6 +1315,11 @@ let intervaloSincronizacao = null;
 let consultandoFicha = false;
 let versaoEdicaoLocal = 0;
 
+document.addEventListener("focusin", e=>{
+    if(e.target.matches(".valor-atributo, .status-recurso input, #ficha-nome")) e.target.dataset.valorSincronizado=e.target.value;
+});
+document.addEventListener("focusout",()=>{if(!fichaPendente&&!salvandoFicha)sincronizarFicha();});
+
 document.addEventListener("input", () => {
 
     versaoEdicaoLocal++;
@@ -1352,7 +1359,7 @@ async function sincronizarFicha() {
         // Atualiza as condições independentemente de edições locais em andamento.
         atualizarCondicoes(data);
         if (versao !== versaoEdicaoLocal || salvandoFicha || fichaPendente) return;
-        if (document.activeElement?.matches("input, textarea, select")) return;
+        if (document.activeElement?.matches(".valor-atributo, .status-recurso input:not(:disabled), #ficha-nome") && document.activeElement.value !== document.activeElement.dataset.valorSincronizado) return;
         if (document.querySelector("dialog[open]") || !modalInventario.hidden) return;
 
         const mudouProgressao = data.nivel !== personagemAtual.nivel || data.classe !== personagemAtual.classe;
@@ -1388,6 +1395,8 @@ async function sincronizarFicha() {
 
         }
 
+        const ativo=document.activeElement;
+        if(ativo?.matches(".valor-atributo, .status-recurso input")) ativo.dataset.valorSincronizado=ativo.value;
         if (mudouProgressao) renderizarHabilidades();
 
     } catch (erro) {
