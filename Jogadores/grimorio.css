@@ -1047,22 +1047,14 @@ linear-gradient(
 /*                   PÁGINA FICHA                    */
 /* ================================================= */
 
-.pagina-ficha{
-
-    display:grid;
-
+.pagina-ficha {
+    display: grid;
     grid-template-columns: 1fr 1fr 1fr;
-
     grid-template-rows: 1fr 1fr;
-
-    gap:30px;
-
-    padding:45px 85px;
-
-    box-sizing:border-box;
-
-    z-index:8;
-
+    gap: 30px;
+    padding: 55px 85px;
+    box-sizing: border-box;
+    z-index: 8;
 }
 
 
@@ -1070,18 +1062,13 @@ linear-gradient(
 /*                    BLOCOS                         */
 /* ================================================= */
 
-.bloco{
-
-    box-sizing:border-box;
-
-    z-index:8;
-
-    border:2px solid rgba(112,32,0,.55);
-
-    padding:25px;
-
+.bloco {
+    position: relative;
+    box-sizing: border-box;
+    z-index: 8;
+    border: 2px solid rgba(112, 32, 0, .55);
+    padding: 25px;
 }
-
 
 /* ================================================= */
 /*                 TÍTULOS DOS BLOCOS                */
@@ -1136,6 +1123,185 @@ linear-gradient(
     grid-column:3;
     grid-row:2;
 }
+
+
+/* ========================================= */
+/*          BLOCO DE PERSONAGEM              */
+/* ========================================= */
+
+.bloco-personagem .dados-personagem {
+
+    display: flex;
+    align-items: center;
+
+    gap: 22px;
+
+    margin-top: 25px;
+
+    width: 100%;
+    min-height: 260px;
+
+    box-sizing: border-box;
+
+}
+
+/* ========================================= */
+/*                  FOTO                     */
+/* ========================================= */
+
+.bloco-personagem .foto-personagem {
+
+    width: 145px;
+    height: 250px;
+
+    flex-shrink: 0;
+
+    position: relative;
+
+    border: 2px solid var(--ouro-escuro);
+
+    background: rgba(112, 32, 0, .06);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    overflow: hidden;
+
+}
+
+.bloco-personagem #input-foto {
+
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    opacity: 0;
+
+    cursor: pointer;
+
+    z-index: 2;
+
+}
+
+/* ========================================= */
+/*              INFORMAÇÕES                  */
+/* ========================================= */
+
+.bloco-personagem .informacoes-personagem {
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+
+    flex: 1;
+    min-width: 0;
+
+    min-height: 230px;
+
+}
+
+.bloco-personagem .informacoes-personagem div {
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 7px;
+
+}
+
+/* ========================================= */
+/*                  LABELS                   */
+/* ========================================= */
+
+.bloco-personagem .informacoes-personagem label {
+
+    margin: 0;
+
+    text-align: left;
+
+    font-family: "Metamorphous", serif;
+
+    font-size: .9rem;
+
+    color: var(--marrom-placa);
+
+}
+
+/* ========================================= */
+/*                  INPUTS                   */
+/* ========================================= */
+
+.bloco-personagem .informacoes-personagem input {
+
+    width: 100%;
+
+    box-sizing: border-box;
+
+    margin: 0;
+
+    padding: 9px 10px;
+
+    text-align: left;
+
+    font-family: "MedievalSharp", serif;
+
+    font-size: 1.05rem;
+
+    color: var(--marrom-escuro);
+
+    background: rgba(112, 32, 0, .07);
+
+    border: none;
+
+    border-bottom: 1px solid var(--ouro-escuro);
+
+    border-radius: 0;
+
+    outline: none;
+
+}
+
+.bloco-personagem .informacoes-personagem input:focus {
+
+    background: rgba(200, 156, 60, .12);
+
+    border-bottom: 2px solid var(--ouro);
+
+}
+/* ========================================= */
+/*          PRÉ-VISUALIZAÇÃO DA FOTO         */
+/* ========================================= */
+
+.bloco-personagem #foto-preview {
+
+    position: absolute;
+
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+
+    z-index: 1;
+
+}
+
+.bloco-personagem #placeholder-foto {
+
+    font-family: "MedievalSharp", serif;
+
+    color: var(--marrom-claro);
+
+    position: absolute;
+
+    z-index: 0;
+
+}
 /* ================================================= */
 /*                  MOLDURA FICHA                    */
 /* ================================================= */
@@ -1160,24 +1326,14 @@ linear-gradient(
 
 
 }
-.moldura-ficha{
-
-
-    position:absolute;
-
-
-    top:25px;
-    right:55px;
-    bottom:25px;
-    left:55px;
-
-
-    border:3px solid rgba(112, 32, 0, 0.55);
-
-
-    pointer-events:none;
-
-
+.moldura-ficha {
+    position: absolute;
+    top: 25px;
+    right: 55px;
+    bottom: 25px;
+    left: 55px;
+    border: 3px solid rgba(112, 32, 0, 0.55);
+    pointer-events: none;
 }
 .canto-virar-ficha::before{
 
@@ -1796,3 +1952,1025 @@ input{
 
 }
 
+
+/* ATRIBUTOS E PERÍCIAS */
+.bloco-atributos {
+    padding: 22px 12px 4px;
+    min-width: 0;
+    min-height: 0;
+    container-type: size;
+}
+.grupos-atributos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    align-content: stretch;
+    gap: 8px 12px;
+    height: 100%;
+    color: var(--marrom-placa);
+}
+.grupo-atributo {
+    min-width: 0;
+    border-bottom: 1px solid var(--ouro-escuro);
+    padding-bottom: 5px;
+    display: flex;
+    flex-direction: column;
+}
+.cabecalho-atributo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 4px;
+}
+.cabecalho-atributo h3 {
+    margin: 0;
+    font-family: "Metamorphous", serif;
+    font-size: clamp(.8rem, 4.8cqw, 1.15rem);
+    color: var(--marrom-placa);
+}
+.valor-atributo {
+    border: 1px solid var(--ouro-escuro);
+    min-width: 1.4em;
+    text-align: center;
+    font-family: "MedievalSharp", serif;
+}
+.lista-pericias {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-family: "MedievalSharp", serif;
+    font-size: clamp(.7rem, min(4.2cqw, 2.05cqh), 1.05rem);
+    line-height: 1.2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+}
+.lista-pericias li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px;
+    padding: 0;
+}
+.valor-pericia {
+    flex-shrink: 0;
+}
+
+/* EDIÇÃO DOS ATRIBUTOS E GRAUS DE PERÍCIA */
+.bloco-atributos input.valor-atributo {
+    width: 2.4em;
+    min-width: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 2px;
+    box-sizing: border-box;
+    font-size: 1rem;
+    color: var(--marrom-placa);
+    background: rgba(112, 32, 0, .07);
+    border: 1px solid var(--ouro-escuro);
+    border-radius: 0;
+    appearance: textfield;
+}
+.valor-atributo::-webkit-inner-spin-button,
+.valor-atributo::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+.seletor-pericia {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.nome-pericia {
+    flex: 1;
+}
+.grau-pericia {
+    flex-shrink: 0;
+    font-family: inherit;
+    font-size: .72em;
+    line-height: 1;
+    color: var(--ouro-escuro);
+}
+.seletor-pericia[data-grau="0"] .grau-pericia {
+    color: var(--marrom-claro);
+}
+.seletor-pericia[data-grau="3"] .grau-pericia {
+    color: var(--marrom-placa);
+}
+.seletor-pericia:focus-visible, .valor-atributo:focus-visible {
+    outline: 2px solid var(--ouro-escuro);
+    outline-offset: 2px;
+}
+
+/* Indicadores de treinamento ao lado do nome */
+.seletor-pericia {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 3px;
+}
+.nome-pericia {
+    grid-column: 1;
+    grid-row: 1;
+}
+.grau-pericia {
+    grid-column: 1 / -1;
+    grid-row: 2;
+}
+.bolinhas-pericia {
+    grid-column: 2;
+    grid-row: 1;
+    font-family: sans-serif;
+    font-size: .65em;
+    letter-spacing: -1px;
+    color: var(--ouro-escuro);
+    white-space: nowrap;
+}
+.seletor-pericia[data-grau="0"] .bolinhas-pericia {
+    color: var(--marrom-claro);
+}
+.seletor-pericia[data-grau="3"] .bolinhas-pericia {
+    color: var(--marrom-placa);
+}
+
+/* Pontos disponíveis */
+.bloco-atributos .pontos-disponiveis {
+    box-sizing: border-box;
+    height: 49px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid var(--ouro-escuro);
+    color: var(--marrom-placa);
+    text-align: center;
+    font-family: "MedievalSharp", serif;
+    font-variant-numeric: tabular-nums;
+}
+.contador-pontos {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    line-height: 1.1;
+}
+.contador-pontos + .contador-pontos {
+    border-left: 1px solid var(--ouro-escuro);
+}
+.contador-pontos span {
+    font-size: clamp(.65rem, 3.6cqw, .9rem);
+}
+.contador-pontos strong {
+    font-size: clamp(.95rem, 5.2cqw, 1.3rem);
+    font-weight: normal;
+    color: var(--ouro-escuro);
+}
+.bloco-atributos .grupos-atributos {
+    height: calc(100% - 55px);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr);
+}
+.bloco-atributos .lista-pericias {
+    font-size: clamp(.65rem, min(4.2cqw, 1.95cqh), 1.05rem);
+}
+
+/* STATUS DO PORTADOR */
+.bloco-status {
+    padding: 32px 12px 12px;
+    min-height: 0;
+    min-width: 0;
+    container-type: size;
+}
+.status-recursos {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(14px, 7cqh, 28px);
+    color: var(--marrom-placa);
+    font-family: "MedievalSharp", serif;
+}
+.status-recurso {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.status-recurso + .status-recurso {
+    border-top: 1px solid var(--ouro-escuro);
+    padding-top: clamp(14px, 7cqh, 28px);
+}
+.status-cabecalho, .status-controles, .status-valores {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.status-cabecalho {
+    justify-content: space-between;
+}
+.status-cabecalho h3 {
+    margin: 0;
+    font-family: "Metamorphous", serif;
+    font-size: clamp(.8rem, 4.8cqw, 1.1rem);
+}
+.status-valores {
+    flex-shrink: 0;
+    font-size: clamp(.75rem, 4cqw, 1rem);
+}
+.bloco-status .status-valores input {
+    width: 2.8em;
+    min-width: 0;
+    margin: 0;
+    padding: 1px;
+    box-sizing: border-box;
+    text-align: center;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--ouro-escuro);
+    border-radius: 0;
+    appearance: textfield;
+}
+.status-valores input::-webkit-inner-spin-button, .status-valores input::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+.status-controles button {
+    width: 1.5em;
+    height: 1.5em;
+    padding: 0;
+    flex-shrink: 0;
+    background: transparent;
+    border: 1px solid var(--ouro-escuro);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.status-barra {
+    flex: 1;
+    min-width: 0;
+    height: clamp(8px, 5cqh, 18px);
+    border: 1px solid var(--ouro-escuro);
+    background: rgba(112, 32, 0, .08);
+    overflow: hidden;
+}
+.status-preenchimento {
+    height: 100%;
+    width: 0;
+    transition: width .2s, background-color .2s;
+}
+[data-status="vida"] .status-preenchimento {
+    background: #913f3f;
+}
+[data-status="sanidade"] .status-preenchimento {
+    background: #74608c;
+}
+#exposicao-descricao {
+    margin: 0;
+    text-align: center;
+    font-style: italic;
+    font-size: clamp(.65rem, min(4cqw, 5cqh), .95rem);
+    line-height: 1.15;
+    min-height: 2.3em;
+}
+
+/* INVENTÁRIO — espaços de favoritos */
+.bloco-inventario {
+    padding: 28px 16px 14px;
+    min-width: 0;
+    min-height: 0;
+}
+.inventario-favoritos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    height: 100%;
+}
+.espaco-inventario {
+    min-width: 0;
+    min-height: 0;
+    border: 1px solid var(--ouro-escuro);
+    background: rgba(112, 32, 0, .035);
+    box-sizing: border-box;
+}
+
+/* Cards de inventário */
+.espaco-inventario, .inventario-card {
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    min-width:0;
+    overflow:hidden;
+}
+.item-imagem {
+    flex:1;
+    min-height:0;
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+.item-imagem img {
+    width:100%;
+    height:100%;
+    object-fit:contain;
+}
+.item-quantidade {
+    position:absolute;
+    top:3px;
+    right:5px;
+    color:var(--marrom-placa);
+    font-size:.8rem;
+}
+.item-nome {
+    border-top:1px solid var(--ouro-escuro);
+    text-align:center;
+    min-height:1.3em;
+    padding:2px;
+    font-family:"MedievalSharp",serif;
+    font-size:clamp(.65rem,.85vw,1rem);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+.inventario-pagina {
+    position:absolute;
+    inset:35px 55px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    color:var(--marrom-placa);
+    font-family:"MedievalSharp",serif;
+}
+.inventario-topo {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+}
+.inventario-topo h2 {
+    margin:0;
+    font-family:"Kings",serif;
+    font-size:2.5rem;
+    font-weight:normal;
+    color:var(--ouro-escuro);
+}
+.inventario-grade {
+    flex:1;
+    min-height:0;
+    display:grid;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    grid-template-rows:repeat(3,minmax(0,1fr));
+    gap:12px;
+}
+.inventario-card {
+    border:1px solid var(--ouro-escuro);
+    background:rgba(112,32,0,.035);
+    position:relative;
+}
+.inventario-pagina button {
+    color:inherit;
+    font:inherit;
+    background:transparent;
+    border:1px solid var(--ouro-escuro);
+    padding:4px 10px;
+    cursor:pointer;
+}
+.inventario-pagina button:disabled {
+    opacity:.4;
+    cursor:default;
+}
+.inventario-card .item-favorito {
+    position:absolute;
+    top:2px;
+    left:3px;
+    z-index:1;
+    border:0;
+    padding:0 4px;
+    font-size:1.5rem;
+    color:var(--ouro-escuro);
+}
+.inventario-card .item-nome {
+    font-size:clamp(.7rem,1vw,1.1rem);
+}
+.inventario-grade .adicionar-item {
+    border-style:dashed;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+}
+.adicionar-item span {
+    font-size:2rem;
+}
+#inventario-modal[hidden] {
+    display:none;
+}
+#inventario-modal {
+    position:absolute;
+    inset:0;
+    z-index:20;
+    background:rgba(65,42,20,.35);
+    display:grid;
+    place-items:center;
+}
+#inventario-form {
+    background:#efe3c5;
+    border:2px solid var(--ouro-escuro);
+    padding:20px;
+    width:min(380px,90%);
+    box-sizing:border-box;
+    display:grid;
+    gap:10px;
+}
+#inventario-form h3 {
+    margin:0;
+}
+#inventario-form label {
+    display:grid;
+    gap:4px;
+}
+#inventario-form input, #inventario-form textarea {
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    font:inherit;
+    background:transparent;
+    border:1px solid var(--ouro-escuro);
+    color:inherit;
+}
+
+/* Popup compacto de inventário: neutraliza os estilos gerais de formulário */
+#inventario-form {
+    width:min(340px,90%);
+    padding:18px;
+    gap:10px;
+    align-self:center;
+}
+#inventario-form h3 {
+    text-align:center;
+    font-size:1.2rem;
+}
+#inventario-form label {
+    margin:0;
+    text-align:left;
+    font-size:.85rem;
+    line-height:1.3;
+    gap:4px;
+}
+#inventario-form input, #inventario-form textarea {
+    margin:0;
+    padding:6px 8px;
+    height:auto;
+    min-height:0;
+    font-family:"MedievalSharp",serif;
+    font-size:.95rem;
+    text-align:left;
+    border-radius:0;
+}
+#inventario-form textarea {
+    height:65px;
+    resize:none;
+}
+#inventario-form input[type="file"] {
+    font-size:.8rem;
+}
+#inventario-form input[type="file"]::file-selector-button {
+    font:inherit;
+    color:inherit;
+    background:transparent;
+    border:1px solid var(--ouro-escuro);
+    padding:3px 6px;
+    margin-right:6px;
+}
+
+.biblioteca-icones {
+    display:grid;
+    gap:5px;
+}
+#categoria-icone {
+    font:inherit;
+    font-size:.85rem;
+    color:inherit;
+    background:#efe3c5;
+    border:1px solid var(--ouro-escuro);
+}
+#grade-icones {
+    display:grid;
+    grid-template-columns:repeat(6,1fr);
+    gap:4px;
+}
+#grade-icones button {
+    padding:4px;
+    display:grid;
+    place-items:center;
+    color:#98712d;
+}
+#grade-icones button[aria-pressed="true"] {
+    background:#d8c395;
+    outline:1px solid var(--ouro-escuro);
+}
+#grade-icones svg {
+    width:24px;
+    height:24px;
+}
+.item-imagem > svg {
+    width:55%;
+    height:65%;
+    color:#98712d;
+}
+#limpar-icone {
+    font-size:.75rem;
+    justify-self:end;
+}
+#inventario-form {
+    max-height:100%;
+    overflow:auto;
+}
+
+.inventario-card .item-retirar {
+    position:absolute;
+    bottom:calc(1.3em + 7px);
+    right:4px;
+    z-index:2;
+    padding:0;
+    width:1.5em;
+    height:1.5em;
+    line-height:1;
+    color:var(--marrom-placa);
+    background:#efe3c5;
+}
+
+#habilidades-lista {
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+    height:100%;
+    min-height:0;
+    justify-content:space-evenly;
+    padding:5px;
+    box-sizing:border-box
+}
+.habilidade-card {
+    display:flex;
+    align-items:center;
+    gap:5px;
+    border:1px solid var(--ouro-escuro);
+    padding:3px 7px;
+    min-height:0;
+    color:var(--marrom-placa);
+    transition:opacity .65s,transform .65s;
+    background:rgba(184,145,53,.05)
+}
+.habilidade-card button {
+    font:inherit;
+    font-size:clamp(.65rem,1.1vw,1rem);
+    color:inherit;
+    background:transparent;
+    border:0;
+    padding:2px;
+    cursor:pointer
+}
+.habilidade-card button:first-child {
+    flex:1;
+    text-align:left
+}
+.habilidade-card.escolhida {
+    animation:brilho-habilidade 1.8s infinite alternate;
+    background:#f8edcb
+}
+.habilidade-card.desvanecer {
+    opacity:0;
+    transform:scale(.8)
+}
+@keyframes brilho-habilidade {
+    from {
+        box-shadow:inset 0 0 3px #c6a35a
+    }
+    to {
+        box-shadow:inset 0 0 14px #e6bd57,0 0 8px #c6a35a
+    }
+}
+#habilidades-lista>button {
+    font:inherit;
+    font-size:.8rem;
+    color:var(--marrom-placa);
+    background:transparent;
+    border:1px solid var(--ouro-escuro);
+    padding:4px
+}
+#habilidades-modal,#habilidade-detalhe {
+    background:#efe3c5;
+    color:#79542c;
+    border:2px solid #b49a65;
+    padding:20px;
+    width:min(400px,85vw);
+    font-family:"MedievalSharp",serif
+}
+#habilidades-modal::backdrop,#habilidade-detalhe::backdrop {
+    background:#24160988
+}
+#habilidades-modal button,#habilidade-detalhe button {
+    font:inherit;
+    background:transparent;
+    color:inherit;
+    border:1px solid #b49a65;
+    padding:6px;
+    margin:4px
+}
+@media(prefers-reduced-motion:reduce) {
+    .habilidade-card {
+        animation:none!important;
+        transition:none
+    }
+}
+
+/* Popups de habilidades — tipografia e espaçamento próprios */
+#habilidades-modal,#habilidade-detalhe {
+    box-sizing:border-box;
+    width:min(480px,90vw);
+    max-height:85vh;
+    overflow:auto;
+    padding:24px 28px;
+    text-align:left;
+    font-size:1rem;
+    line-height:1.55
+}
+#habilidades-modal h3,#habilidade-detalhe h3 {
+    position:static;
+    margin:0 0 14px;
+    padding:0;
+    font-size:1.35rem;
+    line-height:1.25;
+    text-align:center;
+    font-weight:normal
+}
+#habilidades-modal p,#habilidade-detalhe p {
+    margin:0 0 16px;
+    padding:0;
+    font-size:.95rem;
+    line-height:1.55;
+    text-align:left;
+    overflow-wrap:break-word
+}
+#habilidades-modal button,#habilidade-detalhe button {
+    font-size:.85rem;
+    line-height:1.3;
+    padding:7px 12px;
+    margin:4px 4px 0 0
+}
+#habilidades-lista .habilidade-card button:first-child {
+    cursor:pointer
+}
+
+/* Ficha desktop: trilhas limitadas à área útil, sem alterar a versão mobile. */
+@media (min-width: 900px) and (pointer: fine) {
+ .pagina-ficha {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  gap:clamp(12px,3vh,30px);
+  padding:clamp(45px,6vh,55px) clamp(78px,5vw,85px);
+ }
+ .pagina-ficha > .bloco {
+     min-width:0;
+     min-height:0;
+ }
+ .bloco-personagem,.bloco-habilidades {
+     container-type:size;
+     padding:clamp(14px,2.5vh,25px);
+ }
+ .bloco-personagem .dados-personagem {
+     height:100%;
+     min-height:0;
+     margin-top:0;
+     gap:clamp(8px,1.5vw,22px);
+ }
+ .bloco-personagem .foto-personagem {
+     box-sizing:border-box;
+     width:min(32%,145px);
+     height:min(90%,250px);
+ }
+ .bloco-personagem .informacoes-personagem {
+     height:100%;
+     min-height:0;
+     justify-content:center;
+     gap:clamp(2px,1.5cqh,6px);
+ }
+ .bloco-personagem .informacoes-personagem div {
+     gap:clamp(2px,1.4cqh,7px);
+ }
+ .bloco-personagem .informacoes-personagem label {
+     font-size:clamp(.65rem,5cqh,.9rem);
+ }
+ .bloco-personagem .informacoes-personagem input {
+     padding:clamp(2px,2cqh,9px) 8px;
+     font-size:clamp(.7rem,6cqh,1.05rem);
+ }
+ .bloco-atributos .lista-pericias {
+     font-size:clamp(.58rem,min(3.9cqw,1.65cqh),1.05rem);
+     line-height:1.1;
+ }
+ .bloco-atributos .cabecalho-atributo h3 {
+     font-size:clamp(.7rem,min(4.5cqw,2.5cqh),1.15rem);
+ }
+ .bloco-atributos input.valor-atributo {
+     font-size:clamp(.7rem,2.2cqh,1rem);
+ }
+ .grupo-atributo {
+     min-height:0;
+     padding-bottom:3px;
+ }
+ .bloco-atributos .pontos-disponiveis {
+     height:clamp(32px,7cqh,49px);
+ }
+ .bloco-atributos .grupos-atributos {
+     height:calc(100% - clamp(32px,7cqh,49px) - 6px);
+     gap:5px 10px;
+ }
+ .bloco-status {
+     padding:clamp(18px,3vh,32px) 12px 10px;
+ }
+ .status-recursos {
+     gap:clamp(4px,4cqh,28px);
+ }
+ .status-recurso + .status-recurso {
+     padding-top:clamp(4px,4cqh,28px);
+ }
+ .bloco-inventario {
+     padding:clamp(16px,3vh,28px) 12px 10px;
+ }
+ .inventario-favoritos {
+     gap:clamp(3px, .8vh,8px);
+ }
+ #habilidades-lista {
+     gap:clamp(2px,1.2cqh,5px);
+     padding:0;
+     justify-content:space-evenly;
+ }
+ #habilidades-lista .habilidade-card {
+     padding:clamp(0px,.7cqh,3px) 7px;
+ }
+ #habilidades-lista .habilidade-card button {
+     font-size:clamp(.65rem,5cqh,1rem);
+     line-height:1.15;
+     padding:1px;
+ }
+ #habilidades-lista > button {
+     font-size:clamp(.6rem,4.5cqh,.8rem);
+     padding:2px;
+ }
+}
+
+
+/* ======================================== */
+/*          CONDIÇÕES DO PERSONAGEM         */
+/* ======================================== */
+
+.condicoes-status {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.bloco-status .status-recursos {
+    gap: clamp(3px, 2.5cqh, 12px);
+}
+
+.bloco-status .status-recurso + .status-recurso {
+    padding-top: clamp(3px, 2.5cqh, 12px);
+}
+
+.condicoes-status .condicao {
+    font-family: "MedievalSharp", serif;
+    font-size: clamp(.55rem, 2.7cqw, .8rem);
+    color: var(--marrom-placa);
+    background: transparent;
+    border: 1px solid var(--ouro-escuro);
+    padding: 2px 7px;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.condicoes-status .condicao[data-ativa="true"] {
+    color: #962e3e;
+    background: #efd0c8;
+    border-color: #962e3e;
+    animation: pulsar-condicao 1.5s ease-in-out infinite;
+}
+
+@keyframes pulsar-condicao {
+    0%, 100% {
+        box-shadow: 0 0 8px #b52e40;
+    }
+
+    50% {
+        box-shadow: 0 0 2px #b52e40;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .condicoes-status .condicao {
+        animation: none;
+    }
+}
+
+
+/* Aparência das condições durante os testes */
+
+.condicoes-status {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+}
+
+.condicoes-status .condicao {
+    font-size: clamp(.9rem, 4.2cqw, 1.15rem);
+    padding: 5px 10px;
+    line-height: 1.2;
+}
+
+.condicoes-status .condicao[data-ativa="true"] {
+    animation-name: brilho-condicao;
+}
+
+.condicoes-status .envenenado[data-ativa="true"] {
+    color: #42652c;
+    background: #dce4b7;
+    border-color: currentColor;
+}
+
+.condicoes-status .machucado[data-ativa="true"] {
+    color: #782c35;
+    background: #e6c4bb;
+    border-color: currentColor;
+}
+
+.condicoes-status .sufocando[data-ativa="true"] {
+    color: #405c79;
+    background: #d1dce3;
+    border-color: currentColor;
+}
+
+.condicoes-status .combustao[data-ativa="true"] {
+    color: #a65317;
+    background: #f2d2a0;
+    border-color: currentColor;
+}
+
+@keyframes brilho-condicao {
+    0%, 100% {
+        box-shadow: 0 0 8px currentColor;
+    }
+
+    50% {
+        box-shadow: 0 0 2px currentColor;
+    }
+}
+
+/* Condições recebidas do monitor do mestre — somente leitura. */
+.condicoes-status[hidden] { display: none; }
+.condicoes-status .condicao {
+    cursor: default;
+    font-size: clamp(.9rem, min(4.2cqw, 4.5cqh), 1.2rem);
+    padding: 4px 9px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+.condicoes-status {
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .condicoes-status .condicao[data-ativa="true"] { animation: none; }
+}
+
+/* Navegação e ações específicas para toque. O livro desktop permanece intacto. */
+.mobile-only, .navegacao-grimorio-mobile { display:none; }
+@media (max-width: 899px), (pointer: coarse) and (max-width: 1200px) {
+    html { min-height:100%; }
+    body { overflow-x:hidden; overflow-y:auto; min-height:100dvh; }
+    main, .livro { width:100%; max-width:100%; height:auto; min-height:100dvh; box-sizing:border-box; }
+    .livro { perspective:none; }
+    .capa, .frente-capa { position:relative; inset:auto; min-height:100dvh; transform:none; }
+    .frente-capa { box-sizing:border-box; display:flex; align-items:center; justify-content:center; padding:26px 18px 40px 38px; }
+    .lombada { position:absolute; width:20px; height:100%; border-right-width:2px; }
+    .costura { left:23px; }
+    .moldura { inset:12px 10px 12px 28px; border-width:2px; }
+    .conteudo { left:auto; width:100%; max-width:460px; box-sizing:border-box; padding:12px 8px; }
+    .conteudo h1 { margin:8px 0 16px; font-size:clamp(1.8rem,8vw,3.2rem); line-height:1.15; overflow-wrap:anywhere; }
+    .brasao { width:min(42vw,160px); height:auto; margin:12px auto; }
+    .dados { width:100%; max-width:390px; box-sizing:border-box; margin:18px auto 0; padding:18px 15px 20px; }
+    .dados label { font-size:1.2rem; margin:12px 0; }
+    .dados input, #vinculo { box-sizing:border-box; width:100%; max-width:100%; min-height:44px; font-size:16px; }
+    .dados .status { gap:8px; justify-content:center; flex-wrap:wrap; }
+    .dados .status p { margin:10px 4px 4px; font-size:.9rem; }
+    .prego { width:8px; height:8px; }
+    .mobile-only { display:block; width:min(100%,280px); min-height:44px; margin:12px auto 0; border:1px solid var(--ouro); background:var(--marrom-escuro); color:var(--ouro-claro); font:1rem "MedievalSharp",serif; padding:8px; cursor:pointer; }
+    .overlay { box-sizing:border-box; padding:12px; overflow-y:auto; }
+    .popup-vinculo { box-sizing:border-box; width:min(100%,440px); max-width:100%; max-height:90dvh; overflow-y:auto; padding:28px 22px; }
+    .popup-vinculo h1 { font-size:2rem; margin:0 0 16px; }
+    .vinculo p { font-size:1.35rem; line-height:1.35; margin:0 0 20px; }
+    .vinculo label { font-size:1.2rem; margin:0 0 12px; }
+    .enter-popup { display:none; }
+    .livro .miolo { display:none; position:relative; inset:auto; opacity:1; transition:none; pointer-events:auto; }
+    .livro.aberto .capa { display:none; transform:none; }
+    .livro.aberto .miolo { display:block; pointer-events:auto!important; }
+    .navegacao-grimorio-mobile { position:sticky; top:0; z-index:50; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; padding:8px; background:#2c1b12; border-bottom:2px solid var(--ouro); }
+    .navegacao-grimorio-mobile button { min-height:44px; min-width:0; padding:7px 3px; border:1px solid var(--ouro-escuro); border-radius:0; color:var(--ouro-claro); background:transparent; font:1rem "MedievalSharp",serif; cursor:pointer; }
+    .navegacao-grimorio-mobile button[aria-pressed="true"] { color:var(--marrom-escuro); background:#e6d5ac; }
+    .paginas { position:relative; inset:auto; overflow:visible; padding:8px 8px 62px; }
+    .lombada-miolo, .pagina::before, .pagina::after, .pagina [class^="canto-virar"] { display:none; }
+    .livro .pagina, .livro .pagina.virada { display:none; position:relative; inset:auto; width:100%; height:auto; min-height:0; transform:none; transition:none; overflow:visible; box-sizing:border-box; z-index:auto!important; }
+    .livro[data-mobile-pagina="guarda"] .guarda, .livro[data-mobile-pagina="classe"] .pagina-classe, .livro[data-mobile-pagina="inventario"] .inventario { display:block; }
+    .livro[data-mobile-pagina="ficha"] .pagina-ficha { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto; grid-template-areas:"personagem" "status" "atributos" "habilidades" "favoritos"; gap:24px; padding:26px 14px 20px; }
+    .moldura-ficha { inset:5px; border-width:1px; }
+    .moldura-ficha::before { inset:3px; }
+    .livro .bloco { min-width:0; min-height:0; padding:24px 12px 14px; container-type:inline-size; }
+    .bloco h2 { top:-16px; left:9px; font-size:1.7rem; padding:0 8px; }
+    .bloco-personagem { grid-area:personagem; }
+    .bloco-status { grid-area:status; }
+    .bloco-atributos { grid-area:atributos; }
+    .bloco-inventario { grid-area:favoritos; }
+    .bloco-habilidades { grid-area:habilidades; }
+    .bloco-personagem .dados-personagem { min-height:0; margin:0; align-items:flex-start; gap:10px; }
+    .bloco-personagem .foto-personagem { width:clamp(74px,25%,132px); height:auto; aspect-ratio:3/5; }
+    .bloco-personagem .informacoes-personagem { min-height:0; gap:8px; }
+    .bloco-personagem .informacoes-personagem div { gap:4px; }
+    .bloco-personagem .informacoes-personagem label { font-size:.85rem; }
+    .bloco-personagem .informacoes-personagem input { min-height:40px; padding:7px 5px; font-size:16px; }
+    .bloco-atributos .pontos-disponiveis { height:auto; min-height:46px; padding-bottom:9px; }
+    .contador-pontos span { font-size:.85rem; }
+    .contador-pontos strong { font-size:1.2rem; }
+    .bloco-atributos .grupos-atributos { height:auto; grid-template-columns:minmax(0,1fr); grid-template-rows:none; gap:12px; }
+    .grupo-atributo { padding:8px 0; min-height:0; }
+    .cabecalho-atributo h3 { font-size:1.15rem; }
+    .bloco-atributos input.valor-atributo { font-size:16px; min-height:40px; width:44px; }
+    .bloco-atributos .lista-pericias { font-size:1rem; line-height:1.3; gap:3px; }
+    .lista-pericias li { align-items:center; gap:8px; }
+    .seletor-pericia { min-height:44px; align-content:center; padding:5px 0; }
+    .grau-pericia { font-size:.78em; }
+    .bloco-status .status-recursos { height:auto; gap:12px; }
+    .bloco-status .status-recurso + .status-recurso { padding-top:12px; }
+    .status-cabecalho h3 { font-size:1.05rem; }
+    .status-valores { font-size:16px; }
+    .bloco-status .status-valores input { min-height:36px; width:2.7em; }
+    .status-controles button { min-width:44px; min-height:44px; font-size:1.1rem; }
+    .status-barra { height:15px; }
+    #exposicao-descricao { font-size:1rem; min-height:0; margin:5px 0; }
+    .condicoes-status .condicao { font-size:.95rem; padding:4px 8px; }
+    .inventario-favoritos { height:auto; grid-template-rows:repeat(3,minmax(0,1fr)); gap:6px; }
+    .inventario-favoritos .espaco-inventario { aspect-ratio:1/1; }
+    .item-nome { font-size:.85rem; }
+    #habilidades-lista { height:auto; gap:8px; padding:0; }
+    .habilidade-card { min-height:44px; padding:4px 7px; }
+    .habilidade-card button, #habilidades-lista>button { font-size:1rem; min-height:44px; }
+    #habilidades-modal,#habilidade-detalhe { max-height:85dvh; padding:20px 16px; width:min(440px,calc(100vw - 24px)); }
+    #habilidades-modal button,#habilidade-detalhe button { min-height:44px; font-size:1rem; }
+    .guarda, .pagina-classe { padding:30px 22px; min-height:calc(100dvh - 130px)!important; }
+    .moldura-guarda, .moldura-classe { inset:8px; border-width:1px; }
+    #recado-grimorio-sobrevivente { margin:0; }
+    #recado-grimorio-sobrevivente::before { margin:16px 0 26px; }
+    #recado-grimorio-sobrevivente p, #boa-sorte { margin:18px 0; font-size:1.5rem; line-height:1.4; }
+    .pagina-classe h1 { font-size:2.4rem; }
+    .pagina-classe h6 { font-size:1.3rem; margin-bottom:20px; }
+    #texto-sobrevivente { margin:16px 0; font-size:1rem; text-indent:0; line-height:1.6; }
+    .pagina-classe h3 { font-size:2rem; margin:24px 0 14px; }
+    #caracteristicas-sobrevivente { font-size:1rem; line-height:1.7; }
+    .descricao-recurso { margin:16px 0; font-size:1rem; }
+    .descricao-recurso strong { font-size:1rem; }
+    .inventario { padding:16px 12px; }
+    .inventario-pagina { position:relative; inset:auto; min-height:calc(100dvh - 165px); gap:12px; }
+    .inventario-topo { flex-wrap:wrap; gap:8px; }
+    .inventario-topo h2 { font-size:1.8rem; }
+    .inventario-topo button { min-height:44px; min-width:44px; }
+    .inventario-grade { flex:none; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:none; gap:8px; }
+    .inventario-card, .inventario-grade .adicionar-item { aspect-ratio: 1/1.12; min-height:90px; }
+    .inventario-card .item-nome { font-size:.85rem; }
+    .inventario-card .item-favorito, .inventario-card .item-retirar { min-width:32px; min-height:32px; }
+    #inventario-modal { position:fixed; inset:0; padding:10px; box-sizing:border-box; z-index:100; background:rgba(30,20,10,.75); }
+    #inventario-form { width:min(100%,400px); max-height:85dvh; overflow:auto; padding:14px; }
+    #inventario-form input, #inventario-form textarea, #inventario-form select { font-size:16px; min-height:40px; }
+    #inventario-form button { min-height:36px; }
+    #grade-icones { grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
+}
+@media (min-width: 580px) and (max-width: 899px), (min-width: 580px) and (pointer: coarse) and (max-width: 1200px) {
+    .navegacao-grimorio-mobile { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .livro[data-mobile-pagina="ficha"] .pagina-ficha { max-width:780px; margin:auto; padding:30px 20px; }
+    .bloco-atributos .grupos-atributos { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

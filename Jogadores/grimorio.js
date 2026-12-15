@@ -1,8 +1,5 @@
-console.log("Allyn RPG iniciado!");
 
-// =========================================
-// MODO DESENVOLVEDOR
-// =========================================
+console.log("Allyn RPG iniciado!");
 
 const DEBUG = true;
 
@@ -19,15 +16,192 @@ const tituloPopup = document.getElementById("titulo-popup");
 const textoPopup = document.getElementById("texto-popup");
 
 const livro = document.querySelector(".livro");
-const capa = document.querySelector(".capa");
 const miolo = document.querySelector(".miolo");
 
 const paginas = document.querySelectorAll(".pagina");
-const cantos = document.querySelectorAll("[class^='canto-virar']");
 
+const mediaGrimorioMobile=window.matchMedia("(max-width: 899px), (pointer: coarse) and (max-width: 1200px)");
+function abrirPaginaMobile(pagina){
+    livro.dataset.mobilePagina=pagina;
+    document.querySelectorAll("[data-pagina-mobile]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.paginaMobile===pagina)));
+    if(mediaGrimorioMobile.matches)window.scrollTo({top:0,behavior:"auto"});
+}
+document.querySelectorAll("[data-pagina-mobile]").forEach(b=>b.addEventListener("click",()=>abrirPaginaMobile(b.dataset.paginaMobile)));
+document.getElementById("mobile-confirmar-nome").addEventListener("click",()=>nome.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})));
+document.getElementById("mobile-confirmar-vinculo").addEventListener("click",()=>{if(!vinculo.disabled)vinculo.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));});
 let paginaAtual = 0;
 let personagemAtual = null;
 let criandoPersonagem = false;
+let vinculoAtual = null;
+
+// =========================================
+// MEMÓRIA DO ÚLTIMO PERSONAGEM NESTE COMPUTADOR
+// =========================================
+
+const CHAVE_ULTIMO_PERSONAGEM = "allyn_ultimo_personagem";
+
+function formatarNivelRomano(nivel) {
+
+    let valor = Math.floor(Number(nivel));
+
+    if (!Number.isFinite(valor) || valor < 1) {
+        valor = 1;
+    }
+
+    const simbolos = [
+        [1000, "M"],
+        [900, "CM"],
+        [500, "D"],
+        [400, "CD"],
+        [100, "C"],
+        [90, "XC"],
+        [50, "L"],
+        [40, "XL"],
+        [10, "X"],
+        [9, "IX"],
+        [5, "V"],
+        [4, "IV"],
+        [1, "I"]
+    ];
+
+    let resultado = "";
+
+    for (const [numero, simbolo] of simbolos) {
+        while (valor >= numero) {
+            resultado += simbolo;
+            valor -= numero;
+        }
+    }
+
+    return resultado;
+}
+
+function atualizarCapa(personagem) {
+    const capaNivel = document.querySelector(".status .nivel strong");
+    const capaClasse = document.querySelector(".status .classe strong");
+
+    if (capaNivel) {
+        capaNivel.textContent = "Nível " + formatarNivelRomano(personagem.nivel);
+    }
+
+    if (capaClasse) {
+        capaClasse.textContent = personagem.classe || "Sobrevivente";
+    }
+}
+
+function restaurarCapaPadrao() {
+    atualizarCapa({ nivel: 1, classe: "Sobrevivente" });
+}
+
+async function carregarDadosCapa(nomePersonagem) {
+    if (!nomePersonagem) {
+        restaurarCapaPadrao();
+        return null;
+    }
+
+    try {
+        const { data, error } = await supabaseClient.rpc(
+            "consultar_capa_personagem",
+            { p_nome: nomePersonagem }
+        );
+
+        if (error) throw error;
+
+        if (data && data.ok) {
+            atualizarCapa(data);
+            return data;
+        }
+
+        restaurarCapaPadrao();
+        return null;
+
+    } catch (erro) {
+        console.error("Erro ao carregar dados da capa:", erro);
+        return null;
+    }
+}
+
+// Recupera o último nome salvo somente neste navegador/computador.
+const parametrosCampanha = new URLSearchParams(location.search);
+const campanhaOrigem = parametrosCampanha.get("campanha");
+const personagemOrigem = parametrosCampanha.get("personagem");
+const ultimoPersonagemSalvo = campanhaOrigem ? null : localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM);
+
+if (ultimoPersonagemSalvo && nome) {
+    nome.value = ultimoPersonagemSalvo;
+    carregarDadosCapa(ultimoPersonagemSalvo);
+} else {
+    restaurarCapaPadrao();
+}
+
+
+// =========================================
+// PREENCHER FICHA DO PERSONAGEM
+// =========================================
+
+function preencherFichaPersonagem(personagem) {
+    document.querySelectorAll('input.valor-atributo').forEach(campo => {
+        campo.value = personagem.atributos?.[campo.getAttribute('aria-label')] ?? 0;
+    });
+    document.querySelectorAll('.seletor-pericia').forEach(botao => definirGrauPericia(botao,
+    personagem.pericias?.[botao.querySelector('.nome-pericia').textContent.trim()] ?? 0));
+
+    const campoNome = document.getElementById("ficha-nome");
+    const campoNivel = document.getElementById("ficha-nivel");
+    const campoClasse = document.getElementById("ficha-classe");
+
+    const fotoPreview = document.getElementById("foto-preview");
+    const placeholderFoto = document.getElementById("placeholder-foto");
+
+    if (campoNome) {
+        campoNome.value = personagem.nome ?? "";
+    }
+
+    if (campoNivel) {
+        campoNivel.value = personagem.nivel ?? 1;
+    }
+
+    if (campoClasse) {
+        campoClasse.value = personagem.classe ?? "Sobrevivente";
+        document.getElementById("ficha-subclasse").value = personagem.especializacao ?? "";
+    }
+    atualizarPontosDisponiveis();
+    preencherStatusPersonagem(personagem);
+    itensInventario = personagem.inventario ?? [];
+    paginaInventario = 0;
+    renderizarInventario();
+
+    // Recuperar foto do Supabase
+    if (personagem.id && fotoPreview) {
+
+        const caminho = `${personagem.id}/retrato`;
+
+        const { data } = supabaseClient
+            .storage
+            .from("retratos-personagens")
+            .getPublicUrl(caminho);
+
+        fotoPreview.src = `${data.publicUrl}?v=${Date.now()}`;
+        fotoPreview.hidden = false;
+
+        if (placeholderFoto) {
+            placeholderFoto.hidden = true;
+        }
+
+    } else {
+
+        if (fotoPreview) {
+            fotoPreview.hidden = true;
+            fotoPreview.removeAttribute("src");
+        }
+
+        if (placeholderFoto) {
+            placeholderFoto.hidden = false;
+        }
+
+    }
+
+}
 
 // =========================================
 // ABRIR POPUP
@@ -35,41 +209,56 @@ let criandoPersonagem = false;
 
 if (nome) {
 
-    nome.addEventListener("keydown", function(event){
+    nome.addEventListener("keydown", async function(event) {
 
-        if(event.key !== "Enter") return;
+        if (event.key !== "Enter") return;
 
-        if(nome.value.trim() === "") return;
+        const nomePersonagem = nome.value.trim();
 
-        personagemAtual = JSON.parse(
-            localStorage.getItem(nome.value)
-        );
+        if (!nomePersonagem) return;
 
-if(personagemAtual){
+        try {
 
-    criandoPersonagem = false;
+            // Atualiza a capa conforme o personagem digitado, antes do vínculo.
+            await carregarDadosCapa(nomePersonagem);
 
-    tituloPopup.textContent = "Confirmar Vínculo";
+            const { data, error } = await supabaseClient
+                .rpc("verificar_personagem", {
+                    p_nome: nomePersonagem
+                });
 
-    textoPopup.textContent =
-    "Este grimório já possui um portador. Digite seu vínculo para abrir o grimório.";
+            if (error) throw error;
 
-}else{
+            criandoPersonagem = data !== true;
 
-    criandoPersonagem = true;
+            if (criandoPersonagem) {
 
-    tituloPopup.textContent = "Firmar Vínculo";
+                tituloPopup.textContent = "Firmar Vínculo";
 
-    textoPopup.textContent =
-    "Este grimório ainda não possui um portador. Escolha um vínculo que ligará sua alma a estas páginas.";
+                textoPopup.textContent =
+                    "Este grimório ainda não possui um portador. Escolha um vínculo que ligará sua alma a estas páginas.";
 
-}
+            } else {
 
-        overlay.style.display = "flex";
+                tituloPopup.textContent = "Confirmar Vínculo";
 
-        vinculo.value = "";
+                textoPopup.textContent =
+                    "Este grimório já possui um portador. Digite seu vínculo para abrir o grimório.";
 
-        vinculo.focus();
+            }
+
+            overlay.style.display = "flex";
+
+            vinculo.value = "";
+            vinculo.focus();
+
+        } catch (erro) {
+
+            console.error("Erro ao verificar personagem:", erro);
+
+            alert("Não foi possível consultar o Supabase.");
+
+        }
 
     });
 
@@ -79,157 +268,1134 @@ if(personagemAtual){
 // ABRIR GRIMÓRIO
 // =========================================
 
-function abrirGrimorio(){
+function abrirGrimorio() {
 
-    // Fecha o popup
     overlay.style.display = "none";
 
-    // Abre o livro
     livro.classList.add("aberto");
+    if(mediaGrimorioMobile.matches)abrirPaginaMobile("ficha");
 
-    setTimeout(function(){
+    setTimeout(function() {
 
         miolo.style.pointerEvents = "auto";
 
-    },1800);
+    }, 1800);
 
 }
+
 // =========================================
-// CONFIRMAR VÍNCULO
+// CONFIRMAR OU FIRMAR VÍNCULO
 // =========================================
 
-if(vinculo){
+if (vinculo) {
 
-    vinculo.addEventListener("keydown", function(event){
+    vinculo.addEventListener("keydown", async function(event) {
 
-        if(event.key !== "Enter") return;
+        if (event.key !== "Enter") return;
 
-        if(vinculo.value.trim() === "") return;
+        const nomePersonagem = nome.value.trim();
+        const vinculoPersonagem = vinculo.value;
 
-        // =====================================
-        // PERSONAGEM NOVO
-        // =====================================
+        if (!nomePersonagem || vinculoPersonagem.length === 0) return;
 
-        if(criandoPersonagem){
+        vinculo.disabled = true;
 
-            personagemAtual = {
+        try {
 
-                nome: nome.value,
+            let data;
+            let error;
 
-                vinculo: vinculo.value,
+            // =====================================
+            // NOVO PERSONAGEM
+            // =====================================
 
-                classe: "Sobrevivente",
+            if (criandoPersonagem) {
 
-                nivel: 1,
+                ({ data, error } = await supabaseClient
+                    .rpc("criar_personagem", {
 
-                exposicao: 0
+                        p_nome: nomePersonagem,
+                        p_vinculo: vinculoPersonagem
 
-            };
-
-            localStorage.setItem(
-                personagemAtual.nome,
-                JSON.stringify(personagemAtual)
-            );
-
-
-            if(DEBUG){
-
-                console.log("Novo personagem criado:");
-
-                console.table(personagemAtual);
-
-                console.log("Local Storage:");
-
-                console.table(localStorage);
+                    }));
 
             }
 
-        abrirGrimorio();
+            // =====================================
+            // PERSONAGEM EXISTENTE
+            // =====================================
 
-        return;
+            else {
 
-        }
+                ({ data, error } = await supabaseClient
+                    .rpc("abrir_personagem", {
 
-        // =====================================
-        // PERSONAGEM EXISTENTE
-        // =====================================
+                        p_nome: nomePersonagem,
+                        p_vinculo: vinculoPersonagem
 
-if(personagemAtual.vinculo === vinculo.value){
+                    }));
 
-    if(DEBUG){
+            }
 
-        console.log("Personagem carregado:");
+            if (error) throw error;
 
-        console.table(personagemAtual);
+            if (!data || data.ok !== true) {
 
-    }
+                alert(
+                    data?.erro ||
+                    "Não foi possível concluir o vínculo."
+                );
 
-    abrirGrimorio();
+                return;
 
+            }
 
-        }else{
+            // =====================================
+            // PERSONAGEM CARREGADO
+            // =====================================
 
-            alert("Vínculo incorreto.");
+            const ficha = await supabaseClient.rpc("carregar_ficha",
+            {
+                p_nome:nomePersonagem,
+                p_vinculo:vinculoPersonagem
+            });
+            if(ficha.error || !ficha.data?.ok) throw new Error("Não foi possível carregar a ficha.");
+            personagemAtual = ficha.data;
+            vinculoAtual = vinculoPersonagem;
+
+            // Salva apenas o nome neste computador. O vínculo nunca é armazenado.
+            localStorage.setItem(CHAVE_ULTIMO_PERSONAGEM, personagemAtual.nome);
+
+            // Mantém capa e ficha sincronizadas com o registro do Supabase.
+            atualizarCapa(personagemAtual);
+            preencherFichaPersonagem(personagemAtual);
+            await carregarHabilidades();
+            if (DEBUG) {
+
+                console.log(
+                    criandoPersonagem
+                        ? "Novo personagem criado:"
+                        : "Personagem carregado:"
+                );
+
+                console.table({
+                    nome: personagemAtual.nome,
+                    classe: personagemAtual.classe,
+                    nivel: personagemAtual.nivel,
+                    exposicao: personagemAtual.exposicao
+                });
+
+            }
+
+            abrirGrimorio();
+            iniciarSincronizacaoFicha();
+
+        } catch (erro) {
+
+            console.error("Erro no vínculo:", erro);
+
+            alert("Ocorreu um erro ao comunicar com o Supabase.");
+
+        } finally {
+
+            vinculo.disabled = false;
 
         }
 
     });
 
 }
+
 // =========================================
-// PÁGINAS
-// =========================================
-
-paginas.forEach(function(pagina){
-
-    const canto = pagina.querySelector("[class^='canto-virar']");
-
-    if(!canto) return;
-
-    canto.addEventListener("click", virarPaginaAtual);
-
-});
-
-function virarPaginaAtual(){
-
-    if(paginaAtual >= paginas.length - 1) return;
-
-    const pagina = paginas[paginaAtual];
-
-    pagina.classList.add("virada");
-
-    setTimeout(function(){
-
-        pagina.style.zIndex = "0";
-
-    },1000); // mesmo tempo da transition
-
-    paginaAtual++;
-
-}
-// =========================================
-// CANTINHO DO DESENVOLVEDOR
+// SALVAR CLASSE E NÍVEL NO SUPABASE
 // =========================================
 
-if(DEBUG){
+async function salvarClasseENivel() {
 
-    console.log("Conteúdo atual do Local Storage:");
+    if (!personagemAtual || !vinculoAtual) return;
 
-    for(let i = 0; i < localStorage.length; i++){
+    const campoNivel = document.getElementById("ficha-nivel");
+    const campoClasse = document.getElementById("ficha-classe");
 
-        const chave = localStorage.key(i);
+    const novoNivel = Number(campoNivel.value);
+    const novaClasse = campoClasse.value.trim();
 
-        console.log(chave);
+    if (!Number.isInteger(novoNivel) || novoNivel < 1) {
+        alert("O nível precisa ser um número inteiro maior que zero.");
+        preencherFichaPersonagem(personagemAtual);
+        return;
+    }
 
-        console.table(
-            JSON.parse(localStorage.getItem(chave))
+    if (!novaClasse || novaClasse.length > 80) {
+        alert("A classe precisa ter entre 1 e 80 caracteres.");
+        preencherFichaPersonagem(personagemAtual);
+        return;
+    }
+
+    campoNivel.disabled = true;
+    campoClasse.disabled = true;
+
+    try {
+
+        const { data, error } = await supabaseClient.rpc(
+            "atualizar_personagem",
+            {
+                p_nome: personagemAtual.nome,
+                p_vinculo: vinculoAtual,
+                p_classe: novaClasse,
+                p_nivel: novoNivel,
+                p_exposicao: personagemAtual.exposicao ?? 0
+            }
         );
+
+        if (error) throw error;
+
+        if (!data || data.ok !== true) {
+            throw new Error(data?.erro || "Não foi possível salvar os dados.");
+        }
+
+        // Atualiza os dados locais somente depois da confirmação do Supabase.
+        personagemAtual.nivel = novoNivel;
+        personagemAtual.classe = novaClasse;
+
+        atualizarCapa(personagemAtual);
+
+        console.log("Classe e nível salvos no Supabase.");
+
+    } catch (erro) {
+
+        console.error("Erro ao salvar classe e nível:", erro);
+
+        alert(erro.message || "Não foi possível salvar as alterações.");
+        preencherFichaPersonagem(personagemAtual);
+        atualizarCapa(personagemAtual);
+
+    } finally {
+
+        campoNivel.disabled = false;
+        campoClasse.disabled = false;
 
     }
 
 }
+
+const campoNivelFicha = document.getElementById("ficha-nivel");
+const campoClasseFicha = document.getElementById("ficha-classe");
+
+if (campoNivelFicha) {
+    campoNivelFicha.addEventListener("change", salvarClasseENivel);
+}
+
+if (campoClasseFicha) {
+    campoClasseFicha.addEventListener("change", salvarClasseENivel);
+}
+
 // =========================================
-// APAGAR TODOS OS PERSONAGENS (DESENVOLVIMENTO)
+// PÁGINAS
 // =========================================
 
-//localStorage.clear();
+paginas.forEach(function(pagina) {
+
+    const canto = pagina.querySelector("[class^='canto-virar']");
+
+    if (!canto) return;
+
+    canto.addEventListener("click", function(event) {
+
+        virarPagina(event, pagina);
+
+    });
+
+});
+
+// =========================================
+// FOTO DO PERSONAGEM
+// =========================================
+
+const inputFoto = document.getElementById("input-foto");
+const fotoPreview = document.getElementById("foto-preview");
+const placeholderFoto = document.getElementById("placeholder-foto");
+
+if (inputFoto) {
+
+    inputFoto.addEventListener("change", async function() {
+
+        const arquivo = inputFoto.files[0];
+
+        if (!arquivo) return;
+
+        // Verificar formato
+        const tiposPermitidos = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!tiposPermitidos.includes(arquivo.type)) {
+
+            alert("Selecione uma imagem JPG, PNG ou WebP.");
+
+            inputFoto.value = "";
+            return;
+
+        }
+
+        // Verificar tamanho
+        if (arquivo.size > 5 * 1024 * 1024) {
+
+            alert("A imagem deve ter no máximo 5 MB.");
+
+            inputFoto.value = "";
+            return;
+
+        }
+
+        // Pré-visualização
+        const imagemURL = URL.createObjectURL(arquivo);
+
+        fotoPreview.src = imagemURL;
+        fotoPreview.hidden = false;
+
+        if (placeholderFoto) {
+            placeholderFoto.hidden = true;
+        }
+
+        // Verificar personagem e vínculo
+        if (!personagemAtual || !vinculoAtual) {
+
+            alert("Não foi possível identificar o personagem.");
+
+            return;
+
+        }
+
+        inputFoto.disabled = true;
+
+        try {
+
+            const formulario = new FormData();
+
+            formulario.append("nome", personagemAtual.nome);
+            formulario.append("vinculo", vinculoAtual);
+            formulario.append("foto", arquivo);
+
+            const { data, error } = await supabaseClient.functions.invoke(
+                "salvar-retrato-personagem",
+                {
+                    body: formulario
+                }
+            );
+
+            if (error) throw error;
+
+            if (!data || data.ok !== true) {
+
+                throw new Error(
+                    data?.erro || "Não foi possível salvar a foto."
+                );
+
+            }
+
+            // Atualizar imagem com o endereço salvo
+            fotoPreview.src = `${data.url}?v=${Date.now()}`;
+
+            console.log("Foto salva no Supabase!");
+
+        } catch (erro) {
+
+            console.error("Erro ao salvar foto:", erro);
+
+            alert(
+                erro.message ||
+                "Não foi possível salvar a foto."
+            );
+
+        } finally {
+
+            inputFoto.disabled = false;
+
+        }
+
+    });
+
+}
+
+function virarPagina(event, pagina) {
+
+    if (pagina.classList.contains("virada")) return;
+
+    if (livro.dataset.virando === "true") return;
+
+    if (paginas[paginaAtual] !== pagina) return;
+
+    livro.dataset.virando = "true";
+
+    pagina.classList.add("virada");
+
+    function finalizarVirada(evento) {
+
+        if (evento.target !== pagina) return;
+
+        if (evento.propertyName !== "transform") return;
+
+        pagina.removeEventListener(
+            "transitionend",
+            finalizarVirada
+        );
+
+        pagina.style.zIndex = "0";
+
+        paginaAtual++;
+
+        livro.dataset.virando = "false";
+
+    }
+
+    pagina.addEventListener(
+        "transitionend",
+        finalizarVirada
+    );
+
+}
+
+// =========================================
+// GRAUS DE TREINAMENTO DAS PERÍCIAS
+// =========================================
+const grausPericia = ["Sem treinamento", "Treinado", "Proficiente", "Mestre"];
+const bonusGraus = [0, 3, 6, 10];
+
+function atualizarModificadorPericia(botao) {
+    const grupo = botao.closest(".grupo-atributo");
+    const campo = grupo.querySelector("input.valor-atributo");
+    const atributo = Number.isInteger(campo.valueAsNumber) ? campo.valueAsNumber : 0;
+    const total = atributo + bonusGraus[Number(botao.dataset.grau)];
+    botao.closest("li").querySelector(".valor-pericia").textContent = (total >= 0 ? "+" : "") + total;
+}
+
+function definirGrauPericia(botao, grau) {
+    botao.dataset.grau = String(grau);
+    botao.querySelector(".grau-pericia").textContent = grausPericia[grau];
+    botao.querySelector(".bolinhas-pericia").textContent = ["○○○", "●○○", "●●○", "●●●"][grau];
+    botao.title = grausPericia[grau];
+    botao.setAttribute("aria-label", botao.querySelector(".nome-pericia").textContent + ": " + grausPericia[grau]);
+    atualizarModificadorPericia(botao);
+}
+
+// =========================================
+// DISTRIBUIÇÃO DE PONTOS POR NÍVEL
+// =========================================
+const custoGraus = [0, 1, 3, 6];
+const camposAtributos = [...document.querySelectorAll("input.valor-atributo")];
+const botoesPericias = [...document.querySelectorAll(".seletor-pericia")];
+
+function limitesProgressao() {
+    const nivel = Math.max(1, Math.min(10, Math.floor(Number(personagemAtual?.nivel) || 1)));
+    return {
+        atributos: 6 + nivel - 1,
+        pericias: 4 + 2 * (nivel - 1) + Number(nivel >= 5) + Number(nivel >= 10),
+        limiteAtributo: nivel >= 10 ? 5 : nivel >= 5 ? 4 : 3,
+        grauMaximo: nivel >= 10 ? 3 : nivel >= 5 ? 2 : 1
+    };
+}
+
+function valorAtributo(campo) {
+    return Math.max(0, Math.floor(Number(campo.value) || 0));
+}
+
+function atualizarPontosDisponiveis() {
+    const limites = limitesProgressao();
+    const usadosA = camposAtributos.reduce((soma, campo) => soma + valorAtributo(campo), 0);
+    const usadosP = botoesPericias.reduce((soma, botao) => soma + custoGraus[Number(botao.dataset.grau)], 0);
+    camposAtributos.forEach(campo => {
+        campo.min = "0";
+        campo.max = String(Math.max(0,
+        Math.min(limites.limiteAtributo,
+        limites.atributos - usadosA + valorAtributo(campo))));
+    });
+    const contadorAtributos = document.getElementById("pontos-atributos");
+    const contadorPericias = document.getElementById("pontos-pericias");
+    if (contadorAtributos) contadorAtributos.textContent = (limites.atributos - usadosA) + " / " + limites.atributos;
+    if (contadorPericias) contadorPericias.textContent = (limites.pericias - usadosP) + " / " + limites.pericias;
+}
+
+botoesPericias.forEach(botao => {
+    botao.addEventListener("click", () => {
+        const limites = limitesProgressao();
+        const atual = Number(botao.dataset.grau);
+        const usados = botoesPericias.reduce((soma, item) => soma + custoGraus[Number(item.dataset.grau)], 0);
+        let proximo = (atual + 1) % (limites.grauMaximo + 1);
+        if (usados - custoGraus[atual] + custoGraus[proximo] > limites.pericias) {
+            if (atual === 0) return;
+            proximo = 0;
+        }
+        definirGrauPericia(botao, proximo);
+        atualizarPontosDisponiveis();
+    });
+});
+
+camposAtributos.forEach(campo => {
+    function atualizarGrupo() {
+        const limites = limitesProgressao();
+        const outros = camposAtributos.filter(item => item !== campo).reduce((soma,
+        item) => soma + valorAtributo(item),
+        0);
+        const maximo = Math.max(0, Math.min(limites.limiteAtributo, limites.atributos - outros));
+        if (campo.value !== "") campo.value = String(Math.min(maximo, valorAtributo(campo)));
+        campo.closest(".grupo-atributo").querySelectorAll(".seletor-pericia").forEach(atualizarModificadorPericia);
+        atualizarPontosDisponiveis();
+    }
+    campo.addEventListener("input", atualizarGrupo);
+    campo.addEventListener("change", () => {
+        if (campo.value === "") campo.value = "0";
+        atualizarGrupo();
+    });
+});
+atualizarPontosDisponiveis();
+
+// STATUS — edição local para testes, sem gravação no Supabase
+const frasesExposicao = [
+    "Você é praticamente desconhecido.",
+    "Alguns inquisidores já ouviram falar de você.",
+    "Seu rosto circula entre os inquisidores.",
+    "Missões ficam muito mais difíceis.",
+    "Sua captura passa a ser prioridade.",
+    "Você foi encontrado."
+];
+
+function inteiroStatus(valor, minimo, maximo) {
+    const numero = Number(valor);
+    return Math.max(minimo, Math.min(maximo, Number.isFinite(numero) ? Math.floor(numero) : minimo));
+}
+
+function atualizarStatus(secao) {
+    const tipo = secao.dataset.status;
+    const atual = document.getElementById(tipo + "-atual");
+    const maximo = document.getElementById(tipo + "-max");
+    const limite = maximo ? inteiroStatus(maximo.value, 1, Number.MAX_SAFE_INTEGER) : 100;
+    const valor = inteiroStatus(atual.value, 0, limite);
+    if (maximo && maximo.value !== "") maximo.value = limite;
+    if (atual.value !== "") atual.value = valor;
+    atual.max = limite;
+    const barra = secao.querySelector(".status-barra");
+    const preenchimento = secao.querySelector(".status-preenchimento");
+    preenchimento.style.width = (100 * valor / limite) + "%";
+    barra.setAttribute("aria-valuemin", "0");
+    barra.setAttribute("aria-valuemax", String(limite));
+    barra.setAttribute("aria-valuenow", String(valor));
+    if (tipo === "exposicao") {
+        const t = valor / 100;
+        const cor = "rgb(" + [184,145,53].map((c,i) => Math.round(c*(1-t)+[12,10,8][i]*t)).join(",") + ")";
+        preenchimento.style.backgroundColor = cor;
+        atual.style.color = cor;
+        const descricao = document.getElementById("exposicao-descricao");
+        descricao.textContent = frasesExposicao[Math.min(5, Math.floor(valor / 20))];
+        descricao.style.color = cor;
+    } else if (tipo === "vida" || tipo === "sanidade") {
+        const t = valor / limite;
+        const base = tipo === "vida" ? [145, 63, 63] : [116, 96, 140];
+        const escuro = [12, 10, 8];
+        const cor = "rgb(" + base.map((c, i) => Math.round(escuro[i] * (1 - t) + c * t)).join(",") + ")";
+        preenchimento.style.backgroundColor = cor;
+    }
+}
+
+const condicoesGrimorio=[
+    ["envenenado","Envenenado"],["machucado","Machucado"],
+    ["sufocando","Sufocando"],["combustao","Em combustão"],["morrendo","Morrendo"]
+];
+
+function atualizarCondicoes(personagem){
+    const area=document.getElementById("condicoes-personagem");
+    if(!area)return;
+    const ativas=condicoesGrimorio.filter(([chave])=>personagem[chave]===true);
+    const assinatura=ativas.map(([chave])=>chave).join(",");
+    if(area.dataset.ativas===assinatura)return;
+    area.replaceChildren();
+    for(const [chave,nome] of ativas){
+        const selo=document.createElement("span");
+        selo.className="condicao "+chave;
+        selo.dataset.ativa="true";
+        selo.textContent=nome;
+        area.append(selo);
+    }
+    area.dataset.ativas=assinatura;
+    area.hidden=ativas.length===0;
+}
+
+function preencherStatusPersonagem(personagem) {
+    // Vida e Sanidade são editáveis; Exposição é controlada pelo mestre.
+    document.querySelectorAll(".status-recurso").forEach(secao=>{
+        const bloquear=secao.dataset.status==="exposicao";
+        secao.querySelectorAll("input,button").forEach(campo=>campo.disabled=bloquear);
+    });
+
+    // Condições controladas pelo mestre.
+    atualizarCondicoes(personagem);
+
+
+
+    for (const tipo of ["vida", "sanidade"]) {
+        document.getElementById(tipo + "-max").value = personagem[tipo+"_maxima"] ?? 20;
+        document.getElementById(tipo + "-atual").value = personagem[tipo+"_atual"] ?? 20;
+    }
+    document.getElementById("exposicao-atual").value = inteiroStatus(personagem.exposicao ?? 0, 0, 100);
+    document.querySelectorAll(".status-recurso").forEach(atualizarStatus);
+}
+
+document.querySelectorAll(".status-recurso").forEach(secao => {
+    const tipo = secao.dataset.status;
+    const atual = document.getElementById(tipo + "-atual");
+    secao.querySelectorAll("input").forEach(campo => {
+        campo.addEventListener("input", () => atualizarStatus(secao));
+        campo.addEventListener("change", () => {
+            if (campo.value === "") campo.value = campo.id.endsWith("-max") ? 1 : 0;
+            atualizarStatus(secao);
+        });
+    });
+    secao.querySelectorAll("[data-ajuste]").forEach(botao => {
+        botao.addEventListener("click", () => {
+            atual.value = Number(atual.value) + Number(botao.dataset.ajuste);
+            atualizarStatus(secao);
+        });
+    });
+    atualizarStatus(secao);
+});
+
+// Inventário de teste — dados em memória
+let itensInventario = [];
+let paginaInventario = 0;
+const gradeInventario = document.getElementById("inventario-grade");
+const modalInventario = document.getElementById("inventario-modal");
+const formInventario = document.getElementById("inventario-form");
+function preencherCardInventario(card,item) {
+    const imagem = card.querySelector(".item-imagem");
+    imagem.querySelectorAll("img").forEach(el=>el.remove());
+    card.querySelector(".item-quantidade").textContent = item ? "×"+item.quantidade : "";
+    card.querySelector(".item-nome").textContent = item ? item.nome : "";
+    card.title = item ? item.nome + (item.descricao ? "\n"+item.descricao : "") : "";
+    imagem.querySelectorAll("svg").forEach(el=>el.remove());
+    if(item?.icone && !item.imagem) imagem.insertAdjacentHTML("afterbegin", svgIcone(item.icone));
+    if(item?.imagem) {
+        const img = document.createElement("img");
+        img.src = item.imagem; img.alt = item.nome;
+        imagem.prepend(img);
+    }
+}
+function renderizarInventario() {
+    const favoritos = itensInventario.filter(item=>item.favorito);
+    document.querySelectorAll(".inventario-favoritos .espaco-inventario").forEach((card,
+    i)=>preencherCardInventario(card,
+    favoritos[i]));
+    document.getElementById("total-favoritos").textContent = favoritos.length+" / 9 favoritos";
+    const totalPaginas = Math.floor(itensInventario.length/18)+1;
+    paginaInventario = Math.max(0,Math.min(totalPaginas-1,paginaInventario));
+    gradeInventario.replaceChildren();
+    itensInventario.slice(paginaInventario*18,paginaInventario*18+18).forEach(item=>{
+        const card=document.createElement("div");
+        card.className="inventario-card";
+        card.innerHTML='<div class="item-imagem"><span class="item-quantidade"></span></div><div class="item-nome"></div>';
+        const estrela=document.createElement("button");
+        estrela.type="button"; estrela.className="item-favorito";
+        estrela.textContent=item.favorito?"✦":"✧";
+        estrela.setAttribute("aria-label","Fixar ou desafixar "+item.nome);
+        estrela.setAttribute("aria-pressed",String(item.favorito));
+        estrela.onclick=()=>{
+            if(!item.favorito && favoritos.length>=9){alert("Você pode fixar até nove itens.");return;}
+            item.favorito=!item.favorito;renderizarInventario();agendarSalvamento();
+        };
+        const retirar=document.createElement("button");
+        retirar.type="button"; retirar.className="item-retirar";
+        retirar.textContent="−"; retirar.title="Retirar unidades ou excluir";
+        retirar.setAttribute("aria-label","Retirar "+item.nome);
+        retirar.onclick=()=>{
+            const resposta=prompt("Quantas unidades de "+item.nome+" deseja retirar? (1 a "+item.quantidade+")","1");
+            if(resposta===null)return;
+            const quantidade=Number(resposta);
+            if(!Number.isInteger(quantidade)||quantidade<1||quantidade>item.quantidade){
+                alert("Quantidade inválida.");
+                return;
+            }
+            if(quantidade===item.quantidade){
+                if(!confirm("Excluir "+item.nome+" do inventário?"))return;
+                if(item.imagem.startsWith("blob:"))URL.revokeObjectURL(item.imagem);
+                itensInventario=itensInventario.filter(obj=>obj!==item);
+            }else{item.quantidade-=quantidade;}
+            renderizarInventario();agendarSalvamento();
+        };
+        card.append(estrela,retirar);preencherCardInventario(card,item);gradeInventario.append(card);
+    });
+    if(paginaInventario===totalPaginas-1){
+        const adicionar=document.createElement("button");
+        adicionar.type="button";adicionar.className="adicionar-item";
+        adicionar.innerHTML="<span>+</span>Adicionar item";
+        adicionar.onclick=()=>{
+            formInventario.reset();
+            iconeSelecionado="";
+            renderizarIcones();
+            modalInventario.hidden=false;
+            formInventario.elements.nome.focus();
+        };
+        gradeInventario.append(adicionar);
+    }
+    document.getElementById("inventario-paginacao").textContent=(paginaInventario+1)+" / "+totalPaginas;
+    document.getElementById("inventario-anterior").disabled=paginaInventario===0;
+    document.getElementById("inventario-proximo").disabled=paginaInventario===totalPaginas-1;
+}
+document.getElementById("inventario-anterior").onclick=()=>{paginaInventario--;renderizarInventario();};
+document.getElementById("inventario-proximo").onclick=()=>{paginaInventario++;renderizarInventario();};
+document.getElementById("inventario-cancelar").onclick=()=>{modalInventario.hidden=true;};
+formInventario.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const campos=formInventario.elements;
+    const item={
+        nome:campos.nome.value.trim(),
+        quantidade:Number(campos.quantidade.value),
+        descricao:campos.descricao.value.trim(),
+        imagem:"",
+        icone:iconeSelecionado,
+        favorito:false
+    };
+    if(!item.nome)return;
+    const arquivo=campos.imagem.files[0];
+    if(arquivo && !arquivo.type.startsWith("image/")){alert("Selecione uma imagem.");return;}
+    if(arquivo){
+        if(!["image/jpeg",
+        "image/png",
+        "image/webp"].includes(arquivo.type)||arquivo.size>512000){
+            alert("Use JPG, PNG ou WebP de até 500 KB.");
+            return;
+        }
+        try{
+            item.imagem=await new Promise((resolve,
+            reject)=>{
+                const leitor=new FileReader();
+                leitor.onload=()=>resolve(leitor.result);
+                leitor.onerror=reject;
+                leitor.readAsDataURL(arquivo);
+            });
+        }
+        catch{
+            alert("Erro ao ler imagem.");
+            return;
+        }
+    }
+    item.id=crypto.randomUUID();
+    itensInventario.push(item);
+    paginaInventario=Math.floor((itensInventario.length-1)/18);
+    modalInventario.hidden=true;renderizarInventario();agendarSalvamento();
+});
+document.getElementById("voltar-ficha").onclick=()=>{
+    if(mediaGrimorioMobile.matches){abrirPaginaMobile("ficha");return;}
+    if(livro.dataset.virando==="true" || paginaAtual<1)return;
+    const anterior=paginas[paginaAtual-1];
+    if(!anterior.classList.contains("pagina-ficha"))return;
+    livro.dataset.virando="true";
+    anterior.style.zIndex="8";
+    anterior.classList.remove("virada");
+    paginaAtual--;
+    const concluir=()=>{livro.dataset.virando="false";};
+    anterior.addEventListener("transitionend",concluir,{once:true});
+    setTimeout(concluir,1200);
+};
+renderizarInventario();
+
+const bibliotecaIcones = {
+ "Equipamentos": {
+     "Livro":"M4 4h7v16H4z M13 4h7v16h-7z",
+     "Lanterna":"M8 7h8l3 14H5z M9 7V4h6v3 M12 10v8",
+     "Bolsa":"M8 7h8l4 14H4z M8 7l-2-4h12l-2 4",
+     "Chave":"M9 14a5 5 0 1 1 4-8a5 5 0 0 1-4 8 M12 12l9 9 M17 17l3-3",
+     "Escudo":"M12 3l8 3v7q-2 6-8 9q-6-3-8-9V6z",
+     "Corda":"M7 4c14-3 14 15 0 12s-4-13 4-8s-2 12-7 13"
+ },
+ "Alquimia": {
+     "Poção":"M9 3h6 M10 3v7l-6 9q-1 3 3 3h10q4 0 3-3l-6-9V3 M7 16h10",
+     "Ervas":"M5 21Q7 7 21 3Q21 17 5 21 M5 21L16 9",
+     "Cogumelo":"M3 12a9 9 0 0 1 18 0z M10 12l-2 9h8l-2-9",
+     "Frasco":"M8 3h8v4l3 4v10H5V11l3-4z M5 15h14",
+     "Flor":"M12 10C3 1 1 13 9 13C1 21 14 24 12 15C21 24 24 10 15 12C24 3 11 1 12 10 M12 12v10",
+     "Cristal":"M12 2l7 7-7 13-7-13z M5 9h14 M12 2v20"
+ },
+ "Artefatos": {
+     "Amuleto":"M5 3q0 9 7 11q7-2 7-11 M12 14l4 4-4 4-4-4z",
+     "Anel":"M12 9a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M8 6l4-4 4 4-4 3z",
+     "Pergaminho":"M5 3h14v16H5z M8 7h8 M8 11h8 M8 15h5",
+     "Lua":"M19 3A10 10 0 1 0 21 17A9 9 0 0 1 19 3",
+     "Estrela":"M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z",
+     "Moeda":"M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20 M12 6v12 M8 9h8 M8 15h8"
+ }
+};
+let iconeSelecionado="";
+const categoriaIcone=document.getElementById("categoria-icone");
+function svgIcone(nome){
+ const caminho=Object.values(bibliotecaIcones).map(c=>c[nome]).find(Boolean);
+ return caminho ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+caminho+'"/></svg>' : "";
+}
+function renderizarIcones(){
+ const grade=document.getElementById("grade-icones");grade.replaceChildren();
+ Object.keys(bibliotecaIcones[categoriaIcone.value]||{}).forEach(nome=>{
+ const b=document.createElement("button");
+ b.type="button";
+ b.title=nome;
+ b.setAttribute("aria-label",
+ nome);
+ b.setAttribute("aria-pressed",
+ String(nome===iconeSelecionado));
+ b.innerHTML=svgIcone(nome);
+ b.onclick=()=>{iconeSelecionado=nome;formInventario.elements.imagem.value="";renderizarIcones();};grade.append(b);
+ });
+}
+Object.keys(bibliotecaIcones).forEach(nome=>categoriaIcone.add(new Option(nome,nome)));
+categoriaIcone.onchange=renderizarIcones;
+document.getElementById("limpar-icone").onclick=()=>{iconeSelecionado="";renderizarIcones();};
+renderizarIcones();
+
+let timerFicha, salvandoFicha=false, fichaPendente=false;
+const recursosPendentes=new Set();
+function registrarRecurso(campo){
+ if(!personagemAtual||!vinculoAtual||!campo)return;
+ const [tipo,parte]=campo.id.split("-");
+ if(!["vida","sanidade"].includes(tipo)||!["atual","max"].includes(parte))return;
+ recursosPendentes.add(tipo+"_"+(parte==="max"?"maxima":"atual"));
+ agendarSalvamento();
+}
+
+function agendarSalvamento(){
+ if(!personagemAtual||!vinculoAtual)return;
+ fichaPendente=true;
+ clearTimeout(timerFicha);timerFicha=setTimeout(salvarFicha,350);
+}
+async function salvarFicha(){
+ if(salvandoFicha||!fichaPendente)return;
+ salvandoFicha=true;fichaPendente=false;
+ const recursosEnviados=new Set(recursosPendentes);
+ recursosPendentes.clear();
+ const ficha={
+     atributos:Object.fromEntries(camposAtributos.map(c=>[c.getAttribute("aria-label"),
+     valorAtributo(c)])),
+     pericias:Object.fromEntries(botoesPericias.map(b=>[b.querySelector(".nome-pericia").textContent.trim(),
+     Number(b.dataset.grau)])),
+     inventario:itensInventario,
+     exposicao:inteiroStatus(document.getElementById("exposicao-atual").value,
+     0,
+     100)
+ };
+ for(const tipo of ["vida","sanidade"]){
+     const maximo=inteiroStatus(document.getElementById(tipo+"-max").value,1,2147483647);
+     if(recursosEnviados.has(tipo+"_maxima"))ficha[tipo+"_maxima"]=maximo;
+     if(recursosEnviados.has(tipo+"_atual"))ficha[tipo+"_atual"]=inteiroStatus(document.getElementById(tipo+"-atual").value,0,maximo);
+ }
+
+ try{
+ const {
+     data,
+     error
+ }
+ =await supabaseClient.rpc("salvar_ficha",
+ {
+     p_nome:personagemAtual.nome,
+     p_vinculo:vinculoAtual,
+     p_ficha:ficha
+ });
+ if(error||!data?.ok)throw error||new Error(data?.erro);
+ // A Exposição é administrada pelo mestre.
+
+ }
+ catch(e){
+ console.error("Erro ao salvar ficha",
+ e);
+ fichaPendente=true;
+ recursosEnviados.forEach(chave=>recursosPendentes.add(chave));
+ alert("Não foi possível salvar a ficha. Uma nova alteração tentará salvar novamente.");
+ return;
+ }
+ finally{salvandoFicha=false;}
+ if(fichaPendente)salvarFicha();
+}
+
+document.addEventListener("input",
+e=>{
+    if(e.target.matches(".valor-atributo"))agendarSalvamento();
+    else if(e.target.matches(".status-recurso input"))registrarRecurso(e.target);
+});
+document.addEventListener("change",
+e=>{
+    if(e.target.matches(".valor-atributo"))agendarSalvamento();
+    else if(e.target.matches(".status-recurso input"))registrarRecurso(e.target);
+});
+document.addEventListener("click",
+e=>{
+    if(e.target.closest(".seletor-pericia"))agendarSalvamento();
+    else if(e.target.closest(".status-recurso [data-ajuste]")){
+        const secao=e.target.closest(".status-recurso");
+        registrarRecurso(document.getElementById(secao.dataset.status+"-atual"));
+    }
+});
+window.addEventListener("beforeunload",e=>{if(fichaPendente||salvandoFicha){e.preventDefault();e.returnValue="";}});
+
+const habilidadesSobrevivente=[{
+    "nome":"Último fôlego",
+    "descricao":"Continuar uma ação urgente apesar do esgotamento. A aplicação da habilidade depende da natureza da ação (fala ou movimento). As condições específicas de cada tipo de ação ainda serão definidas."
+},
+{
+    "nome":"Improviso",
+    "descricao":"Transformar um objeto disponível em solução temporária."
+},
+{
+    "nome":"Mãos firmes",
+    "descricao":"Concluir uma tarefa delicada sob pressão. A possibilidade de concluir a tarefa depende dos atributos exigidos por ela. A habilidade não permite superar limitações incompatíveis com a tarefa: por exemplo, um personagem com Força 1 não conseguiria empurrar uma pedra sob pressão, nem um personagem com Ocultismo 1 conseguiria realizar um ritual sob pressão."
+},
+{
+    "nome":"Instinto de fuga",
+    "descricao":"Reagir a uma ameaça súbita procurando abrigo."
+},
+{
+    "nome":"Amparo",
+    "descricao":"Ajudar um aliado abalado a recuperar a compostura."
+},
+{
+    "nome":"Lição aprendida",
+    "descricao":"Aproveitar a experiência de uma falha anterior em situação semelhante. Após uma falha, a segunda tentativa pode receber uma DT reduzida ou um bônus de +5 no resultado do dado. É obrigatório realizar uma nova rolagem."
+},
+{
+    "nome":"Força emprestada",
+    "descricao":"Cooperar com um aliado em uma tarefa física difícil."
+},
+{
+    "nome":"Sangue frio",
+    "descricao":"Resistir ao pânico imediato sem eliminar suas consequências."
+}];
+let habilidadesEscolhidas=[], habilidadesSeladas=false;
+const listaHabilidades=document.getElementById("habilidades-lista");
+const modalHabilidades=document.getElementById("habilidades-modal");
+const detalheHabilidade=document.getElementById("habilidade-detalhe");
+async function carregarHabilidades(){
+ const {
+     data,
+     error
+ }
+ =await supabaseClient.rpc("consultar_habilidades",
+ {
+     p_nome:personagemAtual.nome,
+     p_vinculo:vinculoAtual
+ });
+ if(error||!data?.ok)throw new Error("Não foi possível carregar habilidades.");
+ habilidadesEscolhidas=data.habilidades||[];
+ habilidadesSeladas=habilidadesEscolhidas.length===3;
+ renderizarHabilidades();
+}
+function renderizarHabilidades(){
+ listaHabilidades.replaceChildren();
+ const disponiveis=habilidadesSeladas?habilidadesSobrevivente.filter(h=>habilidadesEscolhidas.includes(h.nome)):personagemAtual?.classe==="Sobrevivente"?habilidadesSobrevivente:[];
+ for(const h of disponiveis){
+ const card=document.createElement("div");card.className="habilidade-card";card.dataset.nome=h.nome;
+ if(!habilidadesSeladas&&habilidadesEscolhidas.includes(h.nome))card.classList.add("escolhida");
+ const nome=document.createElement("button");
+ nome.type="button";
+ nome.textContent=h.nome;
+ nome.onclick=()=>{
+     detalheHabilidade.querySelector("h3").textContent=h.nome;
+     detalheHabilidade.querySelector("p").textContent=h.descricao;
+     detalheHabilidade.showModal();
+ };
+ card.append(nome);
+ if(!habilidadesSeladas){
+     const escolher=document.createElement("button");
+     escolher.type="button";
+     escolher.textContent=habilidadesEscolhidas.includes(h.nome)?"✦":"✧";
+     escolher.setAttribute("aria-label",
+     "Escolher "+h.nome);
+     escolher.setAttribute("aria-pressed",
+     String(habilidadesEscolhidas.includes(h.nome)));
+     escolher.onclick=()=>{
+         if(habilidadesEscolhidas.includes(h.nome))habilidadesEscolhidas=habilidadesEscolhidas.filter(n=>n!==h.nome);
+         else if(habilidadesEscolhidas.length<3)habilidadesEscolhidas.push(h.nome);
+         renderizarHabilidades();
+     };
+     card.append(escolher);
+ }
+ listaHabilidades.append(card);
+ }
+ if(!habilidadesSeladas&&disponiveis.length){
+     const b=document.createElement("button");
+     b.type="button";
+     b.textContent="Confirmar escolha ("+habilidadesEscolhidas.length+"/3)";
+     b.disabled=habilidadesEscolhidas.length!==3;
+     b.onclick=()=>{
+         document.getElementById("habilidades-confirmacao").textContent=habilidadesEscolhidas.join(" • ");
+         modalHabilidades.showModal();
+     };
+     listaHabilidades.append(b);
+ }
+
+}
+detalheHabilidade.querySelector("button").onclick=()=>detalheHabilidade.close();
+document.getElementById("habilidades-cancelar").onclick=()=>modalHabilidades.close();
+document.getElementById("habilidades-selar").onclick=async function(){
+ this.disabled=true;
+ try{
+     const {
+         data,
+         error
+     }
+     =await supabaseClient.rpc("selar_habilidades",
+     {
+         p_nome:personagemAtual.nome,
+         p_vinculo:vinculoAtual,
+         p_habilidades:habilidadesEscolhidas
+     });
+     if(error||!data?.ok)throw new Error(data?.erro||error?.message);
+     modalHabilidades.close();
+     habilidadesSeladas=true;
+     listaHabilidades.querySelectorAll(".habilidade-card").forEach(c=>{
+         if(!habilidadesEscolhidas.includes(c.dataset.nome))c.classList.add("desvanecer");
+         c.querySelectorAll("button").forEach(b=>b.disabled=true);
+     });
+     setTimeout(renderizarHabilidades,
+     700);
+ }
+ catch(e){alert(e.message||"Não foi possível selar habilidades.");}finally{this.disabled=false;}
+};
+
+
+
+
+// =========================================
+// SINCRONIZAÇÃO AUTOMÁTICA DA FICHA
+// =========================================
+
+let intervaloSincronizacao = null;
+let consultandoFicha = false;
+let versaoEdicaoLocal = 0;
+
+document.addEventListener("input", () => {
+
+    versaoEdicaoLocal++;
+
+});
+
+document.addEventListener("click", () => {
+
+    versaoEdicaoLocal++;
+
+});
+
+async function sincronizarFicha() {
+
+    if (!personagemAtual || !vinculoAtual || document.hidden) return;
+
+    if (consultandoFicha) return;
+
+    const versao = versaoEdicaoLocal;
+    const id = personagemAtual.id;
+
+    consultandoFicha = true;
+
+    try {
+
+        const { data, error } = await supabaseClient.rpc("carregar_ficha", {
+
+            p_nome: personagemAtual.nome,
+            p_vinculo: vinculoAtual
+
+        });
+
+        if (error || !data?.ok) return;
+
+        if (personagemAtual?.id !== id) return;
+
+        // Atualiza as condições independentemente de edições locais em andamento.
+        atualizarCondicoes(data);
+        if (versao !== versaoEdicaoLocal || salvandoFicha || fichaPendente) return;
+        if (document.activeElement?.matches("input, textarea, select")) return;
+        if (document.querySelector("dialog[open]") || !modalInventario.hidden) return;
+
+        const mudouProgressao = data.nivel !== personagemAtual.nivel || data.classe !== personagemAtual.classe;
+
+        personagemAtual = data;
+
+        atualizarCapa(data);
+
+        document.getElementById("ficha-nivel").value = data.nivel;
+        document.getElementById("ficha-classe").value = data.classe;
+        document.getElementById("ficha-subclasse").value = data.especializacao ?? "";
+
+        preencherStatusPersonagem(data);
+
+        for (const campo of camposAtributos) {
+
+            campo.value = data.atributos?.[campo.getAttribute("aria-label")] ?? 0;
+
+        }
+
+        for (const botao of botoesPericias) {
+
+            definirGrauPericia(botao, data.pericias?.[botao.querySelector(".nome-pericia").textContent.trim()] ?? 0);
+
+        }
+
+        atualizarPontosDisponiveis();
+
+        if (JSON.stringify(itensInventario) !== JSON.stringify(data.inventario ?? [])) {
+
+            itensInventario = data.inventario ?? [];
+            renderizarInventario();
+
+        }
+
+        if (mudouProgressao) renderizarHabilidades();
+
+    } catch (erro) {
+
+        console.warn("Sincronização temporariamente indisponível:", erro);
+
+    } finally {
+
+        consultandoFicha = false;
+
+    }
+
+}
+
+function iniciarSincronizacaoFicha() {
+
+    clearInterval(intervaloSincronizacao);
+
+    intervaloSincronizacao = setInterval(sincronizarFicha, 5000);
+
+}
+
+document.addEventListener("visibilitychange", () => {
+
+    if (!document.hidden) sincronizarFicha();
+
+});
+
+if(campanhaOrigem){
+    const voltar=document.createElement("a");
+    voltar.textContent="‹ Voltar à campanha";
+    voltar.href="campanha.html?"+new URLSearchParams({campanha:campanhaOrigem});
+    voltar.style.cssText="position:fixed;bottom:12px;left:12px;z-index:1000;background:#efe3c5;color:#704520;border:1px solid #98712d;padding:8px 12px;text-decoration:none;font:inherit";
+    document.body.append(voltar);
+    if(personagemOrigem){
+        (async()=>{
+            try {
+                const {data,error}=await supabaseClient.rpc("meus_grimorios_campanha",{p_token:localStorage.getItem("allyn_conta_sessao"),p_campanha:campanhaOrigem});
+                const p=(data||[]).find(x=>x.id===personagemOrigem&&x.vinculado);
+                if(error||!p)throw new Error("Grimório não vinculado a esta campanha.");
+                nome.value=p.nome;
+                nome.readOnly=true;
+                await carregarDadosCapa(p.nome);
+                criandoPersonagem=false;
+                tituloPopup.textContent="Confirmar Vínculo";
+                textoPopup.textContent="Digite seu vínculo para abrir o grimório desta campanha.";
+                overlay.style.display="flex";
+                vinculo.value="";
+                vinculo.focus();
+            }catch(e){
+                alert("Não foi possível abrir este grimório.");
+                location.replace(voltar.href);
+            }
+        })();
+    }
+}

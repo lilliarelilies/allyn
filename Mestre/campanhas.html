@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Monitor do Mestre</title>
+        <link rel="stylesheet" href="mestre.css">
+    </head>
+    <body>
+        <main hidden>
+            <header>
+                <a href="../sistema/sistema.html">‹ Campanhas</a>
+                <p class="marca">ALLYN RPG · ÁREA DO MESTRE</p>
+                <h1>Monitor do Mestre</h1>
+                <p id="nome-campanha"></p>
+                <section class="convite" aria-label="Convite da campanha">
+                    <label for="codigo-campanha">Código de entrada</label>
+                    <div class="convite-controles">
+                        <input id="codigo-campanha" type="text" readonly aria-label="Código de entrada" placeholder="—">
+                        <button id="copiar-codigo" type="button" disabled>Copiar código</button>
+                        <button id="gerar-codigo" type="button" hidden>Gerar novo código</button>
+                    </div>
+                    <p id="aviso-convite" role="status" aria-live="polite"></p>
+                </section>
+                <p class="aviso" role="status">Carregando campanha…</p>
+            </header>
+
+            <section class="indicadores">
+                <article>
+                    <span>Personagens</span>
+                    <strong id="total"></strong>
+                </article>
+                <article>
+                    <span>Com condições</span>
+                    <strong id="afetados"></strong>
+                </article>
+                <article>
+                    <span>Rodada</span>
+                    <strong id="rodada">1</strong>
+                    <button id="avancar" type="button">Próxima rodada</button>
+                </article>
+            </section>
+
+            <h2>Visão geral dos personagens</h2>
+
+            <section class="tabela">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Personagem</th>
+                            <th>Nível</th>
+                            <th>Classe / Especialização</th>
+                            <th>Vida</th>
+                            <th>Sanidade</th>
+                            <th>Exposição</th>
+                            <th>Condições</th>
+                        </tr>
+                    </thead>
+                    <tbody id="personagens"></tbody>
+                </table>
+            </section>
+        </main>
+
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../supabase.js"></script>
+        <script src="mestre.js"></script>
+    </body>
+</html>

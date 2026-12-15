@@ -1,0 +1,54 @@
+.voltar { color:var(--marrom); display:inline-block; margin-bottom:10px; }
+#mensagem { text-align:center; }
+#mensagem:empty { display:none; }
+#mesa-jogadores header { margin-bottom:24px; }
+#mesa-jogadores h2 { font-size:2rem; margin:16px 0; text-align:center; }
+.resumo-mesa { display:flex; justify-content:center; flex-wrap:wrap; gap:14px 30px; margin-top:22px; }
+.resumo-mesa span { border-bottom:1px solid var(--ouro); padding:4px 10px; }
+.personagens { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:18px; max-width:1200px; margin:auto; }
+.personagem { border:1px solid var(--ouro); background:#f8efd844; padding:20px; min-width:0; }
+.identidade { display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+.retrato { display:grid; place-items:center; position:relative; flex:0 0 72px; height:92px; border:double 3px var(--ouro); background:#dfcca4; color:var(--ouro); font-size:1.8rem; overflow:hidden; }
+.retrato img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.identidade h3 { font:normal 1.7rem Kings,Georgia,serif; color:var(--ouro); margin:0 0 5px; overflow-wrap:anywhere; }
+.identidade p { margin:3px 0; font-size:.88rem; overflow-wrap:anywhere; }
+.recurso { margin:10px 0; }
+.recurso span { display:flex; justify-content:space-between; gap:8px; font-size:.85rem; }
+.trilho { height:7px; background:#d8c39a; margin-top:4px; overflow:hidden; }
+.trilho div { height:100%; background:#98712d; }
+.trilho .vida { background:#962e3e; }
+.trilho .sanidade { background:#74608c; }
+.condicoes { min-height:26px; display:flex; flex-wrap:wrap; gap:6px; margin-top:15px; }
+.condicao { font-size:.8rem; border:1px solid currentColor; padding:3px 6px; color:#962e3e; }
+.condicao.envenenado { color:#42652c; }
+.condicao.sufocando { color:#405c79; }
+.condicao.combustao { color:#a65317; }
+.sem-condicoes { opacity:.75; font-size:.85rem; }
+.base-mesa { border-top:1px solid var(--ouro); margin:30px auto 0; padding:10px 0; max-width:800px;text-align:center; }
+#vinculos { max-width:440px; margin:16px auto; }
+#vinculos summary { cursor:pointer; text-decoration:underline; }
+#vincular-grimorio { text-align:left; }
+#vincular-grimorio button { display:block; margin:auto; }
+#vinculos button { border:1px solid var(--ouro); background:transparent; color:var(--marrom); padding:8px 12px; cursor:pointer; }
+#vinculos button:hover { background:#dfcca4; }
+#aviso-vinculo { font-size:.9rem; }
+.vazio { grid-column:1/-1; text-align:center; padding:24px; }
+
+/* Campanha compartilhada em telas de toque. */
+@media (max-width: 760px) {
+    .voltar { min-height:44px; display:inline-flex; align-items:center; }
+    #mesa-jogadores h2 { font-size:1.8rem; }
+    .resumo-mesa { gap:8px 12px; margin-top:12px; }
+    .resumo-mesa span { padding:5px 7px; }
+    .personagens { grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:12px; }
+    .personagem { padding:16px; }
+    .identidade > div:last-child { min-width:0; }
+    .identidade h3 { font-size:1.65rem; }
+    .recurso span { font-size:1rem; }
+    .trilho { height:10px; }
+    .condicoes { justify-content:center; }
+    .condicao { font-size:.95rem; padding:5px 9px; }
+    .base-mesa { margin-top:22px; }
+    #vinculos summary { min-height:44px; padding:12px 0; box-sizing:border-box; }
+    #vinculos button { min-height:44px; }
+}
