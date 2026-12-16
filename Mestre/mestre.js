@@ -452,12 +452,37 @@ function caixaConteudo(titulo,descricao,acoes=[]){
 function renderConteudoMestre(){
  const eventos=document.getElementById("lista-eventos-mestre"),npcs=document.getElementById("lista-npcs-mestre"),notas=document.getElementById("lista-anotacoes-mestre");
  eventos.replaceChildren();npcs.replaceChildren();notas.replaceChildren();
- conteudoMestre.eventos.forEach(e=>eventos.append(caixaConteudo(e.titulo,e.data_evento+" · "+e.categoria+" · "+e.status+(e.visivel?" · visível aos jogadores":" · privado"),[ {label:"Excluir",fn:()=>excluirConteudo("mestre_evento_excluir",e.id)} ])));
- conteudoMestre.npcs.forEach(n=>npcs.append(caixaConteudo(n.nome+" · "+n.tipo,n.descricao+"\n"+(n.anotacoes||""),[{label:"Excluir",fn:()=>excluirConteudo("mestre_npc_excluir",n.id)}])));
- conteudoMestre.anotacoes.forEach(a=>notas.append(caixaConteudo(a.titulo+" · "+a.categoria,a.conteudo,[{label:"Excluir",fn:()=>excluirConteudo("mestre_anotacao_excluir",a.id)}])));
+ conteudoMestre.eventos.forEach(e=>eventos.append(caixaConteudo(e.titulo,e.data_evento+" · "+e.categoria+" · "+e.status+(e.visivel?" · visível aos jogadores":" · privado"),[
+  {label:"Editar",fn:()=>prepararEdicao("evento",e)},
+  {label:"Excluir",fn:()=>excluirConteudo("mestre_evento_excluir",e.id)}
+ ])));
+ conteudoMestre.npcs.forEach(n=>npcs.append(caixaConteudo(n.nome+" · "+n.tipo,n.descricao+"\n"+(n.anotacoes||""),[
+  {label:"Editar",fn:()=>prepararEdicao("npc",n)},
+  {label:"Excluir",fn:()=>excluirConteudo("mestre_npc_excluir",n.id)}
+ ])));
+ conteudoMestre.anotacoes.forEach(a=>notas.append(caixaConteudo(a.titulo+" · "+a.categoria,a.conteudo,[
+  {label:"Editar",fn:()=>prepararEdicao("anotacao",a)},
+  {label:"Excluir",fn:()=>excluirConteudo("mestre_anotacao_excluir",a.id)}
+ ])));
  if(!eventos.children.length)eventos.append(elemento("p","Nenhum evento cadastrado.","nota-ferramenta"));
  if(!npcs.children.length)npcs.append(elemento("p","Nenhum NPC ou inimigo cadastrado.","nota-ferramenta"));
  if(!notas.children.length)notas.append(elemento("p","Nenhuma anotação cadastrada.","nota-ferramenta"));
+}
+function prepararEdicao(tipo,item){
+ editandoConteudo={tipo,id:item.id};
+ const formId=tipo==="evento"?"form-evento-mestre":tipo==="npc"?"form-npc-mestre":"form-anotacao-mestre";
+ const f=document.getElementById(formId);
+ if(tipo==="evento"){f.elements.titulo.value=item.titulo;f.elements.data.value=item.data_evento;f.elements.categoria.value=item.categoria;f.elements.status.value=item.status;f.elements.descricao.value=item.descricao||"";f.elements.visivel.checked=!!item.visivel;}
+ if(tipo==="npc"){f.elements.nome.value=item.nome;f.elements.tipo.value=item.tipo;f.elements.descricao.value=item.descricao||"";f.elements.anotacoes.value=item.anotacoes||"";}
+ if(tipo==="anotacao"){f.elements.titulo.value=item.titulo;f.elements.categoria.value=item.categoria;f.elements.conteudo.value=item.conteudo||"";}
+ f.querySelector("button[type=submit]").textContent="Atualizar registro";
+ f.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function limparEdicao(form){
+ editandoConteudo=null;form.reset();
+ const b=form.querySelector("button[type=submit]");
+ if(b)b.textContent=form.id==="form-evento-mestre"?"Publicar no calendário":form.id==="form-npc-mestre"?"Cadastrar NPC / inimigo":"Salvar anotação";
+ if(form.id==="form-evento-mestre")form.elements.visivel.checked=true;
 }
 async function excluirConteudo(rpc,id){
  if(!confirm("Excluir este registro?"))return;
@@ -468,22 +493,22 @@ async function excluirConteudo(rpc,id){
 document.getElementById("form-evento-mestre").onsubmit=async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector("button[type=submit]");b.disabled=true;
  try{
-  const {error}=await supabaseClient.rpc("mestre_evento_salvar",{...paramsMestre(),p_id:null,p_titulo:f.elements.titulo.value,p_descricao:f.elements.descricao.value,p_data:f.elements.data.value,p_categoria:f.elements.categoria.value,p_status:f.elements.status.value,p_visivel:f.elements.visivel.checked});
-  if(error)throw error;f.reset();f.elements.visivel.checked=true;await carregarConteudoMestre();
+  const {error}=await supabaseClient.rpc("mestre_evento_salvar",{...paramsMestre(),p_id:editandoConteudo?.tipo==="evento"?editandoConteudo.id:null,p_titulo:f.elements.titulo.value,p_descricao:f.elements.descricao.value,p_data:f.elements.data.value,p_categoria:f.elements.categoria.value,p_status:f.elements.status.value,p_visivel:f.elements.visivel.checked});
+  if(error)throw error;limparEdicao(f);await carregarConteudoMestre();
  }catch(err){avisoEdicao.textContent=err.message;}finally{b.disabled=false;}
 };
 document.getElementById("form-npc-mestre").onsubmit=async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector("button[type=submit]");b.disabled=true;
  try{
-  const {error}=await supabaseClient.rpc("mestre_npc_salvar",{...paramsMestre(),p_id:null,p_nome:f.elements.nome.value,p_tipo:f.elements.tipo.value,p_descricao:f.elements.descricao.value,p_atributos:{},p_anotacoes:f.elements.anotacoes.value});
-  if(error)throw error;f.reset();await carregarConteudoMestre();
+  const {error}=await supabaseClient.rpc("mestre_npc_salvar",{...paramsMestre(),p_id:editandoConteudo?.tipo==="npc"?editandoConteudo.id:null,p_nome:f.elements.nome.value,p_tipo:f.elements.tipo.value,p_descricao:f.elements.descricao.value,p_atributos:{},p_anotacoes:f.elements.anotacoes.value});
+  if(error)throw error;limparEdicao(f);await carregarConteudoMestre();
  }catch(err){avisoEdicao.textContent=err.message;}finally{b.disabled=false;}
 };
 document.getElementById("form-anotacao-mestre").onsubmit=async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector("button[type=submit]");b.disabled=true;
  try{
-  const {error}=await supabaseClient.rpc("mestre_anotacao_salvar",{...paramsMestre(),p_id:null,p_titulo:f.elements.titulo.value,p_conteudo:f.elements.conteudo.value,p_categoria:f.elements.categoria.value});
-  if(error)throw error;f.reset();await carregarConteudoMestre();
+  const {error}=await supabaseClient.rpc("mestre_anotacao_salvar",{...paramsMestre(),p_id:editandoConteudo?.tipo==="anotacao"?editandoConteudo.id:null,p_titulo:f.elements.titulo.value,p_conteudo:f.elements.conteudo.value,p_categoria:f.elements.categoria.value});
+  if(error)throw error;limparEdicao(f);await carregarConteudoMestre();
  }catch(err){avisoEdicao.textContent=err.message;}finally{b.disabled=false;}
 };
 
