@@ -76,6 +76,12 @@
 
             <section class="ferramenta" aria-labelledby="titulo-calendario-mestre">
               <h2 id="titulo-calendario-mestre">Calendário e missões</h2>
+              <div class="data-campanha-atual">
+                <label for="data-atual-campanha">Data atual do universo</label>
+                <input id="data-atual-campanha" type="date">
+                <button type="button" id="salvar-data-campanha">Atualizar data</button>
+                <small id="status-data-campanha" role="status"></small>
+              </div>
               <form id="form-evento-mestre" class="form-conteudo-mestre">
                 <input name="titulo" maxlength="120" required placeholder="Título do evento ou missão">
                 <input name="data" type="date" required>
