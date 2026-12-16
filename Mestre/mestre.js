@@ -31,6 +31,11 @@ function lerMonitor(forcar=false){
         data.personagens.sort((a,b)=>a.nome.localeCompare(b.nome)||a.id.localeCompare(b.id));
         const visao=JSON.stringify([data.rodada,data.personagens,data.ferramentas]);
         document.getElementById("nome-campanha").textContent=data.nome;
+        const formCampanha=document.getElementById("form-editar-campanha");
+        if(formCampanha && !formCampanha.contains(document.activeElement)){
+            formCampanha.elements.nome.value=data.nome||"";
+            formCampanha.elements.descricao.value=data.descricao||"";
+        }
         if(forcar||(!salvando&&!campoMonitorEmEdicao()&&visao!==ultimaVisao)){
             personagens=data.personagens;rodada=data.rodada;ferramentas=data.ferramentas||{afinidades:{},iniciativa:[],atual:null};
             document.getElementById("rodada").textContent=rodada;
@@ -520,4 +525,21 @@ document.getElementById("salvar-data-campanha").onclick=async()=>{
   const {error}=await supabaseClient.rpc("mestre_definir_data_campanha",{...paramsMestre(),p_data:campo.value});
   if(error)throw error;status.textContent="Data do universo atualizada.";await carregarConteudoMestre();
  }catch(e){status.textContent=e.message;}finally{b.disabled=false;}
+};
+
+
+document.getElementById("form-editar-campanha").onsubmit=async e=>{
+ e.preventDefault();
+ const f=e.currentTarget,b=f.querySelector('button[type="submit"]'),status=document.getElementById("status-edicao-campanha");
+ b.disabled=true;status.textContent="Salvando alterações…";
+ try{
+  const {error}=await supabaseClient.rpc("mestre_editar_campanha",{
+   ...parametros(),p_nome:f.elements.nome.value.trim(),p_descricao:f.elements.descricao.value
+  });
+  if(error)throw error;
+  status.textContent="Campanha atualizada.";
+  ultimaVisao="";
+  await lerMonitor(true);
+ }catch(err){status.textContent=err.message||"Não foi possível atualizar a campanha.";}
+ finally{b.disabled=false;}
 };
