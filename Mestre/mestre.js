@@ -1,6 +1,9 @@
 const campanha = new URLSearchParams(location.search).get("campanha");
 const condicoes = ["Envenenado", "Machucado", "Sufocando", "Em combustão", "Morrendo"];
 let personagens=[], rodada=0;
+let ferramentas={afinidades:{},iniciativa:[],atual:null};
+const paineisAbertos=new Map(), motivosRascunho=new Map();
+const classesAfinidade=["Acolhedor","Alquimista","Errante","Guardião","Ocultista","Oráculo"];
 let salvando=false, consultando=false, iniciado=false;
 let ultimaVisao="", consultaAtual=null;
 const parametros=()=>({p_token:localStorage.getItem("allyn_conta_sessao"),p_mestre_token:sessionStorage.getItem("allyn_mestre_sessao"),p_campanha:campanha});
@@ -8,11 +11,14 @@ const avisoEdicao=document.querySelector(".aviso");
 
 function campoMonitorEmEdicao(){
     const campo=document.activeElement;
-    return campo?.matches(".tabela input") && campo.value!==campo.defaultValue;
+    return !!(campo?.matches(".tabela input") && campo.value!==campo.defaultValue || campo?.matches(".ferramenta input, .ferramenta select, .ferramenta textarea"));
 }
 
 function bloquearEdicao(bloquear){
-    document.querySelectorAll(".indicadores button, .tabela input, .tabela button").forEach(el=>el.disabled=bloquear);
+    document.querySelectorAll(".indicadores button, .tabela input, .tabela button, .ferramenta input, .ferramenta button, .ferramenta select").forEach(el=>{
+        if(bloquear){el.dataset.bloqueioAnterior=String(el.disabled);el.disabled=true;}
+        else if(el.dataset.bloqueioAnterior!==undefined){el.disabled=el.dataset.bloqueioAnterior==="true";delete el.dataset.bloqueioAnterior;}
+    });
 }
 
 function lerMonitor(forcar=false){
@@ -23,10 +29,10 @@ function lerMonitor(forcar=false){
         const {data,error}=await supabaseClient.rpc("monitor_campanha",parametros());
         if(error||!data)throw new Error(error?.message||"Não foi possível atualizar o monitor.");
         data.personagens.sort((a,b)=>a.nome.localeCompare(b.nome)||a.id.localeCompare(b.id));
-        const visao=JSON.stringify([data.rodada,data.personagens]);
+        const visao=JSON.stringify([data.rodada,data.personagens,data.ferramentas]);
         document.getElementById("nome-campanha").textContent=data.nome;
         if(forcar||(!salvando&&!campoMonitorEmEdicao()&&visao!==ultimaVisao)){
-            personagens=data.personagens;rodada=data.rodada;
+            personagens=data.personagens;rodada=data.rodada;ferramentas=data.ferramentas||{afinidades:{},iniciativa:[],atual:null};
             document.getElementById("rodada").textContent=rodada;
             renderizar();
             ultimaVisao=visao;
@@ -57,6 +63,7 @@ async function editar(rpc,campos){
     }finally{
         salvando=false;
         bloquearEdicao(false);
+        renderIniciativa();
     }
 }
 
@@ -138,7 +145,20 @@ function renderizar() {
 
         const foto = elemento("span", "✧", "retrato");
 
-        identidade.append(foto, elemento("span", personagem.nome));
+        const dadosIdentidade=elemento("div","","dados-identidade");
+        dadosIdentidade.append(elemento("span",personagem.nome,"nome-personagem"));
+        const acoes=elemento("div","","acoes-personagem");
+        for(const [chave,rotulo] of [["classes","Classes"],["gerenciar","Gerenciar ficha"]]){
+            const b=botao(rotulo,()=>{
+                if(paineisAbertos.get(personagem.id)===chave)paineisAbertos.delete(personagem.id);
+                else paineisAbertos.set(personagem.id,chave);
+                renderizar();
+            });
+            b.setAttribute("aria-expanded",String(paineisAbertos.get(personagem.id)===chave));
+            acoes.append(b);
+        }
+        dadosIdentidade.append(acoes);
+        identidade.append(foto,dadosIdentidade);
 
         const nivel = elemento("td", "");
 
@@ -164,6 +184,8 @@ function renderizar() {
 
             campo.defaultValue = personagem[chave] ?? "";
             campo.maxLength=80;
+            campo.disabled=personagem.nivel<5;
+            if(campo.disabled)campo.title="Classe e especialização liberadas no nível V.";
 
             campo.setAttribute("aria-label", chave);
 
@@ -204,13 +226,134 @@ function renderizar() {
         linha.append(estados);
 
         corpo.append(linha);
+        const painel=paineisAbertos.get(personagem.id);
+        if(painel){
+            const abaixo=elemento("tr","","linha-ferramentas");
+            const td=elemento("td","","celula-ferramentas");
+            td.colSpan=7;
+            td.append(painel==="classes"?renderAfinidades(personagem):renderGerenciar(personagem));
+            abaixo.append(td);corpo.append(abaixo);
+        }
 
     }
 
     atualizarResumo();
+    renderIniciativa();
 
 }
 
+function botao(rotulo,acao,classe=""){
+    const b=elemento("button",rotulo,classe);
+    b.type="button"; b.onclick=acao;return b;
+}
+const executarFerramenta=(acao,dados={})=>editar("mestre_ferramentas",{p_acao:acao,p_dados:dados});
+
+function renderAfinidades(p){
+    const painel=elemento("section","","ferramenta afinidades");
+    painel.append(elemento("h3","Tendências de classe · "+p.nome));
+    const info=ferramentas.afinidades?.[p.id]||{pontos:{},historico:[]};
+    const ranking=classesAfinidade.map(classe=>({classe,pontos:Number(info.pontos?.[classe]||0)})).sort((a,b)=>b.pontos-a.pontos);
+    const melhores=ranking.filter(x=>x.pontos>0);
+    const limite=melhores.length>1?melhores[1].pontos:melhores[0]?.pontos;
+    const sugestoes=melhores.filter(x=>x.pontos>=limite);
+    painel.append(elemento("p",sugestoes.length?"Tendências em destaque: "+sugestoes.map(x=>x.classe+" ("+x.pontos+")").join(" · "):"Nenhuma tendência registrada.","destaque-afinidade"));
+    painel.append(elemento("p",p.nivel<5?"Registre as ações do Sobrevivente até o nível IV. As tendências orientam a escolha no nível V.":"Histórico das ações até o nível IV. A decisão de classe continua com o mestre.","nota-ferramenta"));
+    const motivo=elemento("input","");
+    motivo.type="text";motivo.maxLength=240;motivo.placeholder="Ação / motivo para a alteração";
+    motivo.setAttribute("aria-label","Ação ou motivo");
+    motivo.value=motivosRascunho.get(p.id)||"";
+    motivo.oninput=()=>motivosRascunho.set(p.id,motivo.value);
+    if(p.nivel<5)painel.append(motivo);
+    const grade=elemento("div","","grade-afinidades");
+    const max=Math.max(1,...ranking.map(x=>x.pontos));
+    for(const classe of classesAfinidade){
+        const pontos=Number(info.pontos?.[classe]||0);
+        const card=elemento("article","","afinidade-card");
+        card.append(elemento("strong",classe));
+        const controles=elemento("div","","controles");
+        const ajustar=delta=>{
+            const texto=motivo.value.trim();
+            if(!texto){motivo.focus();avisoEdicao.textContent="Informe o motivo da alteração de tendência.";return;}
+            motivosRascunho.delete(p.id);
+            executarFerramenta("afinidade",{personagem:p.id,classe,delta,motivo:texto});
+        };
+        const menos=botao("−",()=>ajustar(-1));menos.disabled=p.nivel>=5||pontos<=0;
+        menos.setAttribute("aria-label","Reduzir tendência de "+classe);
+        const mais=botao("+",()=>ajustar(1));mais.disabled=p.nivel>=5;
+        mais.setAttribute("aria-label","Aumentar tendência de "+classe);
+        controles.append(menos,elemento("strong",String(pontos)),mais);
+        const barra=elemento("div","","barra");const fill=elemento("div","","exposicao");fill.style.width=(100*pontos/max)+"%";barra.append(fill);
+        card.append(controles,barra);grade.append(card);
+    }
+    painel.append(grade,elemento("h4","Histórico de ações"));
+    const historico=elemento("ol","","historico-afinidade");
+    for(const registro of [...(info.historico||[])].reverse()){
+        const li=elemento("li","");
+        li.append(elemento("strong",registro.classe+" "+(registro.delta>0?"+":"")+registro.delta),elemento("span",registro.motivo),elemento("small",new Date(registro.data).toLocaleString("pt-BR")));
+        historico.append(li);
+    }
+    if(!historico.children.length)painel.append(elemento("p","Nenhuma ação registrada.","nota-ferramenta"));
+    else painel.append(historico);
+    return painel;
+}
+function renderGerenciar(p){
+    const painel=elemento("section","","ferramenta gerenciamento");
+    painel.append(elemento("h3","Gerenciar ficha · "+p.nome));
+    painel.append(elemento("p","Desvincular remove a ficha desta campanha, mas mantém o grimório na conta de origem."));
+    painel.append(botao("Desvincular da campanha",()=>{if(confirm("Desvincular "+p.nome+"? As tendências e a entrada na iniciativa desta campanha serão removidas."))executarFerramenta("desvincular",{personagem:p.id});}));
+    if(p.podeExcluir){
+        const confirmar=elemento("input","");
+        confirmar.placeholder="Digite EXCLUIR para confirmar";confirmar.setAttribute("aria-label","Confirmação de exclusão");
+        const excluir=botao("Excluir ficha definitivamente",()=>{if(confirmar.value==="EXCLUIR")executarFerramenta("excluir",{personagem:p.id});},"perigo");
+        excluir.disabled=true;confirmar.oninput=()=>excluir.disabled=confirmar.value!=="EXCLUIR";
+        painel.append(elemento("p","Fichas da sua própria conta podem ser apagadas permanentemente, incluindo inventário e histórico."),confirmar,excluir);
+    }else painel.append(elemento("p","Apenas o dono da ficha pode excluí-la definitivamente.","nota-ferramenta"));
+    return painel;
+}
+function renderIniciativa(){
+    const area=document.getElementById("iniciativa-lista");
+    const estado=ferramentas.iniciativa||[];
+    const lista=estado.filter(e=>!e.personagem||personagens.some(p=>p.id===e.personagem));
+    area.replaceChildren();
+    const atual=lista.findIndex(e=>e.id===ferramentas.atual);
+    document.getElementById("turno-atual").textContent=atual<0?"Iniciativa não iniciada":"Turno de "+(personagens.find(p=>p.id===lista[atual].personagem)?.nome||lista[atual].nome);
+    const anterior=document.getElementById("turno-anterior"), proximo=document.getElementById("turno-proximo");
+    anterior.disabled=atual<=0;proximo.disabled=!lista.length;
+    proximo.textContent=atual<0?"Iniciar iniciativa":atual===lista.length-1?"Próxima rodada":"Próximo turno";
+    document.getElementById("iniciativa-limpar").disabled=!estado.length;
+    document.getElementById("avancar").disabled=atual>=0;
+    document.getElementById("avancar").title=atual>=0?"Avance os turnos pela iniciativa para passar de rodada.":"";
+    lista.forEach((e,indice)=>{
+        const linha=elemento("li","",indice===atual?"turno-ativo":"");
+        const nome=elemento("div","","participante-iniciativa");
+        nome.append(elemento("strong",(indice+1)+". "+(personagens.find(p=>p.id===e.personagem)?.nome||e.nome)),elemento("small",e.tipo+(indice===atual?" · Turno atual":"")));
+        const valor=elemento("input","");valor.type="number";valor.min=-999;valor.max=999;valor.defaultValue=String(e.valor);valor.setAttribute("aria-label","Iniciativa de "+e.nome);
+        valor.onchange=()=>{const n=Number(valor.value);if(valor.value===""||!Number.isInteger(n)||n < -999||n>999){valor.value=String(e.valor);return;}executarFerramenta("iniciativa_editar",{id:e.id,valor:n});};
+        linha.append(nome,valor,botao("Remover",()=>executarFerramenta("iniciativa_remover",{id:e.id})));area.append(linha);
+    });
+    if(!lista.length)area.append(elemento("li","Nenhum participante na iniciativa.","nota-ferramenta"));
+    const sel=document.getElementById("iniciativa-personagem"), selecionado=sel.value;
+    sel.replaceChildren(new Option("Escolher personagem",""));
+    for(const p of personagens.filter(p=>!lista.some(e=>e.personagem===p.id)))sel.add(new Option(p.nome,p.id));
+    if([...sel.options].some(o=>o.value===selecionado))sel.value=selecionado;
+    document.getElementById("adicionar-jogador").disabled=sel.options.length<=1;
+}
+const turnoDados=()=>({atual:ferramentas.atual||null,rodada});
+document.getElementById("turno-anterior").onclick=()=>executarFerramenta("iniciativa_anterior",turnoDados());
+document.getElementById("turno-proximo").onclick=()=>executarFerramenta("iniciativa_proximo",turnoDados());
+document.getElementById("iniciativa-limpar").onclick=()=>{if(confirm("Limpar a lista de iniciativa? A rodada e as condições serão mantidas."))executarFerramenta("iniciativa_limpar");};
+document.getElementById("resetar-rodada").onclick=()=>{if(confirm("Zerar o contador de rodadas e reiniciar a iniciativa? Vida, sanidade e condições serão mantidas."))executarFerramenta("resetar_rodada",{rodada});};
+document.getElementById("form-iniciativa-jogador").onsubmit=e=>{
+    e.preventDefault();
+    const pessoa=document.getElementById("iniciativa-personagem").value;
+    const campo=document.getElementById("iniciativa-valor-jogador");
+    if(pessoa&&campo.value!==""&&campo.checkValidity())executarFerramenta("iniciativa_jogador",{personagem:pessoa,valor:Number(campo.value)});
+};
+document.getElementById("form-iniciativa-npc").onsubmit=e=>{
+    e.preventDefault();
+    const nome=document.getElementById("iniciativa-nome"),tipo=document.getElementById("iniciativa-tipo"),valor=document.getElementById("iniciativa-valor-npc");
+    if(nome.value.trim()&&valor.value!==""&&valor.checkValidity())executarFerramenta("iniciativa_npc",{nome:nome.value.trim(),tipo:tipo.value,valor:Number(valor.value)});
+};
 document.getElementById("avancar").onclick = () => editar("mestre_avancar_rodada",{p_rodada_esperada:rodada});
 
 const campoCodigo = document.getElementById("codigo-campanha");

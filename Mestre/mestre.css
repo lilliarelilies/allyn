@@ -268,3 +268,58 @@ td input {
 /* Nomes longos não devem expandir o monitor. */
 .tabela td:first-child { overflow-wrap:anywhere; min-width:0; }
 .tabela td:first-child span:last-child { min-width:0; overflow-wrap:anywhere; }
+
+/* Ferramentas do mestre */
+.ferramenta {border:1px solid var(--ouro); padding:14px; background:#fff8e733; min-width:0; overflow-wrap:anywhere;}
+.ferramenta h2 {margin:0 0 12px;font-size:2rem}
+.ferramenta h3 {margin:0 0 10px;font-size:1.15rem}
+.ferramenta h4 {margin:16px 0 6px}
+.ferramenta p {margin:8px 0}
+.ferramenta button,.acoes-personagem button {padding:6px 10px}
+.ferramenta select {font:inherit;color:inherit;border:1px solid var(--ouro);background:var(--papel);padding:7px;min-width:0}
+.ferramenta input {padding:7px;min-width:0}
+.ferramenta button:disabled,.tabela button:disabled,.tabela input:disabled,.indicadores button:disabled {opacity:.5;cursor:default}
+.dados-identidade {min-width:0;flex:1;display:inline-flex;flex-direction:column;gap:5px;vertical-align:middle;max-width:100%}
+.acoes-personagem {display:flex;flex-wrap:wrap;gap:5px}
+.acoes-personagem button {font-size:.82rem}
+.acoes-personagem button[aria-expanded="true"] {background:#98712d22;font-weight:bold}
+.nome-personagem {overflow-wrap:anywhere}
+.tabela .linha-ferramentas td {padding:8px 0 15px}
+.tabela .linha-ferramentas .celula-ferramentas {display:block;font-size:1rem}
+.grade-afinidades {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.afinidade-card {border:1px solid #98712d66;padding:9px;min-width:0}
+.afinidade-card strong {display:block;overflow-wrap:anywhere}
+.afinidade-card .controles {margin-top:8px}
+.destaque-afinidade {color:var(--ouro);font-weight:bold}
+.nota-ferramenta {font-size:.88rem}
+.historico-afinidade {max-height:18rem;overflow:auto;padding:0 0 0 20px;margin:0}
+.historico-afinidade li {padding:6px 0;border-bottom:1px solid #98712d44}
+.historico-afinidade li span,.historico-afinidade li small {display:block}
+.gerenciamento input {display:block;max-width:24rem;margin:8px 0}
+.perigo {color:#962e3e;border-color:#962e3e}
+.turno-controles {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-bottom:12px;border-bottom:1px solid #98712d66}
+.iniciativa-formularios {display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.iniciativa-formularios form {min-width:0}
+.iniciativa-campos {display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.iniciativa-campos input[type="number"] {width:6em}
+.iniciativa-campos input:not([type="number"]),.iniciativa-campos select:first-child {flex:1 1 9rem;min-width:0;max-width:100%}
+.iniciativa-lista {list-style:none;margin:0;padding:0}
+.iniciativa-lista li {display:flex;gap:10px;align-items:center;border-top:1px solid #98712d44;padding:8px}
+.iniciativa-lista li.turno-ativo {background:#98712d26;outline:1px solid var(--ouro)}
+.iniciativa-lista input {width:5em;flex:0 0 5em}
+.participante-iniciativa {flex:1;min-width:0;overflow-wrap:anywhere}
+.participante-iniciativa small {display:block}
+@media (max-width:900px), (pointer:coarse) and (max-width:1200px) {
+  .tabela tbody:has(.linha-ferramentas){grid-template-columns:1fr}
+  .tabela .linha-ferramentas {display:block;margin-top:-12px;padding:0;border:0;background:transparent}
+  .tabela .linha-ferramentas td:first-child {padding:0;border:0}
+  .tabela .linha-ferramentas .celula-ferramentas::before {content:none}
+  .tabela .dados-identidade .acoes-personagem button,.ferramenta button,.ferramenta input,.ferramenta select {min-height:44px}
+  .ferramenta input,.ferramenta select{font-size:16px}
+  .iniciativa-formularios{grid-template-columns:1fr}
+  .grade-afinidades{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .iniciativa-lista li{flex-wrap:wrap}
+  .participante-iniciativa{flex-basis:45%}
+  .retrato{flex-shrink:0}
+}
+@media(max-width:340px){.grade-afinidades{grid-template-columns:1fr}}

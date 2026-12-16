@@ -4,7 +4,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Monitor do Mestre</title>
-        <link rel="stylesheet" href="mestre.css">
+        <link rel="stylesheet" href="mestre.css?v=20261215-mestre">
     </head>
     <body>
         <main hidden>
@@ -38,7 +38,40 @@
                     <span>Rodada</span>
                     <strong id="rodada">1</strong>
                     <button id="avancar" type="button">Próxima rodada</button>
+                    <button id="resetar-rodada" type="button">Resetar rodadas</button>
                 </article>
+            </section>
+
+            <section class="ferramenta iniciativa" aria-labelledby="titulo-iniciativa">
+                <h2 id="titulo-iniciativa">Iniciativa</h2>
+                <div class="turno-controles">
+                    <strong id="turno-atual" role="status">Iniciativa não iniciada</strong>
+                    <div class="acoes-personagem">
+                        <button id="turno-anterior" type="button">Turno anterior</button>
+                        <button id="turno-proximo" type="button">Iniciar iniciativa</button>
+                        <button id="iniciativa-limpar" type="button">Limpar lista</button>
+                    </div>
+                </div>
+                <div class="iniciativa-formularios">
+                    <form id="form-iniciativa-jogador">
+                        <label for="iniciativa-personagem">Personagem da campanha</label>
+                        <div class="iniciativa-campos">
+                            <select id="iniciativa-personagem" required></select>
+                            <input id="iniciativa-valor-jogador" type="number" min="-999" max="999" required placeholder="Valor" aria-label="Valor da iniciativa do personagem">
+                            <button id="adicionar-jogador" type="submit">Adicionar</button>
+                        </div>
+                    </form>
+                    <form id="form-iniciativa-npc">
+                        <label for="iniciativa-nome">NPC ou inimigo</label>
+                        <div class="iniciativa-campos">
+                            <input id="iniciativa-nome" maxlength="40" required placeholder="Nome" aria-label="Nome do participante">
+                            <select id="iniciativa-tipo" aria-label="Tipo do participante"><option>NPC</option><option>Inimigo</option></select>
+                            <input id="iniciativa-valor-npc" type="number" min="-999" max="999" required placeholder="Valor" aria-label="Valor da iniciativa do NPC">
+                            <button type="submit">Adicionar</button>
+                        </div>
+                    </form>
+                </div>
+                <ol id="iniciativa-lista" class="iniciativa-lista"></ol>
             </section>
 
             <h2>Visão geral dos personagens</h2>
@@ -63,6 +96,6 @@
 
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../supabase.js"></script>
-        <script src="mestre.js"></script>
+        <script src="mestre.js?v=20261215-mestre"></script>
     </body>
 </html>
