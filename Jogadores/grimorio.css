@@ -3812,3 +3812,51 @@ input{
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }
+
+
+/* Correção definitiva das pautas: linhas visíveis e texto assentado sobre cada linha. */
+.pagina-lore .bloco-escrita textarea,
+.pagina-anotacoes .cartao-anotacao textarea {
+  background-color:rgba(255,249,232,.78) !important;
+  background-image:repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    rgba(166,124,45,.48) 27px,
+    rgba(166,124,45,.48) 28px
+  ) !important;
+  background-repeat:repeat !important;
+  background-position:left top !important;
+  background-size:100% 28px !important;
+  line-height:28px !important;
+  padding-top:0 !important;
+  padding-bottom:0 !important;
+  color:var(--marrom-placa) !important;
+}
+.pagina-lore .bloco-escrita textarea {
+  min-height:0;
+  overflow:hidden;
+  resize:none;
+}
+.pagina-anotacoes #anotacoes-cartoes {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+  gap:12px 16px;
+  min-height:0;
+  flex:1 1 auto;
+}
+.pagina-anotacoes #anotacoes-cartoes > .cartao-anotacao {
+  display:grid !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  min-width:0;
+  min-height:0;
+  height:100%;
+}
+.pagina-anotacoes #anotacoes-cartoes > .anotacoes-vazio {
+  display:flex !important;
+  grid-column:1/-1;
+  align-items:center;
+  justify-content:center;
+}
