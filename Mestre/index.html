@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Área do Mestre · Allyn RPG</title>
+ <link rel="stylesheet" href="painel.css?v=20261216-painel">
+</head>
+<body>
+ <main>
+  <header>
+   <a class="voltar" href="../sistema/sistema.html">‹ Crônicas de Allyn</a>
+   <p class="marca">ALLYN RPG · ÁREA DO MESTRE</p>
+   <h1>Minhas campanhas</h1>
+   <p>Escolha uma mesa para administrar.</p>
+  </header>
+  <p id="status" role="status" aria-live="polite">Carregando suas campanhas…</p>
+  <section id="campanhas" aria-label="Campanhas que você mestra"></section>
+  <footer><a href="../sistema/sistema.html">Voltar às campanhas</a></footer>
+ </main>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <script src="../supabase.js"></script>
+ <script src="painel.js?v=20261216-painel"></script>
+</body>
+</html>
