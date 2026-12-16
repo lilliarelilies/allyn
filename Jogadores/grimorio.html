@@ -7,7 +7,7 @@
 
     <title>Allyn RPG</title>
 
-    <link rel="stylesheet" href="grimorio.css?v=20261216-restauracao1">
+    <link rel="stylesheet" href="grimorio.css?v=20261216-ajustesfolhas1">
 
     <!-- Fontes -->
    <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -741,6 +741,7 @@
 
 </div>
         <div class="pagina inventario">
+  <div class="moldura-inventario"></div>
   <div class="inventario-pagina">
     <header class="inventario-topo">
         
@@ -782,6 +783,7 @@
       </form>
     </div>
   </div>
+    <button type="button" class="voltar-pagina-livro" data-voltar-campanha>‹ Voltar à campanha</button>
     <div class="canto-virar-inventario"></div>
 </div>
 
@@ -790,6 +792,7 @@
           <header class="cabecalho-folha"><span class="selo-folha">✦ Crônicas pessoais ✦</span><h1>Lore</h1><p class="subtitulo-pagina">A história que estas páginas guardam.</p></header>
           <div class="conteudo-escrita"><label for="grimorio-lore">História do personagem</label><textarea id="grimorio-lore" maxlength="30000" placeholder="Origem, passado, personalidade, relações e acontecimentos importantes..."></textarea></div>
           <small class="status-paginas" id="status-lore">Suas alterações são salvas automaticamente.</small>
+          <button type="button" class="voltar-pagina-livro" data-voltar-campanha>‹ Voltar à campanha</button>
           <div class="canto-virar-lore"></div>
         </section>
         <section class="pagina pagina-extra pagina-anotacoes" data-pagina-extra="anotacoes">
@@ -797,6 +800,7 @@
           <header class="cabecalho-folha"><span class="selo-folha">✦ Caderno de campo ✦</span><h1>Anotações</h1><p class="subtitulo-pagina">Registros, ideias, objetivos e descobertas.</p></header>
           <div class="conteudo-escrita"><label for="grimorio-anotacoes">Anotações pessoais</label><textarea id="grimorio-anotacoes" maxlength="30000" placeholder="Registre aqui o que seu personagem precisa lembrar..."></textarea></div>
           <small class="status-paginas" id="status-anotacoes">Suas alterações são salvas automaticamente.</small>
+          <button type="button" class="voltar-pagina-livro" data-voltar-campanha>‹ Voltar à campanha</button>
           <div class="canto-virar-anotacoes"></div>
         </section>
         <section class="pagina pagina-extra pagina-mapa" data-pagina-extra="mapa">
@@ -809,18 +813,21 @@
           </form>
           <div id="mapa-mental-nos" class="mapa-mental-nos"></div>
           <small class="status-paginas" id="status-mapa">O mapa é salvo automaticamente.</small>
+          <button type="button" class="voltar-pagina-livro" data-voltar-campanha>‹ Voltar à campanha</button>
           <div class="canto-virar-mapa"></div>
         </section>
         <section class="pagina pagina-extra pagina-calendario" data-pagina-extra="calendario">
           <div class="moldura-extra"></div>
           <header class="cabecalho-folha"><span class="selo-folha">✦ Registro do Asylum ✦</span><h1>Calendário</h1><p class="subtitulo-pagina" id="calendario-contexto">Agenda da campanha.</p></header>
           <div id="calendario-eventos" class="calendario-eventos"><p>Carregando calendário...</p></div>
+          <button type="button" class="voltar-pagina-livro" data-voltar-campanha>‹ Voltar à campanha</button>
           <div class="canto-virar-calendario"></div>
         </section>
         <section class="pagina pagina-extra pagina-missoes" data-pagina-extra="missoes">
           <div class="moldura-extra"></div>
           <header class="cabecalho-folha"><span class="selo-folha">✦ Ordens de campo ✦</span><h1>Missões</h1><p class="subtitulo-pagina">Designações e registros de campo.</p></header>
           <div id="grimorio-missoes" class="calendario-eventos"><p>As missões designadas pelo mestre aparecerão aqui.</p></div>
+          <button type="button" class="voltar-pagina-livro" data-voltar-campanha>‹ Voltar à campanha</button>
           <div class="canto-virar-missoes"></div>
         </section>
 
