@@ -1030,35 +1030,6 @@ formInventario.addEventListener("submit",async event=>{
     paginaInventario=Math.floor((itensInventario.length-1)/18);
     modalInventario.hidden=true;renderizarInventario();agendarSalvamento();
 });
-const ordemPaginasMobile=["ficha","inventario","lore","anotacoes","mapa","calendario","missoes"];
-function voltarUmaPagina(){
-    if(mediaGrimorioMobile.matches){
-        const indice=ordemPaginasMobile.indexOf(livro.dataset.mobilePagina||"ficha");
-        abrirPaginaMobile(ordemPaginasMobile[Math.max(0,indice-1)]);
-        return;
-    }
-    if(livro.dataset.virando==="true"||paginaAtual<=0)return;
-    const anterior=paginas[paginaAtual-1];
-    if(!anterior)return;
-    livro.dataset.virando="true";
-    anterior.classList.remove("virada");
-    paginaAtual--;
-    const concluir=()=>{livro.dataset.virando="false";};
-    anterior.addEventListener("transitionend",concluir,{once:true});
-    setTimeout(concluir,1200);
-}
-function avancarUmaPagina(){
-    if(mediaGrimorioMobile.matches){
-        const indice=ordemPaginasMobile.indexOf(livro.dataset.mobilePagina||"ficha");
-        abrirPaginaMobile(ordemPaginasMobile[Math.min(ordemPaginasMobile.length-1,indice+1)]);
-        return;
-    }
-    if(livro.dataset.virando==="true"||paginaAtual>=paginas.length)return;
-    const atual=paginas[paginaAtual];
-    if(atual)virarPagina(null,atual);
-}
-document.querySelectorAll("[data-voltar-pagina]").forEach(botao=>botao.addEventListener("click",voltarUmaPagina));
-document.querySelectorAll("[data-avancar-pagina]").forEach(botao=>botao.addEventListener("click",avancarUmaPagina));
 renderizarInventario();
 
 const bibliotecaIcones = {
