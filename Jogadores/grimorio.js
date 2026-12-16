@@ -665,23 +665,56 @@ function virarPagina(event, pagina) {
 
 }
 
-function voltarPaginaAnterior() {
-    if (livro.dataset.virando === "true" || paginaAtual <= 0) return;
-    const paginaAnterior = paginas[paginaAtual - 1];
-    if (!paginaAnterior || !paginaAnterior.classList.contains("virada")) return;
+function voltarPaginaAnterior(event) {
+    event?.preventDefault();
+    event?.stopPropagation();
 
-    livro.dataset.virando = "true";
-    paginaAnterior.style.zIndex = String(paginas.length - paginaAtual + 1);
-    paginaAnterior.classList.remove("virada");
+    const botao = event?.currentTarget;
+    const folhaAtual = botao?.closest(".pagina");
+    if (!folhaAtual) return;
 
-    function finalizarRetorno(evento) {
-        if (evento.target !== paginaAnterior || evento.propertyName !== "transform") return;
-        paginaAnterior.removeEventListener("transitionend", finalizarRetorno);
-        paginaAtual--;
-        livro.dataset.virando = "false";
+    // No mobile, the book uses direct page tabs rather than the desktop page-turn stack.
+    if (mediaGrimorioMobile.matches) {
+        const ordemMobile = ["ficha", "inventario", "classe", "guarda", "lore", "anotacoes", "mapa", "calendario", "missoes"];
+        const nomeFolha = folhaAtual.classList.contains("pagina-ficha") ? "ficha"
+            : folhaAtual.classList.contains("inventario") ? "inventario"
+            : folhaAtual.classList.contains("pagina-classe") ? "classe"
+            : folhaAtual.classList.contains("guarda") ? "guarda"
+            : folhaAtual.dataset.paginaExtra;
+        const indice = ordemMobile.indexOf(nomeFolha);
+        if (indice > 0) abrirPaginaMobile(ordemMobile[indice - 1]);
+        return;
     }
 
-    paginaAnterior.addEventListener("transitionend", finalizarRetorno);
+    if (livro.dataset.virando === "true" || paginaAtual <= 0) return;
+
+    const indiceFolhaAtual = Array.from(paginas).indexOf(folhaAtual);
+    const indiceFolhaAnterior = indiceFolhaAtual - 1;
+    if (indiceFolhaAnterior < 0 || indiceFolhaAnterior !== paginaAtual - 1) return;
+
+    const folhaAnterior = paginas[indiceFolhaAnterior];
+    if (!folhaAnterior.classList.contains("virada")) return;
+
+    livro.dataset.virando = "true";
+    folhaAnterior.style.zIndex = "100";
+    folhaAnterior.classList.remove("virada");
+
+    let concluido = false;
+    const finalizarRetorno = () => {
+        if (concluido) return;
+        concluido = true;
+        folhaAnterior.removeEventListener("transitionend", aoTerminar);
+        folhaAnterior.style.zIndex = "";
+        paginaAtual = indiceFolhaAnterior;
+        livro.dataset.virando = "false";
+    };
+    const aoTerminar = evento => {
+        if (evento.target === folhaAnterior && evento.propertyName === "transform") finalizarRetorno();
+    };
+
+    folhaAnterior.addEventListener("transitionend", aoTerminar);
+    // Fallback in case the browser suppresses transitionend (e.g. reduced motion).
+    window.setTimeout(finalizarRetorno, 1200);
 }
 
 document.querySelectorAll("[data-pagina-anterior]").forEach(botao => {
