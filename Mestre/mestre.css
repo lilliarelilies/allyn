@@ -345,3 +345,10 @@ td input {
 @media(max-width:700px){.form-conteudo-mestre{grid-template-columns:1fr;}.form-conteudo-mestre>*{grid-column:1/-1;}}
 
 .data-campanha-atual{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.data-campanha-atual input{padding:8px;border:1px solid var(--ouro);background:var(--papel);color:inherit;font:inherit}.data-campanha-atual small{flex-basis:100%;}
+
+
+.edicao-campanha{max-width:800px;margin:18px auto 24px;padding:16px;border:1px solid var(--ouro);background:#f8efd822}
+.edicao-campanha h2{margin-top:0}
+.edicao-campanha .form-conteudo-mestre label{display:grid;grid-template-columns:1fr;gap:6px;font-weight:600}
+.edicao-campanha input,.edicao-campanha textarea{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid var(--ouro);background:var(--papel);color:inherit;font:inherit;font-weight:normal}
+#status-edicao-campanha{grid-column:1/-1;text-align:center;min-height:1.2em}
