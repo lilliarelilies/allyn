@@ -3005,3 +3005,56 @@ input{
  .voltar-pagina-livro{display:block;margin:0 0 12px;min-height:40px;}
  .mapa-mental-nos{grid-template-columns:1fr;max-height:none;}
 }
+
+
+/* Ordem física das folhas: capa interna, classe, ficha, inventário e páginas adicionais. */
+.livro .pagina.guarda { z-index:10; }
+.livro .pagina.pagina-classe { z-index:9; }
+.livro .pagina.pagina-ficha { z-index:8; }
+.livro .pagina.inventario { z-index:7; }
+.livro .pagina-lore { z-index:6; }
+.livro .pagina-anotacoes { z-index:5; }
+.livro .pagina-mapa { z-index:4; }
+.livro .pagina-calendario { z-index:3; }
+.livro .pagina-missoes { z-index:2; }
+
+/* Cantos de virada das folhas novas, seguindo o padrão original do grimório. */
+.canto-virar-inventario,
+.pagina-extra [class^="canto-virar-"] {
+    position:absolute;
+    width:90px;
+    height:90px;
+    right:0;
+    bottom:0;
+    cursor:pointer;
+    transition:transform .25s;
+    transform-origin:bottom right;
+}
+.canto-virar-inventario::before,
+.pagina-extra [class^="canto-virar-"]::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    clip-path:polygon(100% 0,100% 100%,0 100%);
+    background:linear-gradient(135deg,#f7edd2,#e6d5ac);
+    box-shadow:-4px -4px 8px rgba(0,0,0,.18);
+}
+.canto-virar-inventario:hover,
+.pagina-extra [class^="canto-virar-"]:hover {
+    transform:rotate(-8deg) translate(-6px,-6px);
+}
+/* No desktop, a navegação acontece pelos cantos, como nas páginas originais. */
+.pagina-extra .voltar-pagina-livro { display:none; }
+
+@media (max-width:899px), (pointer:coarse) and (max-width:1200px) {
+    .livro .pagina.guarda,
+    .livro .pagina.pagina-classe,
+    .livro .pagina.pagina-ficha,
+    .livro .pagina.inventario,
+    .livro .pagina-lore,
+    .livro .pagina-anotacoes,
+    .livro .pagina-mapa,
+    .livro .pagina-calendario,
+    .livro .pagina-missoes { z-index:auto!important; }
+    .pagina-extra .voltar-pagina-livro { display:block; }
+}
