@@ -1547,6 +1547,10 @@ async function carregarCalendarioGrimorio(){
   const {data,error}=await supabaseClient.rpc("calendario_campanha",{p_token:localStorage.getItem("allyn_conta_sessao"),p_campanha:campanhaOrigem});
   if(error||!data)throw new Error(error?.message||"Não foi possível carregar o calendário.");
   const eventos=data.eventos||[];
+  const contexto=document.getElementById("calendario-contexto");
+  contexto.textContent=data.data_atual
+    ? "Data atual do universo: "+new Date(data.data_atual+"T12:00:00").toLocaleDateString("pt-BR")
+    : "O mestre ainda não definiu a data atual do universo.";
   const criarEvento=e=>{
     const card=document.createElement("article");card.className="evento-calendario";
     const dataEvento=new Date(e.data+"T12:00:00").toLocaleDateString("pt-BR");
