@@ -3544,3 +3544,90 @@ input{
         background-size:100% 33px;
     }
 }
+
+
+/* Páginas de Lore, Caderno e Mapa mental: estrutura editorial consistente. */
+.pagina-lore .lore-secoes,
+.pagina-anotacoes .colecao-anotacoes {
+  position:relative; z-index:2; width:min(100%,930px); margin:0 auto;
+  flex:1; min-height:0; overflow:auto; padding:4px 8px 12px;
+  box-sizing:border-box; display:grid; gap:18px; align-content:start;
+}
+.bloco-escrita {
+  display:flex; flex-direction:column; gap:7px; min-width:0;
+}
+.bloco-escrita label {
+  color:var(--ouro-escuro); font:1rem "Metamorphous",serif;
+  text-align:left; padding-left:3px;
+}
+.bloco-escrita textarea,
+.cartao-anotacao textarea {
+  display:block; width:100%; box-sizing:border-box; resize:vertical;
+  min-height:142px; padding:8px 16px 5px;
+  border:1px solid rgba(112,32,0,.34);
+  border-radius:0; outline:none; color:var(--marrom-placa);
+  background-color:rgba(255,249,232,.72);
+  background-image:repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    rgba(166,124,45,.34) 31px,
+    rgba(166,124,45,.34) 32px
+  );
+  background-position:0 0; background-size:100% 32px;
+  font:1.02rem/32px "Marck Script",cursive;
+  padding-top:0; padding-bottom:0;
+}
+.bloco-escrita textarea:focus,.cartao-anotacao textarea:focus {
+  border-color:var(--ouro); box-shadow:inset 0 0 12px rgba(112,32,0,.05);
+}
+.pagina-lore .status-paginas,.pagina-anotacoes .status-paginas { flex:0 0 auto; }
+.pagina-anotacoes .colecao-anotacoes { display:flex; flex-direction:column; }
+.form-nova-anotacao {
+  display:grid; gap:9px; padding:15px 18px; margin:0 0 18px;
+  border:1px solid rgba(112,32,0,.4);
+  background:rgba(255,249,232,.38);
+}
+.form-nova-anotacao input {
+  width:100%; box-sizing:border-box; padding:8px 10px;
+  border:0; border-bottom:1px solid rgba(112,32,0,.4);
+  background:transparent; color:var(--marrom-placa);
+  font:1.05rem "Kings",serif;
+}
+.form-nova-anotacao textarea {
+  width:100%; box-sizing:border-box; padding:8px 12px;
+  border:1px solid rgba(112,32,0,.25); background:rgba(255,249,232,.7);
+  color:var(--marrom-placa); font:1rem/1.55 "Metamorphous",serif;
+}
+.form-nova-anotacao button,.cartao-anotacao button {
+  justify-self:start; padding:7px 13px; border:1px solid var(--ouro-escuro);
+  background:linear-gradient(#f7edd2,#e5d2a7); color:var(--marrom-placa);
+  font:.85rem "Metamorphous",serif; cursor:pointer;
+}
+.anotacoes-cartoes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.cartao-anotacao {
+  display:grid; gap:9px; min-width:0; padding:15px 17px;
+  border:1px solid rgba(112,32,0,.42); outline:1px solid rgba(200,155,60,.3);
+  outline-offset:3px; background:linear-gradient(145deg,rgba(255,249,232,.84),rgba(232,216,180,.65));
+}
+.cartao-anotacao input {
+  width:100%; box-sizing:border-box; border:0; border-bottom:1px solid rgba(112,32,0,.32);
+  padding:5px 2px 8px; background:transparent; color:var(--ouro-escuro);
+  font:1.1rem "Kings",serif;
+}
+.cartao-anotacao textarea { min-height:160px; }
+.cartao-anotacao small { color:var(--ouro-escuro); font:.7rem "Metamorphous",serif; }
+.anotacoes-vazio,.mapa-vazio { grid-column:1/-1; text-align:center; color:var(--marrom-claro); padding:25px; font:1rem "Metamorphous",serif; }
+.form-no-mapa select { width:100%; padding:9px 12px; border:1px solid rgba(112,32,0,.35); background:#fff9e8; color:var(--marrom-placa); font:1rem "Metamorphous",serif; }
+.mapa-mental-nos { position:relative; isolation:isolate; }
+.linhas-mapa-mental { position:absolute; inset:0 auto auto 0; z-index:0; overflow:visible; pointer-events:none; }
+.no-mapa { z-index:1; }
+.no-mapa-anotacao { background:linear-gradient(145deg,rgba(255,247,222,.96),rgba(225,207,165,.82)); border-style:dashed; }
+.no-mapa .tipo-no-mapa { color:var(--ouro-escuro); font:.72rem "Metamorphous",serif; }
+.no-mapa .legenda-conexoes { line-height:1.5; }
+@media(max-width:899px), (pointer:coarse) and (max-width:1200px) {
+  .pagina-lore .lore-secoes,.pagina-anotacoes .colecao-anotacoes { width:100%; overflow:visible; }
+  .anotacoes-cartoes { grid-template-columns:1fr; }
+  .bloco-escrita textarea { min-height:125px; }
+  .cartao-anotacao textarea { min-height:145px; }
+}
