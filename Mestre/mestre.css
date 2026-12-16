@@ -285,10 +285,11 @@ td input {
 .acoes-personagem button[aria-expanded="true"] {background:#98712d22;font-weight:bold}
 .nome-personagem {overflow-wrap:anywhere}
 .tabela .linha-ferramentas td {padding:8px 0 15px}
-.tabela .linha-ferramentas .celula-ferramentas {display:block;font-size:1rem}
-.grade-afinidades {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.tabela .linha-ferramentas .celula-ferramentas {display:table-cell;font-size:1rem;vertical-align:top}
+.tabela .linha-ferramentas .ferramenta {width:100%}
+.grade-afinidades {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-top:12px}
 .afinidade-card {border:1px solid #98712d66;padding:9px;min-width:0}
-.afinidade-card strong {display:block;overflow-wrap:anywhere}
+.afinidade-card strong {display:block;overflow-wrap:normal;text-align:center}
 .afinidade-card .controles {margin-top:8px}
 .destaque-afinidade {color:var(--ouro);font-weight:bold}
 .nota-ferramenta {font-size:.88rem}
@@ -312,14 +313,15 @@ td input {
 @media (max-width:900px), (pointer:coarse) and (max-width:1200px) {
   .tabela tbody:has(.linha-ferramentas){grid-template-columns:1fr}
   .tabela .linha-ferramentas {display:block;margin-top:-12px;padding:0;border:0;background:transparent}
-  .tabela .linha-ferramentas td:first-child {padding:0;border:0}
+  .tabela .linha-ferramentas {grid-column:1/-1;width:100%}
+  .tabela .linha-ferramentas .celula-ferramentas {display:block;width:100%;padding:0;border:0}
   .tabela .linha-ferramentas .celula-ferramentas::before {content:none}
   .tabela .dados-identidade .acoes-personagem button,.ferramenta button,.ferramenta input,.ferramenta select {min-height:44px}
   .ferramenta input,.ferramenta select{font-size:16px}
   .iniciativa-formularios{grid-template-columns:1fr}
-  .grade-afinidades{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grade-afinidades{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
   .iniciativa-lista li{flex-wrap:wrap}
   .participante-iniciativa{flex-basis:45%}
   .retrato{flex-shrink:0}
 }
-@media(max-width:340px){.grade-afinidades{grid-template-columns:1fr}}
+
