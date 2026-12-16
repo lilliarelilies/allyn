@@ -74,6 +74,40 @@
                 <ol id="iniciativa-lista" class="iniciativa-lista"></ol>
             </section>
 
+            <section class="ferramenta" aria-labelledby="titulo-calendario-mestre">
+              <h2 id="titulo-calendario-mestre">Calendário e missões</h2>
+              <form id="form-evento-mestre" class="form-conteudo-mestre">
+                <input name="titulo" maxlength="120" required placeholder="Título do evento ou missão">
+                <input name="data" type="date" required>
+                <select name="categoria"><option>Aula</option><option>Treinamento</option><option>Missão</option><option>Evento</option><option>Descanso</option></select>
+                <select name="status"><option>Agendada</option><option>Em andamento</option><option>Concluída</option><option>Cancelada</option></select>
+                <textarea name="descricao" rows="3" maxlength="10000" placeholder="Instruções, local, objetivo e detalhes"></textarea>
+                <label><input name="visivel" type="checkbox" checked> Visível no calendário dos jogadores</label>
+                <button type="submit">Publicar no calendário</button>
+              </form>
+              <div id="lista-eventos-mestre"></div>
+            </section>
+            <section class="ferramenta" aria-labelledby="titulo-npcs-mestre">
+              <h2 id="titulo-npcs-mestre">NPCs e inimigos</h2>
+              <form id="form-npc-mestre" class="form-conteudo-mestre">
+                <input name="nome" maxlength="80" required placeholder="Nome">
+                <select name="tipo"><option>NPC</option><option>Inimigo</option></select>
+                <textarea name="descricao" rows="2" maxlength="10000" placeholder="Descrição e características"></textarea>
+                <textarea name="anotacoes" rows="3" maxlength="20000" placeholder="Informações secretas, comportamento, objetivos..."></textarea>
+                <button type="submit">Cadastrar NPC / inimigo</button>
+              </form>
+              <div id="lista-npcs-mestre"></div>
+            </section>
+            <section class="ferramenta" aria-labelledby="titulo-anotacoes-mestre">
+              <h2 id="titulo-anotacoes-mestre">Anotações do mestre</h2>
+              <form id="form-anotacao-mestre" class="form-conteudo-mestre">
+                <input name="titulo" maxlength="120" required placeholder="Título da anotação">
+                <select name="categoria"><option>Geral</option><option>Pista</option><option>Segredo</option><option>Planejamento</option><option>Sessão</option></select>
+                <textarea name="conteudo" rows="5" maxlength="30000" placeholder="Anotações privadas da campanha..."></textarea>
+                <button type="submit">Salvar anotação</button>
+              </form>
+              <div id="lista-anotacoes-mestre"></div>
+            </section>
             <h2>Visão geral dos personagens</h2>
 
             <section class="tabela">
