@@ -1698,8 +1698,10 @@ function renderizarAnotacoes(){
     card.append(titulo,texto,rodape,remover);area.append(card);
   });
   const anterior=document.getElementById("anotacoes-anterior"),proxima=document.getElementById("anotacoes-proxima");
-  anterior.disabled=paginaAnotacoes===0;proxima.disabled=paginaAnotacoes>=total-1;
-  document.getElementById("anotacoes-pagina").textContent=(paginaAnotacoes+1)+" / "+total;
+  if(anterior)anterior.disabled=paginaAnotacoes===0;
+  if(proxima)proxima.disabled=paginaAnotacoes>=total-1;
+  const indicador=document.getElementById("anotacoes-pagina");
+  if(indicador)indicador.textContent=(paginaAnotacoes+1)+" / "+total;
 }
 document.getElementById("anotacoes-anterior").onclick=()=>{if(paginaAnotacoes>0){paginaAnotacoes--;renderizarAnotacoes();}};
 document.getElementById("anotacoes-proxima").onclick=()=>{if((paginaAnotacoes+1)*4<dadosAnotacoes.length){paginaAnotacoes++;renderizarAnotacoes();}};
