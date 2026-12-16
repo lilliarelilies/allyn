@@ -3921,3 +3921,26 @@ input{
     min-height:0 !important;
   }
 }
+
+/* Pauta alinhada à linha de base da escrita manuscrita nas páginas do grimório. */
+.pagina-lore .bloco-escrita textarea,
+.pagina-anotacoes .cartao-anotacao textarea {
+  font-family: "Marck Script", cursive !important;
+  font-size: 1.02rem !important;
+  line-height: 30px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 23px,
+    rgba(166,124,45,.48) 23px,
+    rgba(166,124,45,.48) 24px,
+    transparent 24px,
+    transparent 30px
+  ) !important;
+  background-size: 100% 30px !important;
+  background-position: left top !important;
+  background-repeat: repeat !important;
+  box-sizing: border-box !important;
+}
