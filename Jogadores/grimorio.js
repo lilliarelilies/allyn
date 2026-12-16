@@ -1631,7 +1631,9 @@ async function salvarPaginasExtras(){
   }
 }
 function renderizarAnotacoes(){
-  const area=document.getElementById("anotacoes-cartoes");area.replaceChildren();
+  const area=document.getElementById("anotacoes-cartoes");
+  if(!area){console.error("Área de cartões de anotações não encontrada no HTML.");return;}
+  area.replaceChildren();
   const porPagina=4,total=Math.max(1,Math.ceil(dadosAnotacoes.length/porPagina));
   paginaAnotacoes=Math.min(paginaAnotacoes,total-1);
   const inicio=paginaAnotacoes*porPagina;
@@ -1719,12 +1721,14 @@ async function carregarPaginasExtras(){
   const {data,error}=await supabaseClient.rpc("carregar_paginas_grimorio",{p_nome:personagemAtual.nome,p_vinculo:vinculoAtual});
   if(error||!data?.ok)throw new Error(data?.erro||error?.message||"Não foi possível carregar as páginas.");
   aplicarCamposLore(data.lore||"");
-  dadosAnotacoes=lerAnotacoes(data.anotacoes||"");
+  dadosAnotacoes=lerAnotacoes(data.anotacoes??"");
+  console.info("[Allyn] Anotações carregadas do grimório:",dadosAnotacoes.length);
   const chaveRascunho=chaveRascunhoAnotacoes();
   if(!dadosAnotacoes.length&&chaveRascunho){
     try{const rascunho=localStorage.getItem(chaveRascunho);if(rascunho){const recuperado=lerAnotacoes(rascunho);if(recuperado.length){dadosAnotacoes=recuperado;agendarSalvarPaginas();}}}catch(e){console.warn("Falha ao recuperar rascunho local.",e);}
   }
   renderizarAnotacoes();
+  requestAnimationFrame(()=>renderizarAnotacoes());
   dadosMapaMental=data.mapa||{nodes:[],links:[]};
   dadosMapaMental.nodes=(dadosMapaMental.nodes||[]).map(n=>({...n,tipo:n.tipo||"informacao"}));
   dadosMapaMental.links=dadosMapaMental.links||[];
