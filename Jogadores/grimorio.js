@@ -1560,7 +1560,7 @@ if(campanhaOrigem){
 // =========================================
 // PÁGINAS PESSOAIS E CALENDÁRIO DA CAMPANHA
 // =========================================
-let dadosMapaMental={nodes:[],links:[]}, dadosLore={}, dadosAnotacoes=[], timerPaginas=null, salvandoPaginas=false, revisaoPaginas=0, revisaoSalva=0;
+let dadosMapaMental={nodes:[],links:[]}, dadosLore={}, dadosAnotacoes=[], paginaAnotacoes=0, timerPaginas=null, salvandoPaginas=false, revisaoPaginas=0, revisaoSalva=0;
 const areaNos=document.getElementById("mapa-mental-nos");
 const estadoPagina=(id,msg)=>{const e=document.getElementById(id);if(e)e.textContent=msg;};
 const camposLore=()=>Array.from(document.querySelectorAll("[data-lore-campo]"));
@@ -1614,24 +1614,33 @@ async function salvarPaginasExtras(){
 }
 function renderizarAnotacoes(){
   const area=document.getElementById("anotacoes-cartoes");area.replaceChildren();
-  if(!dadosAnotacoes.length){const vazio=document.createElement("p");vazio.className="anotacoes-vazio";vazio.textContent="O caderno ainda está vazio. Sua primeira anotação pode começar acima.";area.append(vazio);return;}
-  dadosAnotacoes.forEach((nota,indice)=>{
+  const porPagina=4,total=Math.max(1,Math.ceil(dadosAnotacoes.length/porPagina));
+  paginaAnotacoes=Math.min(paginaAnotacoes,total-1);
+  const inicio=paginaAnotacoes*porPagina;
+  if(!dadosAnotacoes.length){const vazio=document.createElement("p");vazio.className="anotacoes-vazio";vazio.textContent="O caderno ainda está vazio. Sua primeira anotação pode começar acima.";area.append(vazio);}
+  dadosAnotacoes.slice(inicio,inicio+porPagina).forEach((nota,indice)=>{
     const card=document.createElement("article");card.className="cartao-anotacao";
     const titulo=document.createElement("input");titulo.maxLength=80;titulo.value=nota.titulo||"";titulo.setAttribute("aria-label","Título da anotação");
     titulo.addEventListener("input",()=>{nota.titulo=titulo.value;agendarSalvarPaginas();});
-    const texto=document.createElement("textarea");texto.maxLength=6000;texto.rows=5;texto.value=nota.texto||"";texto.placeholder="Escreva aqui...";
+    const texto=document.createElement("textarea");texto.maxLength=6000;text.value=nota.texto||"";texto.placeholder="Escreva aqui...";
     texto.addEventListener("input",()=>{nota.texto=texto.value;agendarSalvarPaginas();});
     const remover=document.createElement("button");remover.type="button";remover.textContent="Retirar página";
     remover.onclick=()=>{dadosAnotacoes=dadosAnotacoes.filter(x=>x.id!==nota.id);renderizarAnotacoes();agendarSalvarPaginas();};
-    const rodape=document.createElement("small");rodape.textContent="Registro "+String(indice+1).padStart(2,"0");
+    const rodape=document.createElement("small");rodape.textContent="Registro "+String(inicio+indice+1).padStart(2,"0");
     card.append(titulo,texto,rodape,remover);area.append(card);
   });
+  const anterior=document.getElementById("anotacoes-anterior"),proxima=document.getElementById("anotacoes-proxima");
+  anterior.disabled=paginaAnotacoes===0;proxima.disabled=paginaAnotacoes>=total-1;
+  document.getElementById("anotacoes-pagina").textContent=(paginaAnotacoes+1)+" / "+total;
 }
+document.getElementById("anotacoes-anterior").onclick=()=>{if(paginaAnotacoes>0){paginaAnotacoes--;renderizarAnotacoes();}};
+document.getElementById("anotacoes-proxima").onclick=()=>{if((paginaAnotacoes+1)*4<dadosAnotacoes.length){paginaAnotacoes++;renderizarAnotacoes();}};
 document.getElementById("form-nova-anotacao").onsubmit=e=>{
   e.preventDefault();const f=e.currentTarget;
   if(dadosAnotacoes.length>=30){alert("O caderno comporta até 30 páginas de anotações.");return;}
   const titulo=f.elements.titulo.value.trim();if(!titulo)return;
   dadosAnotacoes.push({id:crypto.randomUUID(),titulo,texto:f.elements.texto.value});
+  paginaAnotacoes=Math.floor((dadosAnotacoes.length-1)/4);
   f.reset();renderizarAnotacoes();agendarSalvarPaginas();
 };
 function desenharConexoesMapa(){
