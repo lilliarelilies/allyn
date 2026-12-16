@@ -439,6 +439,8 @@ async function carregarConteudoMestre(){
  const {data,error}=await supabaseClient.rpc("mestre_painel_conteudo",paramsMestre());
  if(error||!data)throw new Error(error?.message||"Não foi possível carregar os registros da campanha.");
  conteudoMestre=data;
+ const dataAtual=document.getElementById("data-atual-campanha");
+ if(dataAtual && document.activeElement!==dataAtual)dataAtual.value=data.data_atual||"";
  renderConteudoMestre();
 }
 function caixaConteudo(titulo,descricao,acoes=[]){
@@ -483,4 +485,14 @@ document.getElementById("form-anotacao-mestre").onsubmit=async e=>{
   const {error}=await supabaseClient.rpc("mestre_anotacao_salvar",{...paramsMestre(),p_id:null,p_titulo:f.elements.titulo.value,p_conteudo:f.elements.conteudo.value,p_categoria:f.elements.categoria.value});
   if(error)throw error;f.reset();await carregarConteudoMestre();
  }catch(err){avisoEdicao.textContent=err.message;}finally{b.disabled=false;}
+};
+
+document.getElementById("salvar-data-campanha").onclick=async()=>{
+ const campo=document.getElementById("data-atual-campanha"),status=document.getElementById("status-data-campanha");
+ if(!campo.value){status.textContent="Escolha uma data para o universo.";return;}
+ const b=document.getElementById("salvar-data-campanha");b.disabled=true;
+ try{
+  const {error}=await supabaseClient.rpc("mestre_definir_data_campanha",{...paramsMestre(),p_data:campo.value});
+  if(error)throw error;status.textContent="Data do universo atualizada.";await carregarConteudoMestre();
+ }catch(e){status.textContent=e.message;}finally{b.disabled=false;}
 };
