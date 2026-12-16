@@ -1560,69 +1560,141 @@ if(campanhaOrigem){
 // =========================================
 // PÁGINAS PESSOAIS E CALENDÁRIO DA CAMPANHA
 // =========================================
-let dadosMapaMental={nodes:[],links:[]}, timerPaginas=null, salvandoPaginas=false;
-const campoLore=document.getElementById("grimorio-lore");
-const campoAnotacoes=document.getElementById("grimorio-anotacoes");
+let dadosMapaMental={nodes:[],links:[]}, dadosLore={}, dadosAnotacoes=[], timerPaginas=null, salvandoPaginas=false, revisaoPaginas=0, revisaoSalva=0;
 const areaNos=document.getElementById("mapa-mental-nos");
 const estadoPagina=(id,msg)=>{const e=document.getElementById(id);if(e)e.textContent=msg;};
+const camposLore=()=>Array.from(document.querySelectorAll("[data-lore-campo]"));
+function lerCamposLore(){const obj={};camposLore().forEach(c=>obj[c.dataset.loreCampo]=c.value);return obj;}
+function aplicarCamposLore(valor){
+  let obj=valor;
+  if(typeof valor==="string"){try{obj=JSON.parse(valor);}catch{obj={historia:valor};}}
+  dadosLore=obj&&typeof obj==="object"?obj:{};
+  camposLore().forEach(c=>c.value=dadosLore[c.dataset.loreCampo]||"");
+}
+function lerAnotacoes(valor){
+  if(Array.isArray(valor))return valor;
+  if(typeof valor==="string"&&valor.trim()){try{const parsed=JSON.parse(valor);if(Array.isArray(parsed))return parsed;}catch{} return [{id:crypto.randomUUID(),titulo:"Anotação anterior",texto:valor}];}
+  return [];
+}
 function agendarSalvarPaginas(){
+  revisaoPaginas++;
   clearTimeout(timerPaginas);
-  estadoPagina("status-lore","Alterações pendentes…");
-  estadoPagina("status-anotacoes","Alterações pendentes…");
-  estadoPagina("status-mapa","Alterações pendentes…");
+  ["status-lore","status-anotacoes","status-mapa"].forEach(id=>estadoPagina(id,"Alterações pendentes…"));
   timerPaginas=setTimeout(salvarPaginasExtras,900);
 }
 async function salvarPaginasExtras(){
-  if(!personagemAtual||!vinculoAtual||salvandoPaginas)return;
+  if(!personagemAtual||!vinculoAtual)return;
+  if(salvandoPaginas){clearTimeout(timerPaginas);timerPaginas=setTimeout(salvarPaginasExtras,350);return;}
   salvandoPaginas=true;
+  const revisaoEnviada=revisaoPaginas;
+  const payload={
+    p_nome:personagemAtual.nome,p_vinculo:vinculoAtual,
+    p_lore:JSON.stringify(lerCamposLore()),
+    p_anotacoes:JSON.stringify(dadosAnotacoes),
+    p_mapa:JSON.parse(JSON.stringify(dadosMapaMental))
+  };
   try{
-    const {data,error}=await supabaseClient.rpc("salvar_paginas_grimorio",{
-      p_nome:personagemAtual.nome,p_vinculo:vinculoAtual,
-      p_lore:campoLore.value,p_anotacoes:campoAnotacoes.value,p_mapa:dadosMapaMental
-    });
+    const {data,error}=await supabaseClient.rpc("salvar_paginas_grimorio",payload);
     if(error||!data?.ok)throw new Error(data?.erro||error?.message||"Falha ao salvar.");
-    for(const id of ["status-lore","status-anotacoes","status-mapa"])estadoPagina(id,"Salvo.");
+    revisaoSalva=Math.max(revisaoSalva,revisaoEnviada);
+    if(revisaoSalva===revisaoPaginas)
+      ["status-lore","status-anotacoes","status-mapa"].forEach(id=>estadoPagina(id,"Salvo automaticamente."));
   }catch(e){
-    for(const id of ["status-lore","status-anotacoes","status-mapa"])estadoPagina(id,"Não foi possível salvar. Suas alterações continuam nesta página.");
+    ["status-lore","status-anotacoes","status-mapa"].forEach(id=>estadoPagina(id,"Não foi possível salvar. As alterações serão tentadas novamente."));
     console.error("Erro ao salvar páginas do grimório:",e);
-  }finally{salvandoPaginas=false;}
+  }finally{
+    salvandoPaginas=false;
+    if(revisaoSalva<revisaoPaginas){
+      clearTimeout(timerPaginas);
+      timerPaginas=setTimeout(salvarPaginasExtras,250);
+    }
+  }
+}
+function renderizarAnotacoes(){
+  const area=document.getElementById("anotacoes-cartoes");area.replaceChildren();
+  if(!dadosAnotacoes.length){const vazio=document.createElement("p");vazio.className="anotacoes-vazio";vazio.textContent="O caderno ainda está vazio. Sua primeira anotação pode começar acima.";area.append(vazio);return;}
+  dadosAnotacoes.forEach((nota,indice)=>{
+    const card=document.createElement("article");card.className="cartao-anotacao";
+    const titulo=document.createElement("input");titulo.maxLength=80;titulo.value=nota.titulo||"";titulo.setAttribute("aria-label","Título da anotação");
+    titulo.addEventListener("input",()=>{nota.titulo=titulo.value;agendarSalvarPaginas();});
+    const texto=document.createElement("textarea");texto.maxLength=6000;texto.rows=5;texto.value=nota.texto||"";texto.placeholder="Escreva aqui...";
+    texto.addEventListener("input",()=>{nota.texto=texto.value;agendarSalvarPaginas();});
+    const remover=document.createElement("button");remover.type="button";remover.textContent="Retirar página";
+    remover.onclick=()=>{dadosAnotacoes=dadosAnotacoes.filter(x=>x.id!==nota.id);renderizarAnotacoes();agendarSalvarPaginas();};
+    const rodape=document.createElement("small");rodape.textContent="Registro "+String(indice+1).padStart(2,"0");
+    card.append(titulo,texto,rodape,remover);area.append(card);
+  });
+}
+document.getElementById("form-nova-anotacao").onsubmit=e=>{
+  e.preventDefault();const f=e.currentTarget;
+  if(dadosAnotacoes.length>=30){alert("O caderno comporta até 30 páginas de anotações.");return;}
+  const titulo=f.elements.titulo.value.trim();if(!titulo)return;
+  dadosAnotacoes.push({id:crypto.randomUUID(),titulo,texto:f.elements.texto.value});
+  f.reset();renderizarAnotacoes();agendarSalvarPaginas();
+};
+function desenharConexoesMapa(){
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.classList.add("linhas-mapa-mental");
+  svg.setAttribute("aria-hidden","true");
+  svg.style.width=areaNos.scrollWidth+"px";svg.style.height=areaNos.scrollHeight+"px";
+  const base=areaNos.getBoundingClientRect();
+  dadosMapaMental.links.forEach(l=>{
+    const a=areaNos.querySelector('[data-no-id="'+l.from+'"]'),b=areaNos.querySelector('[data-no-id="'+l.to+'"]');
+    if(!a||!b)return;
+    const ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect();
+    const x1=ra.left-base.left+areaNos.scrollLeft+ra.width/2;
+    const y1=ra.top-base.top+areaNos.scrollTop+ra.height/2;
+    const x2=rb.left-base.left+areaNos.scrollLeft+rb.width/2;
+    const y2=rb.top-base.top+areaNos.scrollTop+rb.height/2;
+    const linha=document.createElementNS("http://www.w3.org/2000/svg","line");
+    linha.setAttribute("x1",x1);linha.setAttribute("y1",y1);linha.setAttribute("x2",x2);linha.setAttribute("y2",y2);
+    linha.setAttribute("stroke","rgba(142,101,35,.78)");linha.setAttribute("stroke-width","2.5");linha.setAttribute("stroke-dasharray","6 4");
+    svg.append(linha);
+  });
+  areaNos.prepend(svg);
 }
 function renderizarMapaMental(){
   areaNos.replaceChildren();
-  if(!dadosMapaMental.nodes.length){const vazio=document.createElement("p");vazio.textContent="Seu mapa ainda está vazio. Adicione a primeira informação acima.";areaNos.append(vazio);return;}
-  dadosMapaMental.nodes.forEach((no,index)=>{
-    const card=document.createElement("article");card.className="no-mapa";
-    const titulo=document.createElement("input");titulo.maxLength=80;titulo.value=no.titulo;titulo.setAttribute("aria-label","Título da informação");
-    titulo.onchange=()=>{no.titulo=titulo.value.trim();agendarSalvarPaginas();};
-    const descricao=document.createElement("textarea");descricao.maxLength=500;descricao.rows=3;descricao.value=no.descricao||"";descricao.placeholder="Detalhes";
-    descricao.onchange=()=>{no.descricao=descricao.value;agendarSalvarPaginas();};
+  if(!dadosMapaMental.nodes.length){const vazio=document.createElement("p");vazio.className="mapa-vazio";vazio.textContent="Seu mapa ainda está vazio. Adicione a primeira informação acima.";areaNos.append(vazio);return;}
+  dadosMapaMental.nodes.forEach(no=>{
+    const card=document.createElement("article");card.className="no-mapa "+(no.tipo==="anotacao"?"no-mapa-anotacao":"");card.dataset.noId=no.id;
+    const selo=document.createElement("small");selo.className="tipo-no-mapa";selo.textContent=no.tipo==="anotacao"?"✎ Anotação":"✦ Informação";
+    const titulo=document.createElement("input");titulo.maxLength=80;titulo.value=no.titulo||"";titulo.setAttribute("aria-label","Título do elemento");
+    titulo.addEventListener("input",()=>{no.titulo=titulo.value;agendarSalvarPaginas();});
+    const descricao=document.createElement("textarea");descricao.maxLength=500;descricao.rows=3;descricao.value=no.descricao||"";descricao.placeholder=no.tipo==="anotacao"?"Escreva sua anotação...":"Detalhes, pistas e relações...";
+    descricao.addEventListener("input",()=>{no.descricao=descricao.value;agendarSalvarPaginas();});
     const conexoes=document.createElement("div");conexoes.className="conexoes-mapa";
-    const select=document.createElement("select");select.setAttribute("aria-label","Conectar a outra informação");select.add(new Option("Conectar a…",""));
-    dadosMapaMental.nodes.filter(x=>x.id!==no.id).forEach(x=>select.add(new Option(x.titulo,x.id)));
+    const select=document.createElement("select");select.setAttribute("aria-label","Conectar a outra informação");select.add(new Option("Traçar linha até…",""));
+    dadosMapaMental.nodes.filter(x=>x.id!==no.id).forEach(x=>select.add(new Option(x.titulo||"Sem título",x.id)));
     const conectar=document.createElement("button");conectar.type="button";conectar.textContent="Conectar";
     conectar.disabled=dadosMapaMental.nodes.length<2;
     conectar.onclick=()=>{if(select.value&&!dadosMapaMental.links.some(l=>(l.from===no.id&&l.to===select.value)||(l.to===no.id&&l.from===select.value))){dadosMapaMental.links.push({from:no.id,to:select.value});agendarSalvarPaginas();renderizarMapaMental();}};
     conexoes.append(select,conectar);
     const ligacoes=dadosMapaMental.links.filter(l=>l.from===no.id||l.to===no.id).map(l=>dadosMapaMental.nodes.find(x=>x.id===(l.from===no.id?l.to:l.from))?.titulo).filter(Boolean);
-    const ligados=document.createElement("small");ligados.textContent=ligacoes.length?"Conectado a: "+ligacoes.join(" · "):"Sem conexões";
-    const remover=document.createElement("button");remover.type="button";remover.textContent="Remover";remover.onclick=()=>{dadosMapaMental.nodes=dadosMapaMental.nodes.filter(x=>x.id!==no.id);dadosMapaMental.links=dadosMapaMental.links.filter(l=>l.from!==no.id&&l.to!==no.id);renderizarMapaMental();agendarSalvarPaginas();};
-    card.append(titulo,descricao,conexoes,ligados,remover);areaNos.append(card);
+    const ligados=document.createElement("small");ligados.className="legenda-conexoes";ligados.textContent=ligacoes.length?"Linhas ligadas a: "+ligacoes.join(" · "):"Ainda sem ligações";
+    const remover=document.createElement("button");remover.type="button";remover.textContent="Remover elemento";
+    remover.onclick=()=>{dadosMapaMental.nodes=dadosMapaMental.nodes.filter(x=>x.id!==no.id);dadosMapaMental.links=dadosMapaMental.links.filter(l=>l.from!==no.id&&l.to!==no.id);renderizarMapaMental();agendarSalvarPaginas();};
+    card.append(selo,titulo,descricao,conexoes,ligados,remover);areaNos.append(card);
   });
+  desenharConexoesMapa();
 }
 document.getElementById("form-no-mapa").onsubmit=e=>{
   e.preventDefault();const f=e.currentTarget;
-  if(dadosMapaMental.nodes.length>=100){alert("O mapa mental permite até 100 informações.");return;}
-  dadosMapaMental.nodes.push({id:crypto.randomUUID(),titulo:f.elements.titulo.value.trim(),descricao:f.elements.descricao.value});
+  if(dadosMapaMental.nodes.length>=100){alert("O mapa mental permite até 100 elementos.");return;}
+  dadosMapaMental.nodes.push({id:crypto.randomUUID(),titulo:f.elements.titulo.value.trim(),descricao:f.elements.descricao.value,tipo:f.elements.tipo.value||"informacao"});
   f.reset();renderizarMapaMental();agendarSalvarPaginas();
 };
-campoLore.addEventListener("input",agendarSalvarPaginas);
-campoAnotacoes.addEventListener("input",agendarSalvarPaginas);
+camposLore().forEach(c=>c.addEventListener("input",agendarSalvarPaginas));
 async function carregarPaginasExtras(){
   if(!personagemAtual||!vinculoAtual)return;
   const {data,error}=await supabaseClient.rpc("carregar_paginas_grimorio",{p_nome:personagemAtual.nome,p_vinculo:vinculoAtual});
   if(error||!data?.ok)throw new Error(data?.erro||error?.message||"Não foi possível carregar as páginas.");
-  campoLore.value=data.lore||"";campoAnotacoes.value=data.anotacoes||"";
-  dadosMapaMental=data.mapa||{nodes:[],links:[]};renderizarMapaMental();
+  aplicarCamposLore(data.lore||"");
+  dadosAnotacoes=lerAnotacoes(data.anotacoes||"");renderizarAnotacoes();
+  dadosMapaMental=data.mapa||{nodes:[],links:[]};
+  dadosMapaMental.nodes=(dadosMapaMental.nodes||[]).map(n=>({...n,tipo:n.tipo||"informacao"}));
+  dadosMapaMental.links=dadosMapaMental.links||[];
+  renderizarMapaMental();
   await carregarCalendarioGrimorio();
 }
 async function carregarCalendarioGrimorio(){
