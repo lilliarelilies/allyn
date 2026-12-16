@@ -1601,10 +1601,16 @@ function agendarSalvarPaginas(){
 }
 async function salvarPaginasExtras(){
   if(!personagemAtual||!vinculoAtual)return;
+  if(!personagemAtual.id){
+    ["status-lore","status-anotacoes","status-mapa"].forEach(id=>estadoPagina(id,"Não foi possível identificar esta ficha. Reabra o grimório."));
+    console.error("[Allyn] Salvamento interrompido: personagemAtual.id ausente.",personagemAtual);
+    return;
+  }
   if(salvandoPaginas){clearTimeout(timerPaginas);timerPaginas=setTimeout(salvarPaginasExtras,350);return;}
   salvandoPaginas=true;
   const revisaoEnviada=revisaoPaginas;
   const payload={
+    p_personagem_id:personagemAtual.id,
     p_nome:personagemAtual.nome,p_vinculo:vinculoAtual,
     p_lore:JSON.stringify(lerCamposLore()),
     p_anotacoes:JSON.stringify(dadosAnotacoes),
@@ -1612,7 +1618,7 @@ async function salvarPaginasExtras(){
   };
   let falhou=false;
   try{
-    const {data,error}=await supabaseClient.rpc("salvar_paginas_grimorio",payload);
+    const {data,error}=await supabaseClient.rpc("salvar_paginas_grimorio_por_id",payload);
     if(error||!data?.ok)throw new Error(data?.erro||error?.message||"Falha ao salvar.");
     const chaveRascunho=chaveRascunhoAnotacoes();if(chaveRascunho)localStorage.removeItem(chaveRascunho);
     revisaoSalva=Math.max(revisaoSalva,revisaoEnviada);
@@ -1718,7 +1724,8 @@ document.getElementById("form-no-mapa").onsubmit=e=>{
 camposLore().forEach(c=>c.addEventListener("input",agendarSalvarPaginas));
 async function carregarPaginasExtras(){
   if(!personagemAtual||!vinculoAtual)return;
-  const {data,error}=await supabaseClient.rpc("carregar_paginas_grimorio",{p_nome:personagemAtual.nome,p_vinculo:vinculoAtual});
+  if(!personagemAtual.id)throw new Error("A ficha carregada não possui identificador. Não é seguro carregar ou salvar páginas.");
+  const {data,error}=await supabaseClient.rpc("carregar_paginas_grimorio_por_id",{p_personagem_id:personagemAtual.id,p_nome:personagemAtual.nome,p_vinculo:vinculoAtual});
   if(error||!data?.ok)throw new Error(data?.erro||error?.message||"Não foi possível carregar as páginas.");
   aplicarCamposLore(data.lore||"");
   dadosAnotacoes=lerAnotacoes(data.anotacoes??"");
