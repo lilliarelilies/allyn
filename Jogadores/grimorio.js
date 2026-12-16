@@ -1593,6 +1593,7 @@ async function salvarPaginasExtras(){
     p_anotacoes:JSON.stringify(dadosAnotacoes),
     p_mapa:JSON.parse(JSON.stringify(dadosMapaMental))
   };
+  let falhou=false;
   try{
     const {data,error}=await supabaseClient.rpc("salvar_paginas_grimorio",payload);
     if(error||!data?.ok)throw new Error(data?.erro||error?.message||"Falha ao salvar.");
@@ -1600,11 +1601,12 @@ async function salvarPaginasExtras(){
     if(revisaoSalva===revisaoPaginas)
       ["status-lore","status-anotacoes","status-mapa"].forEach(id=>estadoPagina(id,"Salvo automaticamente."));
   }catch(e){
-    ["status-lore","status-anotacoes","status-mapa"].forEach(id=>estadoPagina(id,"Não foi possível salvar. As alterações serão tentadas novamente."));
+    falhou=true;
+    ["status-lore","status-anotacoes","status-mapa"].forEach(id=>estadoPagina(id,"Falha ao salvar. Uma nova edição tentará novamente."));
     console.error("Erro ao salvar páginas do grimório:",e);
   }finally{
     salvandoPaginas=false;
-    if(revisaoSalva<revisaoPaginas){
+    if(!falhou && revisaoSalva<revisaoPaginas){
       clearTimeout(timerPaginas);
       timerPaginas=setTimeout(salvarPaginasExtras,250);
     }
