@@ -3325,3 +3325,62 @@ input{
 .livro .pagina-calendario { z-index:3; }
 .livro .pagina-missoes { z-index:2; }
 .pagina-extra .voltar-pagina-livro { display:none!important; }
+
+
+/* Ajustes finais de acabamento e comportamento responsivo das folhas novas. */
+.no-mapa input {
+    padding:2px 0 7px;
+    border-bottom:1px solid rgba(112,32,0,.35);
+    background:transparent;
+    color:var(--ouro-escuro);
+    font:1.12rem "Kings",serif;
+}
+.no-mapa textarea {
+    min-height:64px;
+    padding:8px 0;
+    border:0;
+    border-top:1px solid rgba(112,32,0,.15);
+    background:transparent;
+    color:var(--marrom-placa);
+    font:.9rem/1.55 "Metamorphous",serif;
+    resize:vertical;
+}
+.no-mapa small { color:var(--ouro-escuro); font:.72rem "Metamorphous",serif; }
+.no-mapa button:disabled { opacity:.4; cursor:not-allowed; }
+.pagina-extra .canto-virar-lore,
+.pagina-extra .canto-virar-anotacoes,
+.pagina-extra .canto-virar-mapa,
+.pagina-extra .canto-virar-calendario,
+.pagina-extra .canto-virar-missoes { z-index:10; }
+@media (max-width:899px), (pointer:coarse) and (max-width:1200px) {
+    .livro[data-mobile-pagina="lore"] .pagina-lore,
+    .livro[data-mobile-pagina="anotacoes"] .pagina-anotacoes,
+    .livro[data-mobile-pagina="mapa"] .pagina-mapa,
+    .livro[data-mobile-pagina="calendario"] .pagina-calendario,
+    .livro[data-mobile-pagina="missoes"] .pagina-missoes {
+        display:flex;
+        position:relative;
+        inset:auto;
+        width:100%;
+        min-height:calc(100dvh - 92px);
+        height:auto;
+        overflow:visible;
+        box-sizing:border-box;
+        padding:28px 20px 24px;
+    }
+    .pagina-extra .cabecalho-folha { margin-bottom:20px; }
+    .pagina-extra .conteudo-escrita { min-height:58vh; }
+    .pagina-extra .conteudo-escrita textarea { min-height:50vh; }
+    .pagina-extra>.navegacao-folha {
+        position:relative;
+        left:auto;
+        right:auto;
+        bottom:auto;
+        margin:20px 0 0;
+    }
+    .pagina-extra .status-paginas { text-align:center; }
+    .pagina-extra .form-no-mapa { width:100%; padding:12px; }
+    .pagina-extra .mapa-mental-nos { width:100%; }
+    .pagina-extra .moldura-extra { inset:8px; }
+    .pagina-extra .moldura-extra::before { inset:4px; }
+}
