@@ -357,6 +357,7 @@ if (vinculo) {
 
         vinculo.disabled = true;
 
+        let etapaVinculo = "validar o vínculo";
         try {
 
             let data;
@@ -404,6 +405,7 @@ if (vinculo) {
                 return;
             }
 
+            etapaVinculo = "guardar o acesso temporário";
             // Guarda o vínculo apenas nesta aba, por 30 minutos, para evitar redigitá-lo em um F5.
             localStorage.setItem(CHAVE_VINCULO_TEMPORARIO, JSON.stringify({
                 nome: nomePersonagem,
@@ -416,6 +418,7 @@ if (vinculo) {
             // PERSONAGEM CARREGADO
             // =====================================
 
+            etapaVinculo = "carregar a ficha";
             const ficha = await supabaseClient.rpc("carregar_ficha",
             {
                 p_nome:nomePersonagem,
@@ -437,10 +440,13 @@ if (vinculo) {
             localStorage.setItem(CHAVE_ULTIMO_PERSONAGEM, personagemAtual.nome);
 
             // Mantém capa e ficha sincronizadas com o registro do Supabase.
+            etapaVinculo = "preparar as páginas extras (Lore, Anotações, Mapa e Calendário)";
+            await carregarPaginasExtras();
+            etapaVinculo = "carregar habilidades";
+            await carregarHabilidades();
+            etapaVinculo = "abrir o grimório";
             atualizarCapa(personagemAtual);
             preencherFichaPersonagem(personagemAtual);
-            await carregarPaginasExtras();
-            await carregarHabilidades();
             if (DEBUG) {
 
                 console.log(
@@ -465,7 +471,7 @@ if (vinculo) {
 
             console.error("Erro no vínculo:", erro);
 
-            alert("Ocorreu um erro ao comunicar com o Supabase.");
+            alert("Falha ao " + etapaVinculo + ": " + (erro?.message || "erro desconhecido") + ". Consulte o console para detalhes.");
 
         } finally {
 
