@@ -1451,6 +1451,20 @@ if(campanhaOrigem){
                 location.replace(voltar.href);
             }
         })();
+    } else if(personagemOrigem){
+        (async()=>{
+            try{
+                const {data,error}=await supabaseClient.rpc("meus_grimorios",{p_token:localStorage.getItem("allyn_conta_sessao")});
+                const p=(data||[]).find(x=>x.id===personagemOrigem);
+                if(error||!p)throw new Error("Grimório não encontrado na sua biblioteca.");
+                nome.value=p.nome;nome.readOnly=true;
+                await carregarDadosCapa(p.nome);
+                criandoPersonagem=false;
+                tituloPopup.textContent="Confirmar Vínculo";
+                textoPopup.textContent="Digite seu vínculo para abrir seu grimório.";
+                overlay.style.display="flex";vinculo.value="";vinculo.focus();
+            }catch(e){alert(e.message);location.replace("biblioteca.html");}
+        })();
     }
 }
 
