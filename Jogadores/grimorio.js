@@ -128,7 +128,26 @@ const parametrosCampanha = new URLSearchParams(location.search);
 const campanhaOrigem = parametrosCampanha.get("campanha");
 const personagemOrigem = parametrosCampanha.get("personagem");
 const criarNovoGrimorio = parametrosCampanha.get("novo") === "1";
-const ultimoPersonagemSalvo = criarNovoGrimorio || personagemOrigem ? null : localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM);
+function lerAcessoTemporario(){
+    try {
+        const acesso=JSON.parse(localStorage.getItem(CHAVE_VINCULO_TEMPORARIO)||"null");
+        if(!acesso || Number(acesso.expiraEm)<=Date.now()){
+            if(acesso)localStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+            return null;
+        }
+        return acesso;
+    } catch {
+        localStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+        return null;
+    }
+}
+const acessoInicial=lerAcessoTemporario();
+// Links vindos da campanha carregam o ID na URL. Só restaura a sessão se o ID
+// salvo for exatamente o mesmo, em vez de descartar a sessão por existir esse parâmetro.
+const ultimoPersonagemSalvo = criarNovoGrimorio ? null
+    : personagemOrigem
+        ? (acessoInicial?.personagemId===personagemOrigem ? acessoInicial.nome : null)
+        : localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM);
 
 if (ultimoPersonagemSalvo && nome) {
     nome.value = ultimoPersonagemSalvo;
@@ -377,6 +396,7 @@ if (vinculo) {
             // Guarda o vínculo apenas nesta aba, por 30 minutos, para evitar redigitá-lo em um F5.
             localStorage.setItem(CHAVE_VINCULO_TEMPORARIO, JSON.stringify({
                 nome: nomePersonagem,
+                personagemId: data.id || null,
                 vinculo: vinculoPersonagem,
                 expiraEm: Date.now() + DURACAO_VINCULO_TEMPORARIO
             }));
@@ -438,17 +458,12 @@ if (vinculo) {
 
 }
 
-// Restaura automaticamente o grimório após F5 enquanto o vínculo temporário estiver válido.
+// Restaura o grimório após F5 por 30 minutos, inclusive nos links de campanha.
 if (ultimoPersonagemSalvo && nome) {
-    try {
-        const acesso = JSON.parse(localStorage.getItem(CHAVE_VINCULO_TEMPORARIO) || "null");
-        if (acesso && acesso.nome === ultimoPersonagemSalvo && Number(acesso.expiraEm) > Date.now()) {
-            setTimeout(() => nome.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })), 0);
-        } else if (acesso) {
-            localStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
-        }
-    } catch {
-        localStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+    const acesso=lerAcessoTemporario();
+    const personagemCompativel=!personagemOrigem || acesso?.personagemId===personagemOrigem;
+    if(acesso && acesso.nome===ultimoPersonagemSalvo && personagemCompativel){
+        setTimeout(()=>nome.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})),0);
     }
 }
 
