@@ -14,7 +14,7 @@
                 <nav class="acessos">
                     <button type="button" id="acesso-campanha">Entrar em campanha</button>
                     <a href="../Jogadores/biblioteca.html">Meus grimórios</a>
-                    <a href="../Mestre/campanhas.html" id="acesso-mestre">Área do mestre</a>
+                    <a href="../Mestre/index.html" id="acesso-mestre">Área do mestre</a>
                     <button type="button" id="minha-conta">Minha conta</button>
                 </nav>
                 <p>Selecione uma campanha para abrir sua mesa.</p>
@@ -72,7 +72,7 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../supabase.js"></script>
         <dialog id="senha-mestre"><form id="form-senha"><h2>Área do mestre</h2><label>Senha pessoal <input name="senha" type="password" minlength="8" required></label><p>Se for seu primeiro acesso, esta será sua senha de mestre.</p><p id="erro-senha" role="status"></p><button type="submit">Acessar</button><button type="button" id="cancelar-senha">Cancelar</button></form></dialog>
-        <script src="sistema.js?v=20261216-biblioteca"></script>
+        <script src="sistema.js?v=20261216-painel-mestre"></script>
         <script>
         (() => {
             const dialog=document.querySelector("#login-mestre"), form=document.querySelector("#form-mestre"), aviso=document.querySelector("#erro-mestre"), area=document.querySelector("#area-campanhas");
@@ -111,7 +111,7 @@
                     sessionStorage.setItem("allyn_mestre_sessao",data.token);
                     f.reset();
                     md.close();
-                    if(window.acaoMestre){const acao=window.acaoMestre;window.acaoMestre=null;acao();}else {carregarCampanhas();}
+                    if(window.acaoMestre){const acao=window.acaoMestre;window.acaoMestre=null;acao();}else {location.href="../Mestre/index.html";}
                 }catch(error){document.querySelector("#erro-senha").textContent=(error.code==="23505"?"Já existe um perfil de mestre. Entre em contato com a administração.":error.message==="Senha inválida"?"Senha inválida":"Não foi possível acessar a área do mestre.");}
                 finally{b.disabled=false;}
             };
