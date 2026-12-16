@@ -3,7 +3,7 @@ console.log("Allyn RPG iniciado!");
 
 // randomUUID só existe em contextos seguros (HTTPS/localhost). O domínio ainda pode abrir em HTTP.
 function gerarIdLocal(){
-    if(window.crypto && typeof window.crypto.randomUUID==="function") return window.gerarIdLocal();
+    if(window.crypto && typeof window.crypto.randomUUID==="function") return window.crypto.randomUUID.call(window.crypto);
     return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
         const r=Math.floor(Math.random()*16);
         return (c==="x"?r:(r&3|8)).toString(16);
