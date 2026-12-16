@@ -3082,3 +3082,13 @@ input{
 @media(max-width:899px), (pointer:coarse) and (max-width:1200px) {
     .voltar-pagina-livro { min-height:40px; font-size:1rem; }
 }
+
+@media(min-width:900px) and (pointer:fine) {
+    .pagina-classe > .voltar-pagina-livro,
+    .pagina-ficha > .voltar-pagina-livro,
+    .pagina-extra > .voltar-pagina-livro {
+        position:absolute;
+        top:18px;
+        left:24px;
+    }
+}
