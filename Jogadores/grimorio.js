@@ -1597,7 +1597,7 @@ function agendarSalvarPaginas(){
   revisaoPaginas++;
   clearTimeout(timerPaginas);
   ["status-lore","status-anotacoes","status-mapa"].forEach(id=>estadoPagina(id,"Alterações pendentes…"));
-  timerPaginas=setTimeout(salvarPaginasExtras,900);
+  timerPaginas=setTimeout(salvarPaginasExtras,350);
 }
 async function salvarPaginasExtras(){
   if(!personagemAtual||!vinculoAtual)return;
@@ -1620,7 +1620,11 @@ async function salvarPaginasExtras(){
   try{
     const {data,error}=await supabaseClient.rpc("salvar_paginas_grimorio_por_id",payload);
     if(error||!data?.ok)throw new Error(data?.erro||error?.message||"Falha ao salvar.");
-    const chaveRascunho=chaveRascunhoAnotacoes();if(chaveRascunho)localStorage.removeItem(chaveRascunho);
+    const chaveRascunho=chaveRascunhoAnotacoes();
+     // Só apaga o rascunho se esta gravação contém a versão mais recente.
+     if(chaveRascunho && revisaoEnviada===revisaoPaginas){
+       try{localStorage.removeItem(chaveRascunho);}catch(e){console.warn("Não foi possível limpar o rascunho local.",e);}
+     }
     revisaoSalva=Math.max(revisaoSalva,revisaoEnviada);
     if(revisaoSalva===revisaoPaginas)
       ["status-lore","status-anotacoes","status-mapa"].forEach(id=>estadoPagina(id,"Salvo automaticamente."));
@@ -1667,7 +1671,12 @@ document.getElementById("form-nova-anotacao").onsubmit=e=>{
   const titulo=f.elements.titulo.value.trim();if(!titulo)return;
   dadosAnotacoes.push({id:crypto.randomUUID(),titulo,texto:f.elements.texto.value});
   paginaAnotacoes=Math.floor((dadosAnotacoes.length-1)/4);
-  f.reset();renderizarAnotacoes();agendarSalvarPaginas();
+  f.reset();
+  renderizarAnotacoes();
+  agendarSalvarPaginas();
+  // A criação de uma anotação é persistida imediatamente, sem depender do debounce.
+  clearTimeout(timerPaginas);
+  salvarPaginasExtras();
 };
 function desenharConexoesMapa(){
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -1731,8 +1740,19 @@ async function carregarPaginasExtras(){
   dadosAnotacoes=lerAnotacoes(data.anotacoes??"");
   console.info("[Allyn] Anotações carregadas do grimório:",dadosAnotacoes.length);
   const chaveRascunho=chaveRascunhoAnotacoes();
-  if(!dadosAnotacoes.length&&chaveRascunho){
-    try{const rascunho=localStorage.getItem(chaveRascunho);if(rascunho){const recuperado=lerAnotacoes(rascunho);if(recuperado.length){dadosAnotacoes=recuperado;agendarSalvarPaginas();}}}catch(e){console.warn("Falha ao recuperar rascunho local.",e);}
+  if(chaveRascunho){
+    // Um rascunho local pode conter uma edição mais recente que a última resposta do servidor.
+    try{
+      const rascunho=localStorage.getItem(chaveRascunho);
+      if(rascunho){
+        const recuperado=lerAnotacoes(rascunho);
+        if(recuperado.length && JSON.stringify(recuperado)!==JSON.stringify(dadosAnotacoes)){
+          dadosAnotacoes=recuperado;
+          console.warn("[Allyn] Recuperando anotações locais ainda não confirmadas pelo servidor.");
+          agendarSalvarPaginas();
+        }
+      }
+    }catch(e){console.warn("Falha ao recuperar rascunho local.",e);}
   }
   renderizarAnotacoes();
   requestAnimationFrame(()=>renderizarAnotacoes());
