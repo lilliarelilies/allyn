@@ -13,7 +13,7 @@ document.querySelector("#acesso-campanha").onclick=()=>{
 formEntrada.elements.codigo.addEventListener("input",e=>{
     e.target.value=e.target.value.toUpperCase();
 });
-function comMestre(acao){window.acaoMestre=acao;document.querySelector("#senha-mestre").showModal();}
+function comMestre(acao){acao();}
 async function carregarCampanhas(){
  const {data,error}=await supabaseClient.rpc("minhas_campanhas",{p_token:tokenConta()});
  grade.replaceChildren();
@@ -34,6 +34,6 @@ async function carregarCampanhas(){
  }
 }
 document.querySelector("#cancelar").onclick=()=>nova.close();
-form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector("button[type=submit]");b.disabled=true;try{const {error}=await supabaseClient.rpc("criar_campanha",{p_token:tokenConta(),p_mestre_token:sessionStorage.getItem("allyn_mestre_sessao"),p_nome:form.elements.nome.value,p_descricao:form.elements.descricao.value,p_codigo:form.elements.codigo.value});if(error)throw error;nova.close();await carregarCampanhas();}catch(e){alert(e.message);}finally{b.disabled=false;}};
+form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector("button[type=submit]");b.disabled=true;try{const {error}=await supabaseClient.rpc("criar_campanha",{p_token:tokenConta(),p_mestre_token:null,p_nome:form.elements.nome.value,p_descricao:form.elements.descricao.value,p_codigo:form.elements.codigo.value});if(error)throw error;nova.close();await carregarCampanhas();}catch(e){alert(e.message);}finally{b.disabled=false;}};
 document.querySelector("#form-entrada").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button[type=submit]");b.disabled=true;avisoEntrada.textContent="";try{const {data,error}=await supabaseClient.rpc("entrar_campanha",{p_token:tokenConta(),p_codigo:f.elements.codigo.value.trim().toUpperCase()});if(error)throw error;if(!data)throw new Error("Código inválido ou limite de tentativas atingido. Aguarde 15 minutos se necessário.");entrada.close();location.href="../Jogadores/campanha.html?campanha="+encodeURIComponent(data);}catch(e){avisoEntrada.textContent=e.message;}finally{b.disabled=false;}};
 
