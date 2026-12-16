@@ -416,6 +416,7 @@ gerarCodigo.onclick = async () => {
 
 async function iniciar(){
     await lerMonitor(true);
+    await carregarConteudoMestre();
     iniciado=true;
     avisoEdicao.textContent="";
     document.querySelector("main").hidden=false;
@@ -427,3 +428,59 @@ async function iniciar(){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&iniciado&&!salvando)lerMonitor().catch(()=>{});});
 iniciar().catch(()=>{alert("Selecione uma campanha e desbloqueie a área do mestre.");location.replace("../sistema/sistema.html");});
+
+
+// =========================================
+// CALENDÁRIO, NPCs E ANOTAÇÕES DA CAMPANHA
+// =========================================
+let conteudoMestre={eventos:[],npcs:[],anotacoes:[]}, editandoConteudo=null;
+const paramsMestre=()=>({p_token:localStorage.getItem("allyn_conta_sessao"),p_mestre_token:sessionStorage.getItem("allyn_mestre_sessao"),p_campanha:campanha});
+async function carregarConteudoMestre(){
+ const {data,error}=await supabaseClient.rpc("mestre_painel_conteudo",paramsMestre());
+ if(error||!data)throw new Error(error?.message||"Não foi possível carregar os registros da campanha.");
+ conteudoMestre=data;
+ renderConteudoMestre();
+}
+function caixaConteudo(titulo,descricao,acoes=[]){
+ const card=elemento("article","","registro-conteudo");card.append(elemento("h3",titulo));
+ if(descricao)card.append(elemento("p",descricao));
+ const botoes=elemento("div","","acoes-registro");acoes.forEach(a=>botoes.append(botao(a.label,a.fn)));
+ if(acoes.length)card.append(botoes);return card;
+}
+function renderConteudoMestre(){
+ const eventos=document.getElementById("lista-eventos-mestre"),npcs=document.getElementById("lista-npcs-mestre"),notas=document.getElementById("lista-anotacoes-mestre");
+ eventos.replaceChildren();npcs.replaceChildren();notas.replaceChildren();
+ conteudoMestre.eventos.forEach(e=>eventos.append(caixaConteudo(e.titulo,e.data_evento+" · "+e.categoria+" · "+e.status+(e.visivel?" · visível aos jogadores":" · privado"),[ {label:"Excluir",fn:()=>excluirConteudo("mestre_evento_excluir",e.id)} ])));
+ conteudoMestre.npcs.forEach(n=>npcs.append(caixaConteudo(n.nome+" · "+n.tipo,n.descricao+"\n"+(n.anotacoes||""),[{label:"Excluir",fn:()=>excluirConteudo("mestre_npc_excluir",n.id)}])));
+ conteudoMestre.anotacoes.forEach(a=>notas.append(caixaConteudo(a.titulo+" · "+a.categoria,a.conteudo,[{label:"Excluir",fn:()=>excluirConteudo("mestre_anotacao_excluir",a.id)}])));
+ if(!eventos.children.length)eventos.append(elemento("p","Nenhum evento cadastrado.","nota-ferramenta"));
+ if(!npcs.children.length)npcs.append(elemento("p","Nenhum NPC ou inimigo cadastrado.","nota-ferramenta"));
+ if(!notas.children.length)notas.append(elemento("p","Nenhuma anotação cadastrada.","nota-ferramenta"));
+}
+async function excluirConteudo(rpc,id){
+ if(!confirm("Excluir este registro?"))return;
+ const {error}=await supabaseClient.rpc(rpc,{...paramsMestre(),p_id:id});
+ if(error){avisoEdicao.textContent=error.message;return;}
+ await carregarConteudoMestre();
+}
+document.getElementById("form-evento-mestre").onsubmit=async e=>{
+ e.preventDefault();const f=e.currentTarget,b=f.querySelector("button[type=submit]");b.disabled=true;
+ try{
+  const {error}=await supabaseClient.rpc("mestre_evento_salvar",{...paramsMestre(),p_id:null,p_titulo:f.elements.titulo.value,p_descricao:f.elements.descricao.value,p_data:f.elements.data.value,p_categoria:f.elements.categoria.value,p_status:f.elements.status.value,p_visivel:f.elements.visivel.checked});
+  if(error)throw error;f.reset();f.elements.visivel.checked=true;await carregarConteudoMestre();
+ }catch(err){avisoEdicao.textContent=err.message;}finally{b.disabled=false;}
+};
+document.getElementById("form-npc-mestre").onsubmit=async e=>{
+ e.preventDefault();const f=e.currentTarget,b=f.querySelector("button[type=submit]");b.disabled=true;
+ try{
+  const {error}=await supabaseClient.rpc("mestre_npc_salvar",{...paramsMestre(),p_id:null,p_nome:f.elements.nome.value,p_tipo:f.elements.tipo.value,p_descricao:f.elements.descricao.value,p_atributos:{},p_anotacoes:f.elements.anotacoes.value});
+  if(error)throw error;f.reset();await carregarConteudoMestre();
+ }catch(err){avisoEdicao.textContent=err.message;}finally{b.disabled=false;}
+};
+document.getElementById("form-anotacao-mestre").onsubmit=async e=>{
+ e.preventDefault();const f=e.currentTarget,b=f.querySelector("button[type=submit]");b.disabled=true;
+ try{
+  const {error}=await supabaseClient.rpc("mestre_anotacao_salvar",{...paramsMestre(),p_id:null,p_titulo:f.elements.titulo.value,p_conteudo:f.elements.conteudo.value,p_categoria:f.elements.categoria.value});
+  if(error)throw error;f.reset();await carregarConteudoMestre();
+ }catch(err){avisoEdicao.textContent=err.message;}finally{b.disabled=false;}
+};
