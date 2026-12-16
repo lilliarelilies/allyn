@@ -7,7 +7,7 @@
 
     <title>Allyn RPG</title>
 
-    <link rel="stylesheet" href="grimorio.css?v=20261216-fixfolhas4">
+    <link rel="stylesheet" href="grimorio.css?v=20261216-lorecards1">
 
     <!-- Fontes -->
    <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -790,7 +790,12 @@
         <section class="pagina pagina-extra pagina-lore" data-pagina-extra="lore">
           <div class="moldura-extra"></div>
           <header class="cabecalho-folha"><span class="selo-folha">✦ Crônicas pessoais ✦</span><h1>Lore</h1><p class="subtitulo-pagina">A história que estas páginas guardam.</p></header>
-          <div class="conteudo-escrita"><label for="grimorio-lore">História do personagem</label><textarea id="grimorio-lore" maxlength="30000" placeholder="Origem, passado, personalidade, relações e acontecimentos importantes..."></textarea></div>
+          <div class="colecao-escrita lore-secoes" id="lore-secoes">
+            <section class="bloco-escrita"><label for="lore-historia">História do personagem</label><textarea id="lore-historia" data-lore-campo="historia" maxlength="12000" placeholder="Origem, passado, acontecimentos importantes..."></textarea></section>
+            <section class="bloco-escrita"><label for="lore-aparencia">Aparência</label><textarea id="lore-aparencia" data-lore-campo="aparencia" maxlength="6000" placeholder="Traços físicos, roupas, marcas e particularidades..."></textarea></section>
+            <section class="bloco-escrita"><label for="lore-personalidade">Personalidade</label><textarea id="lore-personalidade" data-lore-campo="personalidade" maxlength="8000" placeholder="Temperamento, valores, medos, desejos e manias..."></textarea></section>
+            <section class="bloco-escrita"><label for="lore-relacoes">Relações importantes</label><textarea id="lore-relacoes" data-lore-campo="relacoes" maxlength="8000" placeholder="Aliados, vínculos, rivalidades e pessoas importantes..."></textarea></section>
+          </div>
           <small class="status-paginas" id="status-lore">Suas alterações são salvas automaticamente.</small>
           <button type="button" class="botao-pagina-anterior" data-pagina-anterior>‹ Página anterior</button>
           <div class="canto-virar-lore"></div>
@@ -798,7 +803,14 @@
         <section class="pagina pagina-extra pagina-anotacoes" data-pagina-extra="anotacoes">
           <div class="moldura-extra"></div>
           <header class="cabecalho-folha"><span class="selo-folha">✦ Caderno de campo ✦</span><h1>Anotações</h1><p class="subtitulo-pagina">Registros, ideias, objetivos e descobertas.</p></header>
-          <div class="conteudo-escrita"><label for="grimorio-anotacoes">Anotações pessoais</label><textarea id="grimorio-anotacoes" maxlength="30000" placeholder="Registre aqui o que seu personagem precisa lembrar..."></textarea></div>
+          <div class="colecao-anotacoes" id="colecao-anotacoes">
+            <form id="form-nova-anotacao" class="form-nova-anotacao">
+              <input name="titulo" maxlength="80" required placeholder="Título da anotação">
+              <textarea name="texto" maxlength="6000" rows="3" placeholder="Escreva uma anotação..."></textarea>
+              <button type="submit">Adicionar ao caderno</button>
+            </form>
+            <div id="anotacoes-cartoes" class="anotacoes-cartoes"></div>
+          </div>
           <small class="status-paginas" id="status-anotacoes">Suas alterações são salvas automaticamente.</small>
           <button type="button" class="botao-pagina-anterior" data-pagina-anterior>‹ Página anterior</button>
           <div class="canto-virar-anotacoes"></div>
@@ -807,9 +819,10 @@
           <div class="moldura-extra"></div>
           <header class="cabecalho-folha"><span class="selo-folha">✦ Fios de investigação ✦</span><h1>Mapa mental</h1><p class="subtitulo-pagina">Conecte pessoas, lugares, pistas e teorias.</p></header>
           <form id="form-no-mapa" class="form-no-mapa">
-            <input name="titulo" maxlength="80" required placeholder="Nome da pista, pessoa ou lugar">
-            <textarea name="descricao" maxlength="500" rows="2" placeholder="Detalhes, suspeitas e relações..."></textarea>
-            <button type="submit">Registrar informação</button>
+            <input name="titulo" maxlength="80" required placeholder="Nome da pessoa, lugar, pista ou anotação">
+            <textarea name="descricao" maxlength="500" rows="2" placeholder="Detalhes, suspeitas, observações..."></textarea>
+            <select name="tipo" aria-label="Tipo de elemento"><option value="informacao">Informação</option><option value="anotacao">Anotação</option></select>
+            <button type="submit">Adicionar ao mapa</button>
           </form>
           <div id="mapa-mental-nos" class="mapa-mental-nos"></div>
           <small class="status-paginas" id="status-mapa">O mapa é salvo automaticamente.</small>
@@ -848,7 +861,7 @@
 </script>
 
 <!-- Sistema do Grimório -->
-<script src="../Jogadores/grimorio.js?v=20261216-paginas">
+<script src="../Jogadores/grimorio.js?v=20261216-lorecards1">
 </script>
 
 </body>
