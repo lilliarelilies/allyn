@@ -3631,3 +3631,111 @@ input{
   .bloco-escrita textarea { min-height:125px; }
   .cartao-anotacao textarea { min-height:145px; }
 }
+
+
+/* Layout solicitado: cartões lado a lado, sem barras de rolagem nas folhas. */
+.pagina-lore,
+.pagina-anotacoes { overflow:hidden !important; }
+
+.pagina-lore .lore-secoes {
+  width:min(100%,930px);
+  flex:1 1 auto;
+  min-height:0;
+  overflow:hidden;
+  padding:0 4px;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(0,1fr));
+  gap:14px 18px;
+  align-content:stretch;
+}
+.pagina-lore .bloco-escrita {
+  min-width:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.pagina-lore .bloco-escrita textarea {
+  flex:1 1 auto;
+  min-height:0;
+  height:100%;
+  resize:none;
+  overflow:hidden;
+  padding:0 12px;
+  font-size:1rem;
+  line-height:29px;
+  background-size:100% 29px;
+}
+
+.pagina-anotacoes .colecao-anotacoes {
+  width:min(100%,930px);
+  flex:1 1 auto;
+  min-height:0;
+  overflow:hidden;
+  padding:0 4px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.pagina-anotacoes .form-nova-anotacao {
+  flex:0 0 auto;
+  margin:0;
+  padding:9px 12px;
+  grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;
+  align-items:center;
+  gap:8px;
+}
+.pagina-anotacoes .form-nova-anotacao textarea {
+  height:42px;
+  min-height:42px;
+  resize:none;
+}
+.pagina-anotacoes .form-nova-anotacao button { white-space:nowrap; }
+.pagina-anotacoes .anotacoes-cartoes {
+  flex:1 1 auto;
+  min-height:0;
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:minmax(0,1fr);
+  align-content:stretch;
+  gap:12px 16px;
+}
+.pagina-anotacoes .cartao-anotacao {
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+  padding:9px 12px;
+  gap:5px;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+}
+.pagina-anotacoes .cartao-anotacao textarea {
+  min-height:0;
+  height:100%;
+  resize:none;
+  overflow:hidden;
+  padding:0 10px;
+  font-size:.95rem;
+  line-height:26px;
+  background-size:100% 26px;
+}
+.pagina-anotacoes .cartao-anotacao button { padding:4px 9px; }
+
+@media(max-width:899px), (pointer:coarse) and (max-width:1200px) {
+  .pagina-lore .lore-secoes {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:repeat(2,minmax(0,1fr));
+    overflow:hidden;
+    gap:9px;
+  }
+  .pagina-anotacoes .colecao-anotacoes { overflow:hidden; }
+  .pagina-anotacoes .form-nova-anotacao {
+    grid-template-columns:1fr 1fr;
+  }
+  .pagina-anotacoes .form-nova-anotacao textarea { grid-column:1/-1; }
+  .pagina-anotacoes .anotacoes-cartoes {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    overflow:hidden;
+  }
+}
