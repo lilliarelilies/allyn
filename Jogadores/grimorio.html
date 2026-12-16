@@ -139,6 +139,47 @@
                         </div>
                     </div>
 
+        <section class="pagina pagina-extra pagina-lore" data-pagina-extra="lore">
+          <button type="button" class="voltar-pagina-livro">‹ Página anterior</button>
+          <h1>Lore</h1><p class="subtitulo-pagina">A história que estas páginas guardam.</p>
+          <label for="grimorio-lore">História do personagem</label>
+          <textarea id="grimorio-lore" maxlength="30000" placeholder="Origem, passado, personalidade, relações e acontecimentos importantes..."></textarea>
+          <small class="status-paginas" id="status-lore">Suas alterações são salvas automaticamente.</small>
+          <div class="canto-virar-lore"></div>
+        </section>
+        <section class="pagina pagina-extra pagina-anotacoes" data-pagina-extra="anotacoes">
+          <button type="button" class="voltar-pagina-livro">‹ Página anterior</button>
+          <h1>Anotações</h1><p class="subtitulo-pagina">Registros, ideias, objetivos e descobertas.</p>
+          <label for="grimorio-anotacoes">Anotações pessoais</label>
+          <textarea id="grimorio-anotacoes" maxlength="30000" placeholder="Registre aqui o que seu personagem precisa lembrar..."></textarea>
+          <small class="status-paginas" id="status-anotacoes">Suas alterações são salvas automaticamente.</small>
+          <div class="canto-virar-anotacoes"></div>
+        </section>
+        <section class="pagina pagina-extra pagina-mapa" data-pagina-extra="mapa">
+          <button type="button" class="voltar-pagina-livro">‹ Página anterior</button>
+          <h1>Mapa mental</h1><p class="subtitulo-pagina">Conecte pessoas, lugares, pistas e teorias.</p>
+          <form id="form-no-mapa" class="form-no-mapa">
+            <input name="titulo" maxlength="80" required placeholder="Título da informação">
+            <textarea name="descricao" maxlength="500" rows="2" placeholder="Detalhes (opcional)"></textarea>
+            <button type="submit">Adicionar informação</button>
+          </form>
+          <div id="mapa-mental-nos" class="mapa-mental-nos"></div>
+          <small class="status-paginas" id="status-mapa">O mapa é salvo automaticamente.</small>
+          <div class="canto-virar-mapa"></div>
+        </section>
+        <section class="pagina pagina-extra pagina-calendario" data-pagina-extra="calendario">
+          <button type="button" class="voltar-pagina-livro">‹ Página anterior</button>
+          <h1>Calendário do Asylum</h1><p class="subtitulo-pagina" id="calendario-contexto">Agenda da campanha.</p>
+          <div id="calendario-eventos" class="calendario-eventos"><p>Carregando calendário...</p></div>
+          <div class="canto-virar-calendario"></div>
+        </section>
+        <section class="pagina pagina-extra pagina-missoes" data-pagina-extra="missoes">
+          <button type="button" class="voltar-pagina-livro">‹ Página anterior</button>
+          <h1>Missões</h1><p class="subtitulo-pagina">Designações e registros de campo.</p>
+          <div id="grimorio-missoes" class="calendario-eventos"><p>As missões designadas pelo mestre aparecerão aqui.</p></div>
+          <div class="canto-virar-missoes"></div>
+        </section>
+
                 </div>
 
             </div>
@@ -156,6 +197,11 @@
             <button type="button" data-pagina-mobile="inventario" aria-pressed="false">Inventário</button>
             <button type="button" data-pagina-mobile="classe" aria-pressed="false">Classe</button>
             <button type="button" data-pagina-mobile="guarda" aria-pressed="false">Guarda</button>
+            <button type="button" data-pagina-mobile="lore" aria-pressed="false">Lore</button>
+            <button type="button" data-pagina-mobile="anotacoes" aria-pressed="false">Anotações</button>
+            <button type="button" data-pagina-mobile="mapa" aria-pressed="false">Mapa mental</button>
+            <button type="button" data-pagina-mobile="calendario" aria-pressed="false">Calendário</button>
+            <button type="button" data-pagina-mobile="missoes" aria-pressed="false">Missões</button>
         </nav>
 
         <div class="paginas">
