@@ -1,6 +1,15 @@
 
 console.log("Allyn RPG iniciado!");
 
+// randomUUID só existe em contextos seguros (HTTPS/localhost). O domínio ainda pode abrir em HTTP.
+function gerarIdLocal(){
+    if(window.crypto && typeof window.crypto.randomUUID==="function") return window.gerarIdLocal();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
+        const r=Math.floor(Math.random()*16);
+        return (c==="x"?r:(r&3|8)).toString(16);
+    });
+}
+
 const DEBUG = true;
 
 // =========================================
@@ -1140,7 +1149,7 @@ formInventario.addEventListener("submit",async event=>{
             return;
         }
     }
-    item.id=crypto.randomUUID();
+    item.id=gerarIdLocal();
     itensInventario.push(item);
     paginaInventario=Math.floor((itensInventario.length-1)/18);
     modalInventario.hidden=true;renderizarInventario();agendarSalvamento();
@@ -1209,7 +1218,10 @@ function registrarRecurso(campo){
 }
 
 function agendarSalvamento(){
- if(!personagemAtual||!vinculoAtual)return;
+ if(!personagemAtual||!vinculoAtual){
+     ["status-lore","status-anotacoes","status-mapa"].forEach(id=>estadoPagina(id,"Grimório ainda não autenticado. Reabra o vínculo antes de editar."));
+     return;
+   }
  fichaPendente=true;
  clearTimeout(timerFicha);timerFicha=setTimeout(salvarFicha,350);
 }
@@ -1590,9 +1602,9 @@ function lerAnotacoes(valor){
   let dado=valor;
   for(let tentativa=0;tentativa<2 && typeof dado==="string";tentativa++){
     if(!dado.trim())return [];
-    try{dado=JSON.parse(dado);}catch{return [{id:crypto.randomUUID(),titulo:"Anotação anterior",texto:String(dado)}];}
+    try{dado=JSON.parse(dado);}catch{return [{id:gerarIdLocal(),titulo:"Anotação anterior",texto:String(dado)}];}
   }
-  if(Array.isArray(dado))return dado.filter(n=>n&&typeof n==="object").map(n=>({id:n.id||crypto.randomUUID(),titulo:String(n.titulo||""),texto:String(n.texto??n.conteudo??"")}));
+  if(Array.isArray(dado))return dado.filter(n=>n&&typeof n==="object").map(n=>({id:n.id||gerarIdLocal(),titulo:String(n.titulo||""),texto:String(n.texto??n.conteudo??"")}));
   if(dado&&typeof dado==="object"){
     const lista=Array.isArray(dado.anotacoes)?dado.anotacoes:Array.isArray(dado.notas)?dado.notas:null;
     if(lista)return lerAnotacoes(lista);
@@ -1680,18 +1692,24 @@ function renderizarAnotacoes(){
 }
 document.getElementById("anotacoes-anterior").onclick=()=>{if(paginaAnotacoes>0){paginaAnotacoes--;renderizarAnotacoes();}};
 document.getElementById("anotacoes-proxima").onclick=()=>{if((paginaAnotacoes+1)*4<dadosAnotacoes.length){paginaAnotacoes++;renderizarAnotacoes();}};
-document.getElementById("form-nova-anotacao").onsubmit=e=>{
-  e.preventDefault();const f=e.currentTarget;
+document.getElementById("form-nova-anotacao").onsubmit=async e=>{
+  e.preventDefault();
+  const f=e.currentTarget;
   if(dadosAnotacoes.length>=30){alert("O caderno comporta até 30 páginas de anotações.");return;}
-  const titulo=f.elements.titulo.value.trim();if(!titulo)return;
-  dadosAnotacoes.push({id:crypto.randomUUID(),titulo,texto:f.elements.texto.value});
-  paginaAnotacoes=Math.floor((dadosAnotacoes.length-1)/4);
-  f.reset();
-  renderizarAnotacoes();
-  agendarSalvarPaginas();
-  // A criação de uma anotação é persistida imediatamente, sem depender do debounce.
-  clearTimeout(timerPaginas);
-  salvarPaginasExtras();
+  const titulo=f.elements.titulo.value.trim();
+  if(!titulo)return;
+  try{
+    dadosAnotacoes.push({id:gerarIdLocal(),titulo,texto:f.elements.texto.value});
+    paginaAnotacoes=Math.floor((dadosAnotacoes.length-1)/4);
+    f.reset();
+    renderizarAnotacoes();
+    agendarSalvarPaginas();
+    clearTimeout(timerPaginas);
+    await salvarPaginasExtras();
+  }catch(erro){
+    estadoPagina("status-anotacoes","Não foi possível adicionar a anotação. O rascunho foi mantido.");
+    console.error("[Allyn] Falha ao adicionar anotação:",erro);
+  }
 };
 function desenharConexoesMapa(){
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -1742,7 +1760,7 @@ function renderizarMapaMental(){
 document.getElementById("form-no-mapa").onsubmit=e=>{
   e.preventDefault();const f=e.currentTarget;
   if(dadosMapaMental.nodes.length>=100){alert("O mapa mental permite até 100 elementos.");return;}
-  dadosMapaMental.nodes.push({id:crypto.randomUUID(),titulo:f.elements.titulo.value.trim(),descricao:f.elements.descricao.value,tipo:f.elements.tipo.value||"informacao"});
+  dadosMapaMental.nodes.push({id:gerarIdLocal(),titulo:f.elements.titulo.value.trim(),descricao:f.elements.descricao.value,tipo:f.elements.tipo.value||"informacao"});
   f.reset();renderizarMapaMental();agendarSalvarPaginas();
 };
 camposLore().forEach(c=>c.addEventListener("input",agendarSalvarPaginas));
