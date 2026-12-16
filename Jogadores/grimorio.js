@@ -1706,21 +1706,28 @@ document.getElementById("anotacoes-proxima").onclick=()=>{if((paginaAnotacoes+1)
 document.getElementById("form-nova-anotacao").onsubmit=async e=>{
   e.preventDefault();
   const f=e.currentTarget;
+  const campoTitulo=f.querySelector('[name="titulo"]');
+  const campoTexto=f.querySelector('[name="texto"]');
+  const titulo=(campoTitulo?.value||"").trim();
+  if(!titulo){campoTitulo?.focus();return;}
   if(dadosAnotacoes.length>=30){alert("O caderno comporta até 30 páginas de anotações.");return;}
-  const titulo=f.elements.titulo.value.trim();
-  if(!titulo)return;
+  const novaNota={id:gerarIdLocal(),titulo,texto:campoTexto?.value||""};
+  // Registra primeiro no estado e no armazenamento local. A interface nunca deve
+  // descartar a nota por uma falha secundária de renderização ou de rede.
+  dadosAnotacoes.push(novaNota);
+  salvarRascunhoAnotacoes();
+  paginaAnotacoes=Math.floor((dadosAnotacoes.length-1)/4);
+  if(campoTitulo)campoTitulo.value="";
+  if(campoTexto)campoTexto.value="";
   try{
-    dadosAnotacoes.push({id:gerarIdLocal(),titulo,texto:f.elements.texto.value});
-    paginaAnotacoes=Math.floor((dadosAnotacoes.length-1)/4);
-    f.reset();
     renderizarAnotacoes();
-    agendarSalvarPaginas();
-    clearTimeout(timerPaginas);
-    await salvarPaginasExtras();
-  }catch(erro){
-    estadoPagina("status-anotacoes","Não foi possível adicionar a anotação. O rascunho foi mantido.");
-    console.error("[Allyn] Falha ao adicionar anotação:",erro);
+  }catch(erroRender){
+    console.error("[Allyn] Erro ao desenhar cartão de anotação:",erroRender);
+    estadoPagina("status-anotacoes","Anotação guardada localmente; houve um erro ao atualizar a visualização.");
   }
+  agendarSalvarPaginas();
+  clearTimeout(timerPaginas);
+  await salvarPaginasExtras();
 };
 function desenharConexoesMapa(){
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
