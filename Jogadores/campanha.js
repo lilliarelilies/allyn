@@ -12,13 +12,7 @@ function recurso(nome,atual,max,classe,percentual=false){
     barra.style.width=(max>0?Math.max(0,Math.min(100,atual/max*100)):0)+"%";
     trilho.append(barra);caixa.append(rotulo,trilho);return caixa;
 }
-function foto(p){
-    const retrato=el("div","✧","retrato"),img=el("img");img.alt="";img.loading="lazy";
-    img.onerror=()=>img.remove();
-    const {data}=supabaseClient.storage.from("retratos-personagens").getPublicUrl(p.id+"/retrato");
-    if(data?.publicUrl){img.src=data.publicUrl;retrato.append(img);}
-    return retrato;
-}
+function foto(p){return criarRetratoPersonagem(p);}
 function card(p){
     const a=el("article","","personagem"),ident=el("div","","identidade"),dados=el("div");
     dados.append(el("h3",p.nome),el("p","Nível "+romano(p.nivel)),el("p",p.classe||"Sobrevivente"));

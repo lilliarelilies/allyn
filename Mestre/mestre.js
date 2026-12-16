@@ -143,7 +143,7 @@ function renderizar() {
 
         const identidade = elemento("td", "");
 
-        const foto = elemento("span", "✧", "retrato");
+        const foto = criarRetratoPersonagem(personagem,"span");
 
         const dadosIdentidade=elemento("div","","dados-identidade");
         dadosIdentidade.append(elemento("span",personagem.nome,"nome-personagem"));
@@ -158,7 +158,9 @@ function renderizar() {
             acoes.append(b);
         }
         dadosIdentidade.append(acoes);
-        identidade.append(foto,dadosIdentidade);
+        const blocoIdentidade=elemento("div","","identidade-mestre");
+        blocoIdentidade.append(foto,dadosIdentidade);
+        identidade.append(blocoIdentidade);
 
         const nivel = elemento("td", "");
 

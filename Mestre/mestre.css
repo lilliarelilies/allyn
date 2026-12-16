@@ -325,3 +325,10 @@ td input {
   .retrato{flex-shrink:0}
 }
 
+
+/* O retrato sincronizado acompanha o nome sem expandir a coluna. */
+.identidade-mestre{display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%;min-width:0}
+.identidade-mestre .retrato{position:relative;flex:0 0 48px;width:48px;height:62px;margin:0;overflow:hidden;background:#dfcca4;color:var(--ouro)}
+.identidade-mestre .retrato img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.identidade-mestre .dados-identidade{flex:1 1 80px;min-width:0}
+@media(max-width:900px),(pointer:coarse) and (max-width:1200px){.identidade-mestre .retrato{flex-basis:64px;width:64px;height:82px}}
