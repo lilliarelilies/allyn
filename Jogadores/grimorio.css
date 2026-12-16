@@ -3739,3 +3739,25 @@ input{
     overflow:hidden;
   }
 }
+
+.pagina-anotacoes .anotacoes-paginacao {
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:22px;
+  padding:4px 0 0;
+  color:var(--ouro-escuro);
+  font:.78rem "Metamorphous",serif;
+}
+.pagina-anotacoes .anotacoes-paginacao button {
+  padding:5px 11px;
+  border:1px solid rgba(112,32,0,.42);
+  background:rgba(255,249,232,.58);
+  color:var(--marrom-placa);
+  font:.78rem "Metamorphous",serif;
+  cursor:pointer;
+}
+.pagina-anotacoes .anotacoes-paginacao button:disabled { opacity:.3; cursor:default; }
+.pagina-anotacoes .anotacoes-cartoes { grid-template-rows:repeat(2,minmax(0,1fr)); }
+.pagina-anotacoes .cartao-anotacao textarea { line-height:24px; background-size:100% 24px; }
