@@ -7,7 +7,7 @@
 
     <title>Allyn RPG</title>
 
-    <link rel="stylesheet" href="grimorio.css?v=20261216-paginas4">
+    <link rel="stylesheet" href="grimorio.css?v=20261216-paginas5">
 
     <!-- Fontes -->
    <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -191,6 +191,7 @@
         </div>
 
         <div class="pagina pagina-classe">
+        <button type="button" class="voltar-pagina-livro" data-voltar-pagina>‹ Página anterior</button>
                 <div class="moldura-classe">
                 </div>
         <h1>Sobrevivente</h1>
@@ -214,6 +215,7 @@
         </div>
         </div>
             <div class="pagina pagina-ficha">
+        <button type="button" class="voltar-pagina-livro" data-voltar-pagina>‹ Página anterior</button>
 
             <div class="moldura-ficha">
             </div>
@@ -747,7 +749,7 @@
         <div class="pagina inventario">
   <div class="inventario-pagina">
     <header class="inventario-topo">
-        <button type="button" id="voltar-ficha">‹ Ficha</button>
+        <button type="button" id="voltar-ficha" class="voltar-pagina-livro" data-voltar-pagina>‹ Página anterior</button>
         <h2>Inventário</h2>
         <span id="total-favoritos">0 / 9</span>
     </header>
@@ -790,7 +792,7 @@
 </div>
 
         <section class="pagina pagina-extra pagina-lore" data-pagina-extra="lore">
-          <button type="button" class="voltar-pagina-livro">‹ Página anterior</button>
+          <button type="button" class="voltar-pagina-livro" data-voltar-pagina>‹ Página anterior</button>
           <h1>Lore</h1><p class="subtitulo-pagina">A história que estas páginas guardam.</p>
           <label for="grimorio-lore">História do personagem</label>
           <textarea id="grimorio-lore" maxlength="30000" placeholder="Origem, passado, personalidade, relações e acontecimentos importantes..."></textarea>
