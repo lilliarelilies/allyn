@@ -3488,3 +3488,59 @@ input{
     }
     .inventario .botao-pagina-anterior { left:auto; bottom:auto; }
 }
+
+
+/* Correção geométrica final das folhas: conteúdo recuado da moldura. */
+@media (min-width:900px) and (pointer:fine) {
+    .inventario > .inventario-pagina {
+        inset:52px 92px 58px !important;
+        width:auto;
+        box-sizing:border-box;
+    }
+    .inventario-topo { padding:0 4px 8px; border-bottom:1px solid rgba(112,32,0,.22); }
+    .inventario-grade:not(:has(> :nth-child(4))) {
+        grid-template-columns:repeat(3,minmax(0,1fr));
+        width:min(100%,780px);
+        align-self:center;
+        margin:auto;
+    }
+    .pagina-extra .cabecalho-folha,
+    .pagina-extra .conteudo-escrita,
+    .pagina-extra .form-no-mapa,
+    .pagina-extra .mapa-mental-nos,
+    .pagina-extra .calendario-eventos { width:min(100%,930px); }
+}
+.pagina-extra .conteudo-escrita textarea {
+    font-size:1.02rem;
+    line-height:33px;
+    padding:12px 18px 0;
+    background-image:repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 31px,
+        rgba(166,124,45,.30) 32px,
+        transparent 33px
+    );
+    background-position:0 0;
+    background-size:100% 33px;
+    background-repeat:repeat-y;
+}
+@media (max-width:899px), (pointer:coarse) and (max-width:1200px) {
+    .inventario > .inventario-pagina {
+        inset:auto !important;
+        width:100%;
+        padding:0 10px;
+        box-sizing:border-box;
+    }
+    .inventario-grade:not(:has(> :nth-child(4))) {
+        width:100%;
+        grid-template-columns:repeat(3,minmax(0,1fr));
+        margin:0 auto;
+    }
+    .pagina-extra .conteudo-escrita textarea {
+        padding-top:12px;
+        line-height:33px;
+        background-position:0 0;
+        background-size:100% 33px;
+    }
+}
