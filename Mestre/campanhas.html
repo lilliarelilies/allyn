@@ -4,7 +4,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Monitor do Mestre</title>
-        <link rel="stylesheet" href="mestre.css?v=20261216-conteudo3">
+        <link rel="stylesheet" href="mestre.css?v=20261216-editar-campanha">
     </head>
     <body>
         <main hidden>
@@ -13,6 +13,15 @@
                 <p class="marca">ALLYN RPG · ÁREA DO MESTRE</p>
                 <h1>Monitor do Mestre</h1>
                 <p id="nome-campanha"></p>
+                <section class="ferramenta edicao-campanha" aria-labelledby="titulo-edicao-campanha">
+                    <h2 id="titulo-edicao-campanha">Configurações da campanha</h2>
+                    <form id="form-editar-campanha" class="form-conteudo-mestre">
+                        <label>Nome da campanha<input name="nome" maxlength="100" required></label>
+                        <label>Descrição<textarea name="descricao" rows="3" maxlength="1000" placeholder="Apresentação e contexto da campanha"></textarea></label>
+                        <button type="submit">Salvar alterações da campanha</button>
+                        <small id="status-edicao-campanha" role="status"></small>
+                    </form>
+                </section>
                 <section class="convite" aria-label="Convite da campanha">
                     <label for="codigo-campanha">Código de entrada</label>
                     <div class="convite-controles">
