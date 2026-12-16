@@ -3058,3 +3058,27 @@ input{
     .livro .pagina-missoes { z-index:auto!important; }
     .pagina-extra .voltar-pagina-livro { display:block; }
 }
+
+
+/* Botão de retorno em cada folha do grimório, também no desktop. */
+.voltar-pagina-livro {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:34px;
+    margin:0 0 12px;
+    padding:5px 12px;
+    border:1px solid var(--ouro-escuro);
+    background:rgba(255,249,232,.65);
+    color:var(--marrom-placa);
+    font: .9rem "MedievalSharp",serif;
+    cursor:pointer;
+    position:relative;
+    z-index:30;
+}
+.voltar-pagina-livro:hover {
+    background:#e6d5ac;
+}
+@media(max-width:899px), (pointer:coarse) and (max-width:1200px) {
+    .voltar-pagina-livro { min-height:40px; font-size:1rem; }
+}
