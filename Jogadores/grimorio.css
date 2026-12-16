@@ -3949,5 +3949,5 @@ input{
 /* Ajuste fino: desce a escrita 2px sem deslocar as pautas. */
 .pagina-lore .bloco-escrita textarea,
 .pagina-anotacoes .cartao-anotacao textarea {
-  padding-top: 2px !important;
+  padding-top: 4px !important;
 }
