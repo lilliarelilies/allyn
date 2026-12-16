@@ -1696,7 +1696,7 @@ function renderizarAnotacoes(){
     const card=document.createElement("article");card.className="cartao-anotacao";
     const titulo=document.createElement("input");titulo.maxLength=80;titulo.value=nota.titulo||"";titulo.setAttribute("aria-label","Título da anotação");
     titulo.addEventListener("input",()=>{nota.titulo=titulo.value;agendarSalvarPaginas();});
-    const texto=document.createElement("textarea");texto.maxLength=6000;text.value=nota.texto||"";texto.placeholder="Escreva aqui...";
+    const texto=document.createElement("textarea");texto.maxLength=6000;texto.value=nota.texto||"";texto.placeholder="Escreva aqui...";
     texto.addEventListener("input",()=>{nota.texto=texto.value;agendarSalvarPaginas();});
     const remover=document.createElement("button");remover.type="button";remover.textContent="Retirar página";
     remover.onclick=()=>{dadosAnotacoes=dadosAnotacoes.filter(x=>x.id!==nota.id);renderizarAnotacoes();agendarSalvarPaginas();};
