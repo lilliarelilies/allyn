@@ -306,6 +306,25 @@ function renderAfinidades(p){
 function renderGerenciar(p){
     const painel=elemento("section","","ferramenta gerenciamento");
     painel.append(elemento("h3","Gerenciar ficha · "+p.nome));
+    painel.append(elemento("p","Ajuste os valores-base da ficha. Ao reduzir um máximo, a quantidade atual será limitada ao novo valor."));
+    const bases=elemento("div","","form-conteudo-mestre");
+    for(const [campo,titulo,valorAtual] of [
+        ["vida_maxima","Vida máxima / base",p.vidaMax],
+        ["sanidade_maxima","Sanidade máxima / base",p.sanidadeMax]
+    ]){
+        const grupo=elemento("label",titulo);
+        const entrada=elemento("input","");
+        entrada.type="number";entrada.min="1";entrada.max="9999";entrada.step="1";
+        entrada.value=String(valorAtual);entrada.setAttribute("aria-label",titulo);
+        const salvar=botao("Salvar",()=>{
+            const n=Number(entrada.value);
+            if(!Number.isInteger(n)||n<1||n>9999){alert("Informe um valor entre 1 e 9999.");entrada.value=String(valorAtual);return;}
+            salvar.disabled=true;
+            editarPersonagem(p,campo,n).finally(()=>salvar.disabled=false);
+        });
+        grupo.append(entrada,salvar);bases.append(grupo);
+    }
+    painel.append(bases);
     painel.append(elemento("p","Desvincular remove a ficha somente desta campanha, sem afetar os outros vínculos nem apagar o grimório."));
     painel.append(botao("Desvincular da campanha",()=>{if(confirm("Desvincular "+p.nome+"? As tendências e a entrada na iniciativa desta campanha serão removidas."))executarFerramenta("desvincular",{personagem:p.id});}));
     if(p.podeExcluir){
