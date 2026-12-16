@@ -71,7 +71,6 @@
         </dialog>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../supabase.js"></script>
-        <dialog id="senha-mestre"><form id="form-senha"><h2>Área do mestre</h2><label>Senha pessoal <input name="senha" type="password" minlength="8" required></label><p>Se for seu primeiro acesso, esta será sua senha de mestre.</p><p id="erro-senha" role="status"></p><button type="submit">Acessar</button><button type="button" id="cancelar-senha">Cancelar</button></form></dialog>
         <script src="sistema.js?v=20261216-painel-mestre"></script>
         <script>
         (() => {
@@ -97,23 +96,6 @@
                     sessionStorage.removeItem("allyn_mestre_sessao");
                     location.reload();
                 } catch(error){alert("Não foi possível encerrar a sessão: "+error.message);}
-            };
-            const md=document.querySelector("#senha-mestre");
-            document.querySelector("#acesso-mestre").onclick=e=>{e.preventDefault();md.showModal();};
-            document.querySelector("#cancelar-senha").onclick=()=>md.close();
-            document.querySelector("#form-senha").onsubmit=async e=>{
-                e.preventDefault();
-                const f=e.currentTarget, b=f.querySelector("button[type=submit]");
-                b.disabled=true;
-                try {
-                    const {data,error}=await supabaseClient.rpc("desbloquear_mestre",{p_token:localStorage.getItem(chave),p_senha:f.elements.senha.value});
-                    if(error) throw error;
-                    sessionStorage.setItem("allyn_mestre_sessao",data.token);
-                    f.reset();
-                    md.close();
-                    if(window.acaoMestre){const acao=window.acaoMestre;window.acaoMestre=null;acao();}else {location.href="../Mestre/index.html";}
-                }catch(error){document.querySelector("#erro-senha").textContent=(error.code==="23505"?"Já existe um perfil de mestre. Entre em contato com a administração.":error.message==="Senha inválida"?"Senha inválida":"Não foi possível acessar a área do mestre.");}
-                finally{b.disabled=false;}
             };
             form.onsubmit=async e=>{
                 e.preventDefault();
@@ -145,7 +127,6 @@ function botao(alvo,rotulo,fn){const b=document.createElement("button");b.type="
 function abrir(titulo,campos,fn){const d=document.createElement("dialog"),f=document.createElement("form"),h=document.createElement("h2"),msg=document.createElement("p");h.textContent=titulo;f.append(h);const inputs={};for(const [id,label,tipo] of campos){const l=document.createElement("label"),i=document.createElement("input");l.textContent=label;i.type=tipo;i.required=true;l.append(i);f.append(l);inputs[id]=i;}const b=document.createElement("button"),cancel=document.createElement("button");b.textContent="Confirmar";b.type="submit";cancel.type="button";cancel.textContent="Fechar";cancel.onclick=()=>d.close();f.append(b,cancel,msg);d.append(f);document.body.append(d);d.addEventListener("close",()=>d.remove());f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{await fn(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),msg,d);}catch(e){msg.textContent=e.message;}finally{b.disabled=false;}};d.showModal();}
 async function rpc(n,p){const {data,error}=await supabaseClient.rpc(n,p);if(error||!data)throw new Error(error?.message||"Não foi possível confirmar os dados.");return data;}
 botao("#form-mestre","Esqueci meu vínculo",()=>abrir("Recuperar conta",[["nome","Nome","text"],["codigo","Código de recuperação","password"],["novo","Novo vínculo","password"]],async(v,m,d)=>{await rpc("recuperar_conta",{p_nome:v.nome,p_codigo:v.codigo,p_novo:v.novo});m.textContent="Vínculo redefinido. Feche e entre novamente.";}));
-botao("#form-senha","Esqueci a senha de mestre",()=>abrir("Redefinir senha de mestre",[["vinculo","Vínculo da conta","password"],["nova","Nova senha de mestre","password"]],async(v,m,d)=>{await rpc("redefinir_mestre",{p_token:token(),p_vinculo:v.vinculo,p_nova:v.nova});sessionStorage.removeItem("allyn_mestre_sessao");m.textContent="Senha redefinida. Feche e use a nova senha.";}));
 document.querySelector("#minha-conta").onclick=()=>document.querySelector("#conta-opcoes").showModal();
 botao("#conta-acoes","Código de recuperação",()=>abrir("Gerar código de recuperação",[["vinculo","Confirme seu vínculo","password"]],async(v,m,d)=>{const k=await rpc("gerar_recuperacao",{p_token:token(),p_vinculo:v.vinculo});m.textContent="Guarde este código em local seguro. O anterior foi invalidado.";const i=document.createElement("input");i.readOnly=true;i.value=k;m.append(i);i.select();}));
 })();
