@@ -39,6 +39,8 @@ let vinculoAtual = null;
 // =========================================
 
 const CHAVE_ULTIMO_PERSONAGEM = "allyn_ultimo_personagem";
+const CHAVE_VINCULO_TEMPORARIO = "allyn_vinculo_temporario";
+const DURACAO_VINCULO_TEMPORARIO = 30 * 60 * 1000;
 
 function formatarNivelRomano(nivel) {
 
@@ -237,6 +239,25 @@ if (nome) {
                 return;
             }
 
+            let vinculoTemporario = null;
+            try {
+                vinculoTemporario = JSON.parse(sessionStorage.getItem(CHAVE_VINCULO_TEMPORARIO) || "null");
+            } catch {
+                sessionStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+            }
+
+            if (vinculoTemporario &&
+                vinculoTemporario.nome === nomePersonagem &&
+                Number(vinculoTemporario.expiraEm) > Date.now()) {
+                vinculo.value = vinculoTemporario.vinculo || "";
+                if (vinculo.value) {
+                    vinculo.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+                    return;
+                }
+            } else if (vinculoTemporario) {
+                sessionStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+            }
+
             if (criandoPersonagem) {
 
                 tituloPopup.textContent = "Firmar Vínculo";
@@ -345,15 +366,20 @@ if (vinculo) {
             if (error) throw error;
 
             if (!data || data.ok !== true) {
-
+                sessionStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
                 alert(
                     data?.erro ||
                     "Não foi possível concluir o vínculo."
                 );
-
                 return;
-
             }
+
+            // Guarda o vínculo apenas nesta aba, por 30 minutos, para evitar redigitá-lo em um F5.
+            sessionStorage.setItem(CHAVE_VINCULO_TEMPORARIO, JSON.stringify({
+                nome: nomePersonagem,
+                vinculo: vinculoPersonagem,
+                expiraEm: Date.now() + DURACAO_VINCULO_TEMPORARIO
+            }));
 
             // =====================================
             // PERSONAGEM CARREGADO
@@ -410,6 +436,20 @@ if (vinculo) {
 
     });
 
+}
+
+// Restaura automaticamente o grimório após F5 enquanto o vínculo temporário estiver válido.
+if (ultimoPersonagemSalvo && nome) {
+    try {
+        const acesso = JSON.parse(sessionStorage.getItem(CHAVE_VINCULO_TEMPORARIO) || "null");
+        if (acesso && acesso.nome === ultimoPersonagemSalvo && Number(acesso.expiraEm) > Date.now()) {
+            setTimeout(() => nome.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })), 0);
+        } else if (acesso) {
+            sessionStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+        }
+    } catch {
+        sessionStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+    }
 }
 
 // =========================================
@@ -632,6 +672,9 @@ function virarPagina(event, pagina) {
     if (pagina.classList.contains("virada")) return;
 
     if (livro.dataset.virando === "true") return;
+
+    // A última folha não tem próxima página; mantê-la aberta preserva o retorno.
+    if (paginaAtual >= paginas.length - 1) return;
 
     if (paginas[paginaAtual] !== pagina) return;
 
