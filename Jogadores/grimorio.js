@@ -128,7 +128,7 @@ const parametrosCampanha = new URLSearchParams(location.search);
 const campanhaOrigem = parametrosCampanha.get("campanha");
 const personagemOrigem = parametrosCampanha.get("personagem");
 const criarNovoGrimorio = parametrosCampanha.get("novo") === "1";
-const ultimoPersonagemSalvo = campanhaOrigem || criarNovoGrimorio || personagemOrigem ? null : localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM);
+const ultimoPersonagemSalvo = criarNovoGrimorio || personagemOrigem ? null : localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM);
 
 if (ultimoPersonagemSalvo && nome) {
     nome.value = ultimoPersonagemSalvo;
@@ -241,9 +241,9 @@ if (nome) {
 
             let vinculoTemporario = null;
             try {
-                vinculoTemporario = JSON.parse(sessionStorage.getItem(CHAVE_VINCULO_TEMPORARIO) || "null");
+                vinculoTemporario = JSON.parse(localStorage.getItem(CHAVE_VINCULO_TEMPORARIO) || "null");
             } catch {
-                sessionStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+                localStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
             }
 
             if (vinculoTemporario &&
@@ -255,7 +255,7 @@ if (nome) {
                     return;
                 }
             } else if (vinculoTemporario) {
-                sessionStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+                localStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
             }
 
             if (criandoPersonagem) {
@@ -366,7 +366,7 @@ if (vinculo) {
             if (error) throw error;
 
             if (!data || data.ok !== true) {
-                sessionStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+                localStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
                 alert(
                     data?.erro ||
                     "Não foi possível concluir o vínculo."
@@ -375,7 +375,7 @@ if (vinculo) {
             }
 
             // Guarda o vínculo apenas nesta aba, por 30 minutos, para evitar redigitá-lo em um F5.
-            sessionStorage.setItem(CHAVE_VINCULO_TEMPORARIO, JSON.stringify({
+            localStorage.setItem(CHAVE_VINCULO_TEMPORARIO, JSON.stringify({
                 nome: nomePersonagem,
                 vinculo: vinculoPersonagem,
                 expiraEm: Date.now() + DURACAO_VINCULO_TEMPORARIO
@@ -441,14 +441,14 @@ if (vinculo) {
 // Restaura automaticamente o grimório após F5 enquanto o vínculo temporário estiver válido.
 if (ultimoPersonagemSalvo && nome) {
     try {
-        const acesso = JSON.parse(sessionStorage.getItem(CHAVE_VINCULO_TEMPORARIO) || "null");
+        const acesso = JSON.parse(localStorage.getItem(CHAVE_VINCULO_TEMPORARIO) || "null");
         if (acesso && acesso.nome === ultimoPersonagemSalvo && Number(acesso.expiraEm) > Date.now()) {
             setTimeout(() => nome.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })), 0);
         } else if (acesso) {
-            sessionStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+            localStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
         }
     } catch {
-        sessionStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+        localStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
     }
 }
 
@@ -1572,11 +1572,28 @@ function aplicarCamposLore(valor){
   camposLore().forEach(c=>c.value=dadosLore[c.dataset.loreCampo]||"");
 }
 function lerAnotacoes(valor){
-  if(Array.isArray(valor))return valor;
-  if(typeof valor==="string"&&valor.trim()){try{const parsed=JSON.parse(valor);if(Array.isArray(parsed))return parsed;}catch{} return [{id:crypto.randomUUID(),titulo:"Anotação anterior",texto:valor}];}
+  let dado=valor;
+  for(let tentativa=0;tentativa<2 && typeof dado==="string";tentativa++){
+    if(!dado.trim())return [];
+    try{dado=JSON.parse(dado);}catch{return [{id:crypto.randomUUID(),titulo:"Anotação anterior",texto:String(dado)}];}
+  }
+  if(Array.isArray(dado))return dado.filter(n=>n&&typeof n==="object").map(n=>({id:n.id||crypto.randomUUID(),titulo:String(n.titulo||""),texto:String(n.texto??n.conteudo??"")}));
+  if(dado&&typeof dado==="object"){
+    const lista=Array.isArray(dado.anotacoes)?dado.anotacoes:Array.isArray(dado.notas)?dado.notas:null;
+    if(lista)return lerAnotacoes(lista);
+  }
   return [];
 }
+function chaveRascunhoAnotacoes(){
+  return personagemAtual?.id ? "allyn_rascunho_anotacoes_"+personagemAtual.id : null;
+}
+function salvarRascunhoAnotacoes(){
+  const chave=chaveRascunhoAnotacoes();
+  if(!chave)return;
+  try{localStorage.setItem(chave,JSON.stringify(dadosAnotacoes));}catch(e){console.warn("Não foi possível guardar o rascunho local das anotações.",e);}
+}
 function agendarSalvarPaginas(){
+  salvarRascunhoAnotacoes();
   revisaoPaginas++;
   clearTimeout(timerPaginas);
   ["status-lore","status-anotacoes","status-mapa"].forEach(id=>estadoPagina(id,"Alterações pendentes…"));
@@ -1597,6 +1614,7 @@ async function salvarPaginasExtras(){
   try{
     const {data,error}=await supabaseClient.rpc("salvar_paginas_grimorio",payload);
     if(error||!data?.ok)throw new Error(data?.erro||error?.message||"Falha ao salvar.");
+    const chaveRascunho=chaveRascunhoAnotacoes();if(chaveRascunho)localStorage.removeItem(chaveRascunho);
     revisaoSalva=Math.max(revisaoSalva,revisaoEnviada);
     if(revisaoSalva===revisaoPaginas)
       ["status-lore","status-anotacoes","status-mapa"].forEach(id=>estadoPagina(id,"Salvo automaticamente."));
@@ -1701,7 +1719,12 @@ async function carregarPaginasExtras(){
   const {data,error}=await supabaseClient.rpc("carregar_paginas_grimorio",{p_nome:personagemAtual.nome,p_vinculo:vinculoAtual});
   if(error||!data?.ok)throw new Error(data?.erro||error?.message||"Não foi possível carregar as páginas.");
   aplicarCamposLore(data.lore||"");
-  dadosAnotacoes=lerAnotacoes(data.anotacoes||"");renderizarAnotacoes();
+  dadosAnotacoes=lerAnotacoes(data.anotacoes||"");
+  const chaveRascunho=chaveRascunhoAnotacoes();
+  if(!dadosAnotacoes.length&&chaveRascunho){
+    try{const rascunho=localStorage.getItem(chaveRascunho);if(rascunho){const recuperado=lerAnotacoes(rascunho);if(recuperado.length){dadosAnotacoes=recuperado;agendarSalvarPaginas();}}}catch(e){console.warn("Falha ao recuperar rascunho local.",e);}
+  }
+  renderizarAnotacoes();
   dadosMapaMental=data.mapa||{nodes:[],links:[]};
   dadosMapaMental.nodes=(dadosMapaMental.nodes||[]).map(n=>({...n,tipo:n.tipo||"informacao"}));
   dadosMapaMental.links=dadosMapaMental.links||[];
