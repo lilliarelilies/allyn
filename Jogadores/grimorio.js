@@ -1030,19 +1030,28 @@ formInventario.addEventListener("submit",async event=>{
     paginaInventario=Math.floor((itensInventario.length-1)/18);
     modalInventario.hidden=true;renderizarInventario();agendarSalvamento();
 });
-document.getElementById("voltar-ficha").onclick=()=>{
-    if(mediaGrimorioMobile.matches){abrirPaginaMobile("ficha");return;}
-    if(livro.dataset.virando==="true" || paginaAtual<1)return;
+function voltarUmaPagina(){
+    if(mediaGrimorioMobile.matches){
+        const atual=livro.dataset.mobilePagina||"ficha";
+        const ordem=["ficha","inventario","lore","anotacoes","mapa","calendario","missoes"];
+        const indice=ordem.indexOf(atual);
+        abrirPaginaMobile(indice>0?ordem[indice-1]:"ficha");
+        return;
+    }
+    if(livro.dataset.virando==="true"||paginaAtual<=0)return;
     const anterior=paginas[paginaAtual-1];
-    if(!anterior.classList.contains("pagina-ficha"))return;
+    if(!anterior)return;
     livro.dataset.virando="true";
-    anterior.style.zIndex="8";
+    anterior.style.zIndex=String(20-paginaAtual);
     anterior.classList.remove("virada");
     paginaAtual--;
     const concluir=()=>{livro.dataset.virando="false";};
     anterior.addEventListener("transitionend",concluir,{once:true});
     setTimeout(concluir,1200);
-};
+}
+document.querySelectorAll("[data-voltar-pagina]").forEach(botao=>{
+    botao.addEventListener("click",voltarUmaPagina);
+});
 renderizarInventario();
 
 const bibliotecaIcones = {
@@ -1567,10 +1576,4 @@ async function carregarCalendarioGrimorio(){
   if(!designacoes.length)missoes.append(Object.assign(document.createElement("p"),{textContent:"Nenhuma missão designada no momento."}));
   designacoes.forEach(e=>missoes.append(criarEvento(e)));
 }
-document.querySelectorAll(".pagina-extra .voltar-pagina-livro").forEach(b=>b.onclick=()=>{
-  if(mediaGrimorioMobile.matches){abrirPaginaMobile("ficha");return;}
-  if(livro.dataset.virando==="true"||paginaAtual<=0)return;
-  const anterior=paginas[paginaAtual-1];if(!anterior)return;
-  livro.dataset.virando="true";anterior.style.zIndex="8";anterior.classList.remove("virada");paginaAtual--;
-  const concluir=()=>{livro.dataset.virando="false";};anterior.addEventListener("transitionend",concluir,{once:true});setTimeout(concluir,1200);
-});
+
