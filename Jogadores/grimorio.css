@@ -3143,7 +3143,6 @@ input{
 .inventario-grade { flex:1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(3,minmax(0,1fr)); gap:12px; min-height:0; }
 .inventario-grade>* { border:1px solid rgba(112,32,0,.48); background:rgba(255,249,232,.4); }
 .inventario>.moldura-inventario { z-index:1; }
-.inventario .navegacao-folha { left:78px; right:78px; bottom:28px; }
 @media(max-width:899px), (pointer:coarse) and (max-width:1200px) {
     .pagina-extra { position:absolute; inset:0; padding:54px 22px 76px; overflow:auto; min-height:100%; }
     .moldura-extra,.moldura-inventario { inset:10px 8px; border-width:1px; }
