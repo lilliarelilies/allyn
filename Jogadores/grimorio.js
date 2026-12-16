@@ -27,6 +27,7 @@ function abrirPaginaMobile(pagina){
     if(mediaGrimorioMobile.matches)window.scrollTo({top:0,behavior:"auto"});
 }
 document.querySelectorAll("[data-pagina-mobile]").forEach(b=>b.addEventListener("click",()=>abrirPaginaMobile(b.dataset.paginaMobile)));
+document.querySelectorAll("[data-voltar-campanha]").forEach(botao=>botao.addEventListener("click",()=>{if(window.history.length>1)window.history.back();}));
 document.getElementById("mobile-confirmar-nome").addEventListener("click",()=>nome.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})));
 document.getElementById("mobile-confirmar-vinculo").addEventListener("click",()=>{if(!vinculo.disabled)vinculo.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));});
 let paginaAtual = 0;
