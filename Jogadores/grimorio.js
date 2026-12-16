@@ -440,13 +440,13 @@ if (vinculo) {
             localStorage.setItem(CHAVE_ULTIMO_PERSONAGEM, personagemAtual.nome);
 
             // Mantém capa e ficha sincronizadas com o registro do Supabase.
+            atualizarCapa(personagemAtual);
+            preencherFichaPersonagem(personagemAtual);
             etapaVinculo = "preparar as páginas extras (Lore, Anotações, Mapa e Calendário)";
             await carregarPaginasExtras();
             etapaVinculo = "carregar habilidades";
             await carregarHabilidades();
             etapaVinculo = "abrir o grimório";
-            atualizarCapa(personagemAtual);
-            preencherFichaPersonagem(personagemAtual);
             if (DEBUG) {
 
                 console.log(
