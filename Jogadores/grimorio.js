@@ -155,7 +155,9 @@ const acessoInicial=lerAcessoTemporario();
 // salvo for exatamente o mesmo, em vez de descartar a sessão por existir esse parâmetro.
 const ultimoPersonagemSalvo = criarNovoGrimorio ? null
     : personagemOrigem
-        ? (acessoInicial?.personagemId===personagemOrigem ? acessoInicial.nome : null)
+        ? ((acessoInicial?.personagemId===personagemOrigem ||
+            (!acessoInicial?.personagemId && acessoInicial?.nome===localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM)))
+            ? acessoInicial.nome : null)
         : localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM);
 
 if (ultimoPersonagemSalvo && nome) {
@@ -420,6 +422,14 @@ if (vinculo) {
                 p_vinculo:vinculoPersonagem
             });
             if(ficha.error || !ficha.data?.ok) throw new Error("Não foi possível carregar a ficha.");
+            if(personagemOrigem && ficha.data.id!==personagemOrigem){
+                localStorage.removeItem(CHAVE_VINCULO_TEMPORARIO);
+                tituloPopup.textContent="Confirmar outro grimório";
+                textoPopup.textContent="O acesso temporário salvo pertence a outro personagem. Informe o vínculo desta ficha para continuar.";
+                vinculo.value="";
+                overlay.style.display="flex";
+                return;
+            }
             personagemAtual = ficha.data;
             vinculoAtual = vinculoPersonagem;
 
@@ -470,7 +480,8 @@ if (vinculo) {
 // Restaura o grimório após F5 por 30 minutos, inclusive nos links de campanha.
 if (ultimoPersonagemSalvo && nome) {
     const acesso=lerAcessoTemporario();
-    const personagemCompativel=!personagemOrigem || acesso?.personagemId===personagemOrigem;
+    const personagemCompativel=!personagemOrigem || acesso?.personagemId===personagemOrigem ||
+        (!acesso?.personagemId && acesso?.nome===localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM));
     if(acesso && acesso.nome===ultimoPersonagemSalvo && personagemCompativel){
         setTimeout(()=>nome.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})),0);
     }
