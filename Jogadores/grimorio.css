@@ -2977,3 +2977,31 @@ input{
 
 /* Tetos acumulados dos recursos; não alteram a distribuição dos blocos. */
 .status-teto { font-family:inherit; font-weight:normal; font-size:.62em; white-space:nowrap; color:var(--ouro-escuro); }
+
+
+/* Páginas adicionais do grimório */
+.pagina-extra{padding:48px 42px 36px;box-sizing:border-box;color:var(--marrom-placa);overflow:auto;}
+.pagina-extra h1{text-align:center;font-family:"Kings",serif;color:var(--ouro);font-size:2.5rem;margin:0 0 8px;}
+.subtitulo-pagina{text-align:center;color:var(--ouro-escuro);margin:0 0 24px;}
+.pagina-extra>label{display:block;margin:12px 0 6px;}
+.pagina-extra>textarea{width:100%;min-height:430px;resize:vertical;box-sizing:border-box;padding:14px;border:1px solid var(--ouro-escuro);background:#fff9e8aa;color:var(--marrom-placa);font:1rem/1.65 "Marck Script",cursive;font-size:1.2rem;}
+.status-paginas{display:block;margin-top:8px;color:var(--ouro-escuro);}
+.voltar-pagina-livro{display:none;}
+.form-no-mapa{display:grid;gap:8px;margin:14px 0;}
+.form-no-mapa input,.form-no-mapa textarea,.no-mapa input,.no-mapa textarea,.no-mapa select{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--ouro-escuro);background:#fff9e8;color:var(--marrom-placa);font:inherit;}
+.mapa-mental-nos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-height:420px;overflow:auto;padding:4px;}
+.no-mapa{border:1px solid var(--ouro-escuro);padding:10px;background:#fff8e755;min-width:0;display:grid;gap:7px;}
+.no-mapa button,.form-no-mapa button{justify-self:start;}
+.conexoes-mapa{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;}
+.conexoes-mapa button,.no-mapa button,.form-no-mapa button{padding:6px 9px;}
+.evento-calendario{border:1px solid var(--ouro-escuro);padding:12px;margin:10px 0;background:#fff8e755;}
+.evento-calendario h3{margin:6px 0;color:var(--ouro-escuro);}
+.evento-calendario p{margin:6px 0;white-space:pre-wrap;}
+@media(max-width:899px){
+ .navegacao-grimorio-mobile{grid-template-columns:repeat(3,minmax(0,1fr));}
+ .livro[data-mobile-pagina="lore"] .pagina-lore,.livro[data-mobile-pagina="anotacoes"] .pagina-anotacoes,.livro[data-mobile-pagina="mapa"] .pagina-mapa,.livro[data-mobile-pagina="calendario"] .pagina-calendario,.livro[data-mobile-pagina="missoes"] .pagina-missoes{display:block;}
+ .pagina-extra{padding:26px 14px;min-height:70dvh;}
+ .pagina-extra>textarea{min-height:55dvh;font-size:1.05rem;}
+ .voltar-pagina-livro{display:block;margin:0 0 12px;min-height:40px;}
+ .mapa-mental-nos{grid-template-columns:1fr;max-height:none;}
+}
