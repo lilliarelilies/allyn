@@ -316,13 +316,12 @@ if (vinculo) {
 
             if (criandoPersonagem) {
 
-                ({ data, error } = await supabaseClient
-                    .rpc("criar_personagem", {
-
-                        p_nome: nomePersonagem,
-                        p_vinculo: vinculoPersonagem
-
-                    }));
+                ({ data, error } = await supabaseClient.rpc(
+                    campanhaOrigem ? "criar_grimorio_na_campanha" : "criar_grimorio_conta",
+                    campanhaOrigem
+                      ? { p_token: localStorage.getItem("allyn_conta_sessao"), p_campanha: campanhaOrigem, p_nome: nomePersonagem, p_vinculo: vinculoPersonagem }
+                      : { p_token: localStorage.getItem("allyn_conta_sessao"), p_nome: nomePersonagem, p_vinculo: vinculoPersonagem }
+                ));
 
             }
 
@@ -374,6 +373,7 @@ if (vinculo) {
             // Mantém capa e ficha sincronizadas com o registro do Supabase.
             atualizarCapa(personagemAtual);
             preencherFichaPersonagem(personagemAtual);
+            await carregarPaginasExtras();
             await carregarHabilidades();
             if (DEBUG) {
 
@@ -1453,3 +1453,105 @@ if(campanhaOrigem){
         })();
     }
 }
+
+
+// =========================================
+// PÁGINAS PESSOAIS E CALENDÁRIO DA CAMPANHA
+// =========================================
+let dadosMapaMental={nodes:[],links:[]}, timerPaginas=null, salvandoPaginas=false;
+const campoLore=document.getElementById("grimorio-lore");
+const campoAnotacoes=document.getElementById("grimorio-anotacoes");
+const areaNos=document.getElementById("mapa-mental-nos");
+const estadoPagina=(id,msg)=>{const e=document.getElementById(id);if(e)e.textContent=msg;};
+function agendarSalvarPaginas(){
+  clearTimeout(timerPaginas);
+  estadoPagina("status-lore","Alterações pendentes…");
+  estadoPagina("status-anotacoes","Alterações pendentes…");
+  estadoPagina("status-mapa","Alterações pendentes…");
+  timerPaginas=setTimeout(salvarPaginasExtras,900);
+}
+async function salvarPaginasExtras(){
+  if(!personagemAtual||!vinculoAtual||salvandoPaginas)return;
+  salvandoPaginas=true;
+  try{
+    const {data,error}=await supabaseClient.rpc("salvar_paginas_grimorio",{
+      p_nome:personagemAtual.nome,p_vinculo:vinculoAtual,
+      p_lore:campoLore.value,p_anotacoes:campoAnotacoes.value,p_mapa:dadosMapaMental
+    });
+    if(error||!data?.ok)throw new Error(data?.erro||error?.message||"Falha ao salvar.");
+    for(const id of ["status-lore","status-anotacoes","status-mapa"])estadoPagina(id,"Salvo.");
+  }catch(e){
+    for(const id of ["status-lore","status-anotacoes","status-mapa"])estadoPagina(id,"Não foi possível salvar. Suas alterações continuam nesta página.");
+    console.error("Erro ao salvar páginas do grimório:",e);
+  }finally{salvandoPaginas=false;}
+}
+function renderizarMapaMental(){
+  areaNos.replaceChildren();
+  if(!dadosMapaMental.nodes.length){const vazio=document.createElement("p");vazio.textContent="Seu mapa ainda está vazio. Adicione a primeira informação acima.";areaNos.append(vazio);return;}
+  dadosMapaMental.nodes.forEach((no,index)=>{
+    const card=document.createElement("article");card.className="no-mapa";
+    const titulo=document.createElement("input");titulo.maxLength=80;titulo.value=no.titulo;titulo.setAttribute("aria-label","Título da informação");
+    titulo.onchange=()=>{no.titulo=titulo.value.trim();agendarSalvarPaginas();};
+    const descricao=document.createElement("textarea");descricao.maxLength=500;descricao.rows=3;descricao.value=no.descricao||"";descricao.placeholder="Detalhes";
+    descricao.onchange=()=>{no.descricao=descricao.value;agendarSalvarPaginas();};
+    const conexoes=document.createElement("div");conexoes.className="conexoes-mapa";
+    const select=document.createElement("select");select.setAttribute("aria-label","Conectar a outra informação");select.add(new Option("Conectar a…",""));
+    dadosMapaMental.nodes.filter(x=>x.id!==no.id).forEach(x=>select.add(new Option(x.titulo,x.id)));
+    const conectar=document.createElement("button");conectar.type="button";conectar.textContent="Conectar";
+    conectar.disabled=dadosMapaMental.nodes.length<2;
+    conectar.onclick=()=>{if(select.value&&!dadosMapaMental.links.some(l=>(l.from===no.id&&l.to===select.value)||(l.to===no.id&&l.from===select.value))){dadosMapaMental.links.push({from:no.id,to:select.value});agendarSalvarPaginas();renderizarMapaMental();}};
+    conexoes.append(select,conectar);
+    const ligacoes=dadosMapaMental.links.filter(l=>l.from===no.id||l.to===no.id).map(l=>dadosMapaMental.nodes.find(x=>x.id===(l.from===no.id?l.to:l.from))?.titulo).filter(Boolean);
+    const ligados=document.createElement("small");ligados.textContent=ligacoes.length?"Conectado a: "+ligacoes.join(" · "):"Sem conexões";
+    const remover=document.createElement("button");remover.type="button";remover.textContent="Remover";remover.onclick=()=>{dadosMapaMental.nodes=dadosMapaMental.nodes.filter(x=>x.id!==no.id);dadosMapaMental.links=dadosMapaMental.links.filter(l=>l.from!==no.id&&l.to!==no.id);renderizarMapaMental();agendarSalvarPaginas();};
+    card.append(titulo,descricao,conexoes,ligados,remover);areaNos.append(card);
+  });
+}
+document.getElementById("form-no-mapa").onsubmit=e=>{
+  e.preventDefault();const f=e.currentTarget;
+  if(dadosMapaMental.nodes.length>=100){alert("O mapa mental permite até 100 informações.");return;}
+  dadosMapaMental.nodes.push({id:crypto.randomUUID(),titulo:f.elements.titulo.value.trim(),descricao:f.elements.descricao.value});
+  f.reset();renderizarMapaMental();agendarSalvarPaginas();
+};
+campoLore.addEventListener("input",agendarSalvarPaginas);
+campoAnotacoes.addEventListener("input",agendarSalvarPaginas);
+async function carregarPaginasExtras(){
+  if(!personagemAtual||!vinculoAtual)return;
+  const {data,error}=await supabaseClient.rpc("carregar_paginas_grimorio",{p_nome:personagemAtual.nome,p_vinculo:vinculoAtual});
+  if(error||!data?.ok)throw new Error(data?.erro||error?.message||"Não foi possível carregar as páginas.");
+  campoLore.value=data.lore||"";campoAnotacoes.value=data.anotacoes||"";
+  dadosMapaMental=data.mapa||{nodes:[],links:[]};renderizarMapaMental();
+  await carregarCalendarioGrimorio();
+}
+async function carregarCalendarioGrimorio(){
+  const lista=document.getElementById("calendario-eventos"),missoes=document.getElementById("grimorio-missoes");
+  lista.replaceChildren();missoes.replaceChildren();
+  if(!campanhaOrigem){
+    const p=document.createElement("p");p.textContent="Abra este grimório dentro de uma campanha para consultar o calendário do Asylum.";lista.append(p);
+    missoes.append(p.cloneNode(true));return;
+  }
+  const {data,error}=await supabaseClient.rpc("calendario_campanha",{p_token:localStorage.getItem("allyn_conta_sessao"),p_campanha:campanhaOrigem});
+  if(error||!data)throw new Error(error?.message||"Não foi possível carregar o calendário.");
+  const eventos=data.eventos||[];
+  const criarEvento=e=>{
+    const card=document.createElement("article");card.className="evento-calendario";
+    const dataEvento=new Date(e.data+"T12:00:00").toLocaleDateString("pt-BR");
+    const h=document.createElement("h3");h.textContent=e.titulo;
+    const meta=document.createElement("small");meta.textContent=dataEvento+" · "+e.categoria+" · "+e.status;
+    const desc=document.createElement("p");desc.textContent=e.descricao||"Sem detalhes adicionais.";
+    card.append(meta,h,desc);return card;
+  };
+  const visiveis=eventos.filter(e=>e.categoria!=="Missão");
+  const designacoes=eventos.filter(e=>e.categoria==="Missão");
+  if(!visiveis.length)lista.append(Object.assign(document.createElement("p"),{textContent:"Nenhum evento publicado para esta campanha."}));
+  visiveis.forEach(e=>lista.append(criarEvento(e)));
+  if(!designacoes.length)missoes.append(Object.assign(document.createElement("p"),{textContent:"Nenhuma missão designada no momento."}));
+  designacoes.forEach(e=>missoes.append(criarEvento(e)));
+}
+document.querySelectorAll(".pagina-extra .voltar-pagina-livro").forEach(b=>b.onclick=()=>{
+  if(mediaGrimorioMobile.matches){abrirPaginaMobile("ficha");return;}
+  if(livro.dataset.virando==="true"||paginaAtual<=0)return;
+  const anterior=paginas[paginaAtual-1];if(!anterior)return;
+  livro.dataset.virando="true";anterior.style.zIndex="8";anterior.classList.remove("virada");paginaAtual--;
+  const concluir=()=>{livro.dataset.virando="false";};anterior.addEventListener("transitionend",concluir,{once:true});setTimeout(concluir,1200);
+});
