@@ -301,7 +301,7 @@ function renderAfinidades(p){
 function renderGerenciar(p){
     const painel=elemento("section","","ferramenta gerenciamento");
     painel.append(elemento("h3","Gerenciar ficha · "+p.nome));
-    painel.append(elemento("p","Desvincular remove a ficha desta campanha, mas mantém o grimório na conta de origem."));
+    painel.append(elemento("p","Desvincular remove a ficha somente desta campanha, sem afetar os outros vínculos nem apagar o grimório."));
     painel.append(botao("Desvincular da campanha",()=>{if(confirm("Desvincular "+p.nome+"? As tendências e a entrada na iniciativa desta campanha serão removidas."))executarFerramenta("desvincular",{personagem:p.id});}));
     if(p.podeExcluir){
         const confirmar=elemento("input","");
@@ -309,7 +309,8 @@ function renderGerenciar(p){
         const excluir=botao("Excluir ficha definitivamente",()=>{if(confirmar.value==="EXCLUIR")executarFerramenta("excluir",{personagem:p.id});},"perigo");
         excluir.disabled=true;confirmar.oninput=()=>excluir.disabled=confirmar.value!=="EXCLUIR";
         painel.append(elemento("p","Fichas da sua própria conta podem ser apagadas permanentemente, incluindo inventário e histórico."),confirmar,excluir);
-    }else painel.append(elemento("p","Apenas o dono da ficha pode excluí-la definitivamente.","nota-ferramenta"));
+    }else if(p.exclusaoBloqueadaPorCampanhas) painel.append(elemento("p","Esta ficha está vinculada a outras campanhas. Desvincule-a delas antes de excluir definitivamente.","nota-ferramenta"));
+    else painel.append(elemento("p","Apenas o dono da ficha pode excluí-la definitivamente.","nota-ferramenta"));
     return painel;
 }
 function renderIniciativa(){

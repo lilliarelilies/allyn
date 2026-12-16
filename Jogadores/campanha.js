@@ -60,14 +60,10 @@ let vinculando=false;
 async function associarGrimorio(p){
     if(vinculando)return false;
     vinculando=true;
-    const origem=p.campanha_atual_id;
     try{
-        const rpc=origem?"mover_personagem_campanha":"associar_personagem_campanha";
-        const params={...parametros(),p_personagem:p.id};
-        if(origem)params.p_origem=origem;
-        const {data,error}=await supabaseClient.rpc(rpc,params);
+        const {data,error}=await supabaseClient.rpc("associar_personagem_campanha",{...parametros(),p_personagem:p.id});
         if(error||!data)throw new Error(error?.message||"Não foi possível associar o grimório.");
-        $("aviso-vinculo").textContent=origem?"Grimório transferido para esta campanha!":"Grimório vinculado à campanha!";
+        $("aviso-vinculo").textContent="Grimório vinculado à campanha!";
         await atualizar();
         await listarVinculos();
         return true;
@@ -79,22 +75,9 @@ async function associarGrimorio(p){
 function criarOpcaoGrimorio(p){
     const item=el("div","","opcao-grimorio");
     item.append(el("strong",p.nome));
-    if(!p.campanha_atual_id){
-        const b=el("button","Vincular à campanha");b.type="button";
-        b.onclick=async()=>{b.disabled=true;try{await associarGrimorio(p);}finally{b.disabled=false;}};
-        item.append(b);
-        return item;
-    }
-    item.append(el("p","Em outra campanha: "+(p.campanha_atual_nome||"Campanha de origem")));
-    const mover=el("button","Mover para esta campanha");mover.type="button";
-    const confirmar=el("div","","confirmacao-transferencia");confirmar.hidden=true;
-    confirmar.append(el("p","O grimório sairá da campanha de origem. Sua ficha, foto e inventário serão preservados; não será criada uma cópia."));
-    const sim=el("button","Confirmar transferência"),nao=el("button","Cancelar");
-    sim.type=nao.type="button";
-    sim.onclick=async()=>{sim.disabled=nao.disabled=true;try{await associarGrimorio(p);}finally{sim.disabled=nao.disabled=false;}};
-    nao.onclick=()=>{confirmar.hidden=true;mover.hidden=false;};
-    mover.onclick=()=>{mover.hidden=true;confirmar.hidden=false;};
-    confirmar.append(sim,nao);item.append(mover,confirmar);
+    const b=el("button","Vincular à campanha");b.type="button";
+    b.onclick=async()=>{b.disabled=true;try{await associarGrimorio(p);}finally{b.disabled=false;}};
+    item.append(b);
     return item;
 }
 async function listarVinculos(){
@@ -122,11 +105,8 @@ $("vincular-grimorio").onsubmit=async e=>{
         if(p.campanha_atual_id===campanha){
             $("aviso-vinculo").textContent="Este grimório já está na campanha.";
             await atualizar();
-        }else if(!p.campanha_atual_id){
-            await associarGrimorio(p);
         }else{
-            $("aviso-vinculo").textContent="Este grimório está em "+(p.campanha_atual_nome||"outra campanha")+". Use a opção de transferência acima se quiser movê-lo.";
-            $("vinculos").open=true;
+            await associarGrimorio(p);
         }
     }catch(e){$("aviso-vinculo").textContent=e.message;}finally{b.disabled=false;}
 };

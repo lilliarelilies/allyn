@@ -57,12 +57,10 @@
 .identidade > div:last-child { min-width:0; flex:1; }
 .identidade h3 { overflow-wrap:anywhere; word-break:break-word; }
 
-/* Lista de vínculos e confirmação de transferência, inline. */
+/* Lista de grimórios disponíveis para vinculação. */
 #selecionar-grimorio{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:14px 0 18px}
 #selecionar-grimorio:empty{display:none}
 .opcao-grimorio{border:1px solid #98712d66;padding:12px;min-width:0;text-align:left;overflow-wrap:anywhere;background:#f8efd844}
 .opcao-grimorio strong{display:block;margin-bottom:6px}
 .opcao-grimorio p{margin:5px 0 9px;font-size:.88rem}
-.opcao-grimorio .confirmacao-transferencia button{margin:3px 5px 0 0}
-.opcao-grimorio button[hidden],.confirmacao-transferencia[hidden]{display:none!important}
-.nota-vinculo{font-size:.88rem;margin:0}
+.nota-vinculo{font-size:.88rem;margin:10px 0}
