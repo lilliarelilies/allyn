@@ -125,7 +125,8 @@ async function carregarDadosCapa(nomePersonagem) {
 const parametrosCampanha = new URLSearchParams(location.search);
 const campanhaOrigem = parametrosCampanha.get("campanha");
 const personagemOrigem = parametrosCampanha.get("personagem");
-const ultimoPersonagemSalvo = campanhaOrigem ? null : localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM);
+const criarNovoGrimorio = parametrosCampanha.get("novo") === "1";
+const ultimoPersonagemSalvo = campanhaOrigem || criarNovoGrimorio || personagemOrigem ? null : localStorage.getItem(CHAVE_ULTIMO_PERSONAGEM);
 
 if (ultimoPersonagemSalvo && nome) {
     nome.value = ultimoPersonagemSalvo;
