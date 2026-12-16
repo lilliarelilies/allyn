@@ -1,11 +1,10 @@
 const grade=document.getElementById("campanhas");
 const status=document.getElementById("status");
 const token=localStorage.getItem("allyn_conta_sessao");
-const mestre= sessionStorage.getItem("allyn_mestre_sessao");
 function el(tag,text,classe=""){const n=document.createElement(tag);n.textContent=text;if(classe)n.className=classe;return n;}
 function abrirCampanha(id){location.href="campanhas.html?campanha="+encodeURIComponent(id);}
 async function carregar(){
- if(!token||!mestre){location.replace("../sistema/sistema.html");return;}
+ if(!token){location.replace("../sistema/sistema.html");return;}
  try{
   const {data,error}=await supabaseClient.rpc("minhas_campanhas",{p_token:token});
   if(error)throw error;
