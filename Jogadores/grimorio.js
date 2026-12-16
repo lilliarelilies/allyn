@@ -27,7 +27,6 @@ function abrirPaginaMobile(pagina){
     if(mediaGrimorioMobile.matches)window.scrollTo({top:0,behavior:"auto"});
 }
 document.querySelectorAll("[data-pagina-mobile]").forEach(b=>b.addEventListener("click",()=>abrirPaginaMobile(b.dataset.paginaMobile)));
-document.querySelectorAll("[data-voltar-campanha]").forEach(botao=>botao.addEventListener("click",()=>{if(window.history.length>1)window.history.back();}));
 document.getElementById("mobile-confirmar-nome").addEventListener("click",()=>nome.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})));
 document.getElementById("mobile-confirmar-vinculo").addEventListener("click",()=>{if(!vinculo.disabled)vinculo.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));});
 let paginaAtual = 0;
@@ -665,6 +664,30 @@ function virarPagina(event, pagina) {
     );
 
 }
+
+function voltarPaginaAnterior() {
+    if (livro.dataset.virando === "true" || paginaAtual <= 0) return;
+    const paginaAnterior = paginas[paginaAtual - 1];
+    if (!paginaAnterior || !paginaAnterior.classList.contains("virada")) return;
+
+    livro.dataset.virando = "true";
+    paginaAnterior.style.zIndex = String(paginas.length - paginaAtual + 1);
+    paginaAnterior.classList.remove("virada");
+
+    function finalizarRetorno(evento) {
+        if (evento.target !== paginaAnterior || evento.propertyName !== "transform") return;
+        paginaAnterior.removeEventListener("transitionend", finalizarRetorno);
+        paginaAtual--;
+        livro.dataset.virando = "false";
+    }
+
+    paginaAnterior.addEventListener("transitionend", finalizarRetorno);
+}
+
+document.querySelectorAll("[data-pagina-anterior]").forEach(botao => {
+    botao.addEventListener("click", voltarPaginaAnterior);
+});
+
 
 // =========================================
 // GRAUS DE TREINAMENTO DAS PERÍCIAS
