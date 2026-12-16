@@ -343,3 +343,5 @@ td input {
 .registro-conteudo p{white-space:pre-wrap;}
 .acoes-registro{display:flex;gap:8px;}
 @media(max-width:700px){.form-conteudo-mestre{grid-template-columns:1fr;}.form-conteudo-mestre>*{grid-column:1/-1;}}
+
+.data-campanha-atual{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.data-campanha-atual input{padding:8px;border:1px solid var(--ouro);background:var(--papel);color:inherit;font:inherit}.data-campanha-atual small{flex-basis:100%;}
