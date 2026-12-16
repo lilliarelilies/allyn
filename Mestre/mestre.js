@@ -422,7 +422,7 @@ async function iniciar(){
     document.querySelector("main").hidden=false;
     setInterval(async()=>{
         if(salvando||consultando||document.hidden||campoMonitorEmEdicao())return;
-        try{await lerMonitor();}
+        try{await lerMonitor();await carregarConteudoMestre();}
         catch(e){avisoEdicao.textContent="Não foi possível atualizar o monitor.";}
     },5000);
 }
