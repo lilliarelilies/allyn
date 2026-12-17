@@ -219,3 +219,17 @@ dialog button.recuperacao-link:hover { color:var(--ouro); }
     dialog button.recuperacao-link { min-height:36px; }
     dialog footer { flex-wrap:wrap; }
 }
+
+
+/* Acesso ao documento vivo do livro de regras */
+.acessos a.acesso-regras{
+    background:linear-gradient(135deg,#efe3c5,#dfcca4);
+    border:1px double var(--ouro);
+    color:var(--marrom);
+    box-shadow:inset 0 0 0 2px #98712d22;
+    letter-spacing:.03em;
+}
+.acessos a.acesso-regras:hover,.acessos a.acesso-regras:focus-visible{
+    background:#d4bd8c;
+    box-shadow:0 0 12px #98712d55;
+}
