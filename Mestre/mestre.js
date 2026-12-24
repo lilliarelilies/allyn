@@ -50,7 +50,7 @@ function lerMonitor(forcar=false){
 }
 
 async function editar(rpc,campos){
-    if(salvando)return;
+    if(salvando)return false;
     salvando=true;
     bloquearEdicao(true);
     avisoEdicao.textContent="Salvando…";
@@ -61,10 +61,12 @@ async function editar(rpc,campos){
         avisoEdicao.textContent="Alteração salva.";
         try {await lerMonitor(true);}
         catch {avisoEdicao.textContent="Alteração salva. Atualizando o monitor…";}
+        return true;
     }catch(e){
         avisoEdicao.textContent=e.message||"Não foi possível salvar.";
         renderizar();
         try{await lerMonitor(true);}catch{}
+        return false;
     }finally{
         salvando=false;
         bloquearEdicao(false);
@@ -270,7 +272,7 @@ function renderAfinidades(p){
     motivo.setAttribute("aria-label","Ação ou motivo");
     motivo.value=motivosRascunho.get(p.id)||"";
     motivo.oninput=()=>motivosRascunho.set(p.id,motivo.value);
-    if(p.nivel<5)painel.append(motivo);
+    if(p.nivel<5)painel.append(cassLink(p),motivo);
     const grade=elemento("div","","grade-afinidades");
     const max=Math.max(1,...ranking.map(x=>x.pontos));
     for(const classe of classesAfinidade){
@@ -279,10 +281,11 @@ function renderAfinidades(p){
         card.append(elemento("strong",classe));
         const controles=elemento("div","","controles");
         const ajustar=delta=>{
-            const texto=motivo.value.trim();
-            if(!texto){motivo.focus();avisoEdicao.textContent="Informe o motivo da alteração de tendência.";return;}
+            if(salvando||cassScoring)return;
+            const texto=motivo.value.trim()||(cassOnline&&cassBindings.has(p.id)?"Registro de afinidade pela mestre · Cass":"");
+            if(!texto){motivo.focus();avisoEdicao.textContent="Informe o motivo ou vincule o jogador ao Cass.";return;}
             motivosRascunho.delete(p.id);
-            executarFerramenta("afinidade",{personagem:p.id,classe,delta,motivo:texto});
+            cassAfinidade(p,classe,delta,texto);
         };
         const menos=botao("−",()=>ajustar(-1));menos.disabled=p.nivel>=5||pontos<=0;
         menos.setAttribute("aria-label","Reduzir tendência de "+classe);
@@ -438,6 +441,109 @@ gerarCodigo.onclick = async () => {
     }
 };
 
+/* Cass: vínculo local e captura disparada exclusivamente pelas afinidades da mestre. */
+const CASS_ORIGIN="http://127.0.0.1:37831";
+let cassWindow=null,cassPlayers=[],cassOnline=false;
+const cassRequests=new Map(),cassBindings=new Map();
+const cassStorageKey="allyn_cass_vinculos_"+campanha;
+try{for(const [k,v] of Object.entries(JSON.parse(sessionStorage.getItem(cassStorageKey)||"{}")))cassBindings.set(k,v);}catch{}
+const cassUI=document.createElement("section");
+cassUI.className="ferramenta";
+cassUI.append(elemento("h3","Cass · Discord"));
+const cassAddress=document.createElement("input");
+cassAddress.type="password";cassAddress.autocomplete="off";cassAddress.placeholder="Cole o endereço privado do Cass";cassAddress.setAttribute("aria-label","Endereço local privado do Cass");
+const cassConnect=botao("Conectar Cass",()=>{
+    let u;try{u=new URL(cassAddress.value.trim());}catch{}
+    if(!u||u.origin!==CASS_ORIGIN||!/^\/[a-f0-9-]{36}$/i.test(u.pathname)||u.search||u.hash||u.username||u.password){cassStatus.textContent="Cole o endereço do painel que aparece no terminal do Cass.";return;}
+    cassWindow=window.open(u.href,"CassAllynLocal","popup,width=820,height=760");
+    if(!cassWindow){cassStatus.textContent="Permita a abertura da janela do Cass.";return;}
+    cassAddress.value="";
+    cassStatus.textContent="Conectando ao Cass…";
+    setTimeout(cassPoll,500);
+});
+const cassStatus=elemento("p","Cass desconectado. A pontuação normal continua disponível.");
+cassStatus.setAttribute("role","status");
+const cassEventStatus=elemento("p","");
+cassEventStatus.setAttribute("role","status");
+cassUI.append(cassAddress,cassConnect,cassStatus,cassEventStatus);
+avisoEdicao.after(cassUI);
+function cassRequest(action,fields={}){
+    return new Promise((resolve,reject)=>{
+        if(!cassWindow||cassWindow.closed)return reject(Error("Cass não conectado."));
+        const request=crypto.randomUUID();
+        const timer=setTimeout(()=>{cassRequests.delete(request);reject(Error("Cass não respondeu."));},3000);
+        cassRequests.set(request,{resolve,reject,timer});
+        cassWindow.postMessage({app:"allyn-cass",request,action,fields},CASS_ORIGIN);
+    });
+}
+window.addEventListener("message",e=>{
+    if(e.source!==cassWindow||e.origin!==CASS_ORIGIN||e.data?.app!=="cass-allyn")return;
+    const p=cassRequests.get(e.data.request);if(!p)return;
+    cassRequests.delete(e.data.request);clearTimeout(p.timer);
+    if(e.data.ok)p.resolve(e.data);else p.reject(Error(e.data.error||"Cass indisponível."));
+});
+function cassFill(select){
+    const id=select.dataset.cassPersonagem,linked=cassBindings.get(id)||"";
+    select.replaceChildren(new Option("Selecione o jogador do Discord",""));
+    for(const p of cassPlayers)select.add(new Option(p.name,p.id));
+    if(linked&&!cassPlayers.some(p=>p.id===linked))select.add(new Option("Jogador vinculado (fora da captura)",linked));
+    select.value=linked;select.disabled=!cassOnline;
+}
+function cassRoster(){
+    document.querySelectorAll("select[data-cass-personagem]").forEach(cassFill);
+}
+let cassPolling=false;
+async function cassPoll(){
+    if(cassPolling||!cassWindow)return;
+    cassPolling=true;
+    try{
+        const result=await cassRequest("state");
+        const next=Array.isArray(result.players)?result.players:[];
+        const changed=!cassOnline||JSON.stringify(cassPlayers.map(({id,name})=>({id,name})))!==JSON.stringify(next.map(({id,name})=>({id,name})));
+        cassOnline=true;cassPlayers=next;cassStatus.textContent="Cass conectado · "+result.status;
+        if(changed)cassRoster();
+    }catch(e){
+        const changed=cassOnline;cassOnline=false;cassPlayers=[];
+        cassStatus.textContent="Cass indisponível. Abra o painel local para reconectar.";
+        if(changed)cassRoster();
+    }finally{cassPolling=false;}
+}
+setInterval(cassPoll,2500);
+function cassLink(p){
+    const label=elemento("label","Jogador no Discord");
+    const select=document.createElement("select");
+    select.dataset.cassPersonagem=p.id;select.setAttribute("aria-label","Jogador no Discord de "+p.nome);
+    cassFill(select);
+    select.onchange=()=>{
+        if(select.value)cassBindings.set(p.id,select.value);else cassBindings.delete(p.id);
+        try{sessionStorage.setItem(cassStorageKey,JSON.stringify(Object.fromEntries(cassBindings)));}catch{}
+    };
+    label.append(select);return label;
+}
+async function cassAfinidade(p,classe,delta,motivo){
+    if(salvando||cassScoring)return;
+    cassScoring=true;
+    const usuario=cassBindings.get(p.id),linked=cassOnline&&usuario&&cassPlayers.some(x=>x.id===usuario);
+    const fields={eventId:crypto.randomUUID(),usuario,personagemId:p.id,personagem:p.nome,campanha,classe,delta,motivo};
+    let prepared=false,warning="";
+    try{
+        if(linked){
+            try{await cassRequest("prepare",fields);prepared=true;}catch(e){warning=e.message;}
+        }else if(cassOnline){warning="Nenhum jogador ativo vinculado a esta ficha.";}
+        const ok=await executarFerramenta("afinidade",{personagem:p.id,classe,delta,motivo});
+        if(!ok){
+            if(prepared)await cassRequest("abort",fields).catch(()=>{});
+            cassEventStatus.textContent="Ponto não salvo; nenhum registro de voz foi confirmado.";
+            return;
+        }
+        if(prepared){
+            try{await cassRequest("commit",fields);cassEventStatus.textContent="Ponto salvo e trecho registrado · "+p.nome+" · "+classe+" "+(delta>0?"+":"")+delta+".";}
+            catch(e){cassEventStatus.textContent="Ponto salvo, mas o Cass não confirmou o áudio: "+e.message;}
+        }else cassEventStatus.textContent="Ponto salvo sem gravação"+(warning?": "+warning:".");
+    }finally{cassScoring=false;}
+}
+let cassScoring=false;
+
 async function iniciar(){
     await lerMonitor(true);
     await carregarConteudoMestre();
@@ -562,3 +668,4 @@ document.getElementById("form-editar-campanha").onsubmit=async e=>{
  }catch(err){status.textContent=err.message||"Não foi possível atualizar a campanha.";}
  finally{b.disabled=false;}
 };
+
