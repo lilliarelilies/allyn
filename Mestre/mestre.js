@@ -443,42 +443,66 @@ gerarCodigo.onclick = async () => {
 };
 
 /* Cass: vínculo local e captura disparada exclusivamente pelas afinidades da mestre. */
-const CASS_ORIGIN="http://127.0.0.1:37831";
-let cassWindow=null,cassPlayers=[],cassOnline=false;
+const CASS_ORIGIN="http://127.0.0.1:37831", CASS_LAUNCHER="http://127.0.0.1:37830";
+let cassWindow=null,cassPlayers=[],cassOnline=false,cassBridgeReady=false,cassLaunchTimer=null,cassStarting=false;
 const cassRequests=new Map(),cassBindings=new Map();
 const cassStorageKey="allyn_cass_vinculos_"+campanha;
-try{for(const [k,v] of Object.entries(JSON.parse(sessionStorage.getItem(cassStorageKey)||"{}")))cassBindings.set(k,v);}catch{}
+try{for(const [k,v] of Object.entries(JSON.parse(localStorage.getItem(cassStorageKey)||sessionStorage.getItem(cassStorageKey)||"{}")))cassBindings.set(k,v);}catch{}
 const cassUI=document.createElement("section");
 cassUI.className="ferramenta";
 cassUI.append(elemento("h3","Cass · Discord"));
-const cassAddress=document.createElement("input");
-cassAddress.type="password";cassAddress.autocomplete="off";cassAddress.placeholder="Cole o endereço privado do Cass";cassAddress.setAttribute("aria-label","Endereço local privado do Cass");
-const cassConnect=botao("Conectar Cass",()=>{
-    let u;try{u=new URL(cassAddress.value.trim());}catch{}
-    if(!u||u.origin!==CASS_ORIGIN||!/^\/[a-f0-9-]{36}$/i.test(u.pathname)||u.search||u.hash||u.username||u.password){cassStatus.textContent="Cole o endereço do painel que aparece no terminal do Cass.";return;}
-    cassWindow=window.open(u.href,"CassAllynLocal","popup,width=820,height=760");
-    if(!cassWindow){cassStatus.textContent="Permita a abertura da janela do Cass.";return;}
-    cassAddress.value="";
-    cassStatus.textContent="Conectando ao Cass…";
-    setTimeout(cassPoll,500);
+const cassConnect=botao("Ligar Cass",()=>{
+    if(cassBridgeReady&&cassWindow&&!cassWindow.closed){cassPoll();return;}
+    cassBridgeReady=false;cassOnline=false;cassPlayers=[];cassRoster();
+    cassWindow=window.open(CASS_LAUNCHER+"/","CassAllynLocal","popup,width=560,height=300");
+    if(!cassWindow){cassStatus.textContent="Permita a abertura da janela de conexão do Cass.";return;}
+    cassStatus.textContent="Ligando o Cass no seu computador…";
+    clearTimeout(cassLaunchTimer);
+    cassLaunchTimer=setTimeout(()=>{if(!cassBridgeReady)cassStatus.textContent="Não foi possível abrir o Cass. Instale a conexão local uma única vez ou confira o arquivo iniciador.log.";},10000);
 });
-const cassStatus=elemento("p","Cass desconectado. A pontuação normal continua disponível.");
+const cassStart=botao("Iniciar captura",async()=>{
+    if(!cassOnline||cassStarting)return;
+    cassStarting=true;cassStart.disabled=true;
+    cassEventStatus.textContent="Entrando no canal de voz da mestre…";
+    try{await cassRequest("start");cassEventStatus.textContent="Sessão solicitada. Aguarde a conexão do Discord.";}
+    catch(e){cassEventStatus.textContent=e.message;}
+    finally{cassStarting=false;cassPoll();}
+});
+const cassStop=botao("Encerrar captura",async()=>{
+    if(!cassOnline)return;
+    cassStop.disabled=true;
+    try{await cassRequest("stop");cassEventStatus.textContent="Captura encerrada.";}
+    catch(e){cassEventStatus.textContent=e.message;}
+    finally{cassPoll();}
+});
+cassStart.disabled=true;cassStop.disabled=true;
+const cassStatus=elemento("p","Cass desligado. Clique em Ligar Cass. A pontuação normal continua disponível.");
 cassStatus.setAttribute("role","status");
 const cassEventStatus=elemento("p","");
 cassEventStatus.setAttribute("role","status");
-cassUI.append(cassAddress,cassConnect,cassStatus,cassEventStatus);
+cassUI.append(cassConnect,cassStart,cassStop,cassStatus,cassEventStatus);
 avisoEdicao.after(cassUI);
 function cassRequest(action,fields={}){
     return new Promise((resolve,reject)=>{
         if(!cassWindow||cassWindow.closed)return reject(Error("Cass não conectado."));
         const request=crypto.randomUUID();
-        const timer=setTimeout(()=>{cassRequests.delete(request);reject(Error("Cass não respondeu."));},action==="history"||action==="history-audio"?8000:3000);
+        const timer=setTimeout(()=>{cassRequests.delete(request);reject(Error("Cass não respondeu."));},["history","history-audio","start"].includes(action)?10000:3000);
         cassRequests.set(request,{resolve,reject,timer});
         cassWindow.postMessage({app:"allyn-cass",request,action,fields},CASS_ORIGIN);
     });
 }
 window.addEventListener("message",e=>{
-    if(e.source!==cassWindow||e.origin!==CASS_ORIGIN||e.data?.app!=="cass-allyn")return;
+    if(e.source!==cassWindow)return;
+    if(e.origin===CASS_LAUNCHER&&e.data?.app==="cass-launcher"&&e.data.status==="ready"){
+        cassWindow.postMessage({app:"allyn-launcher",action:"start"},CASS_LAUNCHER);
+        cassStatus.textContent="Iniciador conectado. Abrindo Cass…";
+        clearTimeout(cassLaunchTimer);cassLaunchTimer=setTimeout(()=>{if(!cassBridgeReady)cassStatus.textContent="O Cass não abriu. Confira cass.log na pasta do bot.";},50000);return;
+    }
+    if(e.origin!==CASS_ORIGIN)return;
+    if(e.data?.app==="cass-bridge"&&e.data.status==="ready"){
+        cassBridgeReady=true;clearTimeout(cassLaunchTimer);cassPoll();return;
+    }
+    if(e.data?.app!=="cass-allyn")return;
     const p=cassRequests.get(e.data.request);if(!p)return;
     cassRequests.delete(e.data.request);clearTimeout(p.timer);
     if(e.data.ok)p.resolve(e.data);else p.reject(Error(e.data.error||"Cass indisponível."));
@@ -495,17 +519,21 @@ function cassRoster(){
 }
 let cassPolling=false;
 async function cassPoll(){
-    if(cassPolling||!cassWindow)return;
+    if(cassPolling||!cassWindow||!cassBridgeReady)return;
+    if(cassWindow.closed){cassBridgeReady=false;cassOnline=false;cassPlayers=[];cassStart.disabled=cassStop.disabled=true;cassRoster();cassHistoryPoll();cassStatus.textContent="Conexão fechada. Clique em Ligar Cass para reabrir.";return;}
     cassPolling=true;
     try{
         const result=await cassRequest("state");
         const next=Array.isArray(result.players)?result.players:[];
         const changed=!cassOnline||JSON.stringify(cassPlayers.map(({id,name})=>({id,name})))!==JSON.stringify(next.map(({id,name})=>({id,name})));
         cassOnline=true;cassPlayers=next;cassStatus.textContent="Cass conectado · "+result.status;
+        cassStart.disabled=!result.ready||result.active||result.starting||cassStarting;
+        cassStop.disabled=!result.active&&!result.starting;
         if(changed)cassRoster();
     }catch(e){
         const changed=cassOnline;cassOnline=false;cassPlayers=[];
-        cassStatus.textContent="Cass indisponível. Abra o painel local para reconectar.";
+        cassBridgeReady=false;cassStart.disabled=cassStop.disabled=true;
+        cassStatus.textContent="Cass indisponível. Clique em Ligar Cass para reconectar.";
         if(changed)cassRoster();
     }finally{cassPolling=false;cassHistoryPoll();}
 }
@@ -517,7 +545,7 @@ function cassLink(p){
     cassFill(select);
     select.onchange=()=>{
         if(select.value)cassBindings.set(p.id,select.value);else cassBindings.delete(p.id);
-        try{sessionStorage.setItem(cassStorageKey,JSON.stringify(Object.fromEntries(cassBindings)));}catch{}
+        try{localStorage.setItem(cassStorageKey,JSON.stringify(Object.fromEntries(cassBindings)));}catch{}
     };
     label.append(select);return label;
 }
