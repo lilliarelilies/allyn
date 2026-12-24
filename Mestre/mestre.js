@@ -678,6 +678,74 @@ iniciar().catch(()=>{alert("Selecione uma campanha e desbloqueie a área do mest
 // CALENDÁRIO, NPCs E ANOTAÇÕES DA CAMPANHA
 // =========================================
 let conteudoMestre={eventos:[],npcs:[],anotacoes:[]}, editandoConteudo=null;
+
+const npcAtributos=["Força","Destreza","Constituição","Inteligência","Presença","Ocultismo"];
+const npcPericias=["Acrobacia","Alquimia","Armas brancas","Atletismo","Atuação","Briga","Ciências naturais","Enganação","Erudição","Etiqueta","Furtividade","História","Intimidação física","Investigação","Liderança","Medicina","Percepção sobrenatural","Persuasão","Pontaria","Presságios","Prestidigitação","Resistência","Rituais","Simbologia","Sobrevivência física","Tradições esotéricas"];
+const npcForm=document.getElementById("form-npc-mestre");
+let npcEditando=null,npcSalvando=false,npcUltimaLista=null;
+const npcCampos=[["nivel","Nível",1,999,1],["vida","Vida atual",0,9999,1],["vidaMax","Vida máxima",1,9999,1],["sanidade","Sanidade atual",0,9999,1],["sanidadeMax","Sanidade máxima",1,9999,1],["exposicao","Exposição (%)",0,100,0]];
+function npcCampo(pai,nome,rotulo,min,max,padrao){
+ const label=elemento("label",rotulo),input=elemento("input","");
+ input.type="number";input.name=nome;input.min=min;input.max=max;input.step=1;input.required=true;input.defaultValue=String(padrao);label.append(input);pai.append(label);
+}
+function npcGrupo(titulo){
+ const campo=elemento("fieldset","","npc-ficha-grupo"),grade=elemento("div","","npc-ficha-grade");
+ campo.append(elemento("legend",titulo),grade);return {campo,grade};
+}
+const npcFicha=elemento("div","","npc-ficha");
+const nr=npcGrupo("Recursos");npcCampos.forEach(args=>npcCampo(nr.grade,...args));
+const na=npcGrupo("Atributos");npcAtributos.forEach((a,i)=>npcCampo(na.grade,"at"+i,a,-10,30,0));
+const np=npcGrupo("Perícias — bônus");
+npcPericias.forEach((p,i)=>{const label=elemento("label",p),sel=elemento("select","");sel.name="pe"+i;for(const [val,txt] of [[0,"Sem bônus"],[3,"Treinado (+3)"],[6,"Proficiente (+6)"],[10,"Mestre (+10)"]])sel.add(new Option(txt,String(val)));label.append(sel);np.grade.append(label);});
+const detalhes=elemento("details","");detalhes.append(elemento("summary","Perícias"),np.campo);
+const hab=elemento("label","Ataques, habilidades e dados de dano"),habText=elemento("textarea","");
+habText.name="habilidades";habText.rows=3;habText.maxLength=10000;habText.placeholder="Ex.: Garras — 1d6+2; resistência a magia...";hab.append(habText);
+const cancelNpc=botao("Cancelar edição",()=>resetNpc());cancelNpc.type="button";cancelNpc.hidden=true;
+const npcStatus=elemento("p","","nota-ferramenta");npcStatus.setAttribute("role","status");
+npcFicha.append(nr.campo,na.campo,detalhes,hab,cancelNpc,npcStatus);
+npcForm.insertBefore(npcFicha,npcForm.querySelector("button[type=submit]"));
+const npcRoll=elemento("div","","npc-rolagem");npcRoll.setAttribute("role","status");
+npcRoll.textContent="Rolagens privadas aparecerão aqui.";
+document.getElementById("lista-npcs-mestre").before(npcRoll);
+function npcDados(n){return n.atributos?.ficha||{};}
+function resetNpc(){npcEditando=null;npcForm.reset();npcForm.querySelector("button[type=submit]").textContent="Cadastrar NPC / inimigo";cancelNpc.hidden=true;}
+function editarNpc(n){
+ if(npcSalvando)return;
+ npcEditando=n;const d=npcDados(n);npcForm.elements.nome.value=n.nome;npcForm.elements.tipo.value=n.tipo;npcForm.elements.descricao.value=n.descricao||"";npcForm.elements.anotacoes.value=n.anotacoes||"";
+ npcCampos.forEach(([k,,, ,padrao])=>npcForm.elements[k].value=d[k]??padrao);
+ npcAtributos.forEach((a,i)=>npcForm.elements["at"+i].value=d.atributos?.[a]??0);
+ npcPericias.forEach((p,i)=>npcForm.elements["pe"+i].value=String(d.pericias?.[p]??0));
+ habText.value=d.habilidades||"";cancelNpc.hidden=false;npcStatus.textContent="Editando "+n.nome;npcForm.querySelector("button[type=submit]").textContent="Salvar ficha";npcForm.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function coletarNpc(){
+ const f=npcForm.elements,d={atributos:{},pericias:{},habilidades:habText.value};
+ npcCampos.forEach(([k])=>d[k]=Number(f[k].value));
+ npcAtributos.forEach((a,i)=>d.atributos[a]=Number(f["at"+i].value));
+ npcPericias.forEach((p,i)=>d.pericias[p]=Number(f["pe"+i].value));
+ if(d.vida>d.vidaMax||d.sanidade>d.sanidadeMax)throw Error("Vida e sanidade atuais não podem ultrapassar o máximo.");
+ return {...(npcEditando?.atributos||{}),ficha:d};
+}
+function rolarNpcDados(q,l,b){return Array.from({length:q},()=>1+Math.floor(Math.random()*l)).map(n=>({dado:n,total:n+b}));}
+function fichaNpc(n){
+ const d=npcDados(n),card=caixaConteudo(n.nome+" · "+n.tipo,n.descricao||"",[
+  {label:"Editar ficha",fn:()=>editarNpc(n)},
+  {label:"Excluir",fn:async()=>{if(npcSalvando)return;await excluirConteudo("mestre_npc_excluir",n.id);if(npcEditando?.id===n.id&&!conteudoMestre.npcs.some(x=>x.id===n.id))resetNpc();}}
+ ]);
+ if(!n.atributos?.ficha){card.append(elemento("p","Ficha ainda sem atributos. Clique em Editar ficha.","nota-ferramenta"));if(n.anotacoes)card.append(elemento("p",n.anotacoes));return card;}
+ card.append(elemento("p","Nível "+d.nivel+" · Vida "+d.vida+"/"+d.vidaMax+" · Sanidade "+d.sanidade+"/"+d.sanidadeMax+" · Exposição "+d.exposicao+"%"));
+ card.append(elemento("p",npcAtributos.map(a=>a+" "+(d.atributos?.[a]??0)).join(" · ")));
+ const info=elemento("details","");info.append(elemento("summary","Perícias, habilidades e anotações"));
+ const treinadas=npcPericias.filter(p=>d.pericias?.[p]).map(p=>p+" +"+d.pericias[p]);
+ info.append(elemento("p",treinadas.join(" · ")||"Nenhuma perícia com bônus."));if(d.habilidades)info.append(elemento("p",d.habilidades));if(n.anotacoes)info.append(elemento("p",n.anotacoes));card.append(info);
+ const roll=elemento("div","","npc-ficha-grade npc-rolagem-controles");
+ const qtd=elemento("label","Quantidade"),q=elemento("input","");q.type="number";q.min=1;q.max=20;q.value=1;qtd.append(q);
+ const lados=elemento("label","Dado"),l=elemento("select","");[4,6,8,10,12,20,100].forEach(x=>l.add(new Option("d"+x,String(x))));l.value="20";lados.append(l);
+ const bonusLabel=elemento("label","Bônus de perícia"),sel=elemento("select","");sel.add(new Option("Nenhum","0"));npcPericias.filter(p=>d.pericias?.[p]).forEach(p=>sel.add(new Option(p+" +"+d.pericias[p],String(d.pericias[p]))));bonusLabel.append(sel);
+ const extraLabel=elemento("label","Outro modificador"),extra=elemento("input","");extra.type="number";extra.min=-999;extra.max=999;extra.step=1;extra.value=0;extraLabel.append(extra);
+ const btn=botao("Rolar dados",()=>{if(!q.checkValidity()||!extra.checkValidity()||!q.value||!extra.value)return;const b=Number(sel.value)+Number(extra.value),r=rolarNpcDados(Number(q.value),Number(l.value),b);npcRoll.textContent=n.nome+" · "+q.value+"d"+l.value+" · "+r.map(x=>x.dado+(b?" → "+x.total:"")).join(" / ")+(b?" (modificador "+(b>0?"+":"")+b+")":"")+" · Cada dado exibido separadamente.";npcRoll.scrollIntoView({block:"nearest"});});btn.type="button";
+ roll.append(qtd,lados,bonusLabel,extraLabel,btn);card.append(roll);return card;
+}
+
 const paramsMestre=()=>({p_token:localStorage.getItem("allyn_conta_sessao"),p_mestre_token:sessionStorage.getItem("allyn_mestre_sessao"),p_campanha:campanha});
 async function carregarConteudoMestre(){
  const {data,error}=await supabaseClient.rpc("mestre_painel_conteudo",paramsMestre());
@@ -695,15 +763,13 @@ function caixaConteudo(titulo,descricao,acoes=[]){
 }
 function renderConteudoMestre(){
  const eventos=document.getElementById("lista-eventos-mestre"),npcs=document.getElementById("lista-npcs-mestre"),notas=document.getElementById("lista-anotacoes-mestre");
- eventos.replaceChildren();npcs.replaceChildren();notas.replaceChildren();
+ eventos.replaceChildren();notas.replaceChildren();
  conteudoMestre.eventos.forEach(e=>eventos.append(caixaConteudo(e.titulo,e.data_evento+" · "+e.categoria+" · "+e.status+(e.visivel?" · visível aos jogadores":" · privado"),[
   {label:"Editar",fn:()=>prepararEdicao("evento",e)},
   {label:"Excluir",fn:()=>excluirConteudo("mestre_evento_excluir",e.id)}
  ])));
- conteudoMestre.npcs.forEach(n=>npcs.append(caixaConteudo(n.nome+" · "+n.tipo,n.descricao+"\n"+(n.anotacoes||""),[
-  {label:"Editar",fn:()=>prepararEdicao("npc",n)},
-  {label:"Excluir",fn:()=>excluirConteudo("mestre_npc_excluir",n.id)}
- ])));
+ const chaveNpc=JSON.stringify(conteudoMestre.npcs);
+ if(chaveNpc!==npcUltimaLista){npcs.replaceChildren();conteudoMestre.npcs.forEach(n=>npcs.append(fichaNpc(n)));npcUltimaLista=chaveNpc;}
  conteudoMestre.anotacoes.forEach(a=>notas.append(caixaConteudo(a.titulo+" · "+a.categoria,a.conteudo,[
   {label:"Editar",fn:()=>prepararEdicao("anotacao",a)},
   {label:"Excluir",fn:()=>excluirConteudo("mestre_anotacao_excluir",a.id)}
@@ -741,12 +807,13 @@ document.getElementById("form-evento-mestre").onsubmit=async e=>{
   if(error)throw error;limparEdicao(f);await carregarConteudoMestre();
  }catch(err){avisoEdicao.textContent=err.message;}finally{b.disabled=false;}
 };
-document.getElementById("form-npc-mestre").onsubmit=async e=>{
- e.preventDefault();const f=e.currentTarget,b=f.querySelector("button[type=submit]");b.disabled=true;
+npcForm.onsubmit=async e=>{
+ e.preventDefault();if(npcSalvando)return;const f=e.currentTarget,b=f.querySelector("button[type=submit]");npcSalvando=true;b.disabled=true;npcStatus.textContent="Salvando ficha…";
  try{
-  const {error}=await supabaseClient.rpc("mestre_npc_salvar",{...paramsMestre(),p_id:editandoConteudo?.tipo==="npc"?editandoConteudo.id:null,p_nome:f.elements.nome.value,p_tipo:f.elements.tipo.value,p_descricao:f.elements.descricao.value,p_atributos:{},p_anotacoes:f.elements.anotacoes.value});
-  if(error)throw error;limparEdicao(f);await carregarConteudoMestre();
- }catch(err){avisoEdicao.textContent=err.message;}finally{b.disabled=false;}
+  const atributos=coletarNpc();
+  const {error}=await supabaseClient.rpc("mestre_npc_salvar",{...paramsMestre(),p_id:npcEditando?.id??null,p_nome:f.elements.nome.value,p_tipo:f.elements.tipo.value,p_descricao:f.elements.descricao.value,p_atributos:atributos,p_anotacoes:f.elements.anotacoes.value});
+  if(error)throw error;resetNpc();npcStatus.textContent="Ficha salva.";await carregarConteudoMestre();
+ }catch(err){npcStatus.textContent=err.message||"Não foi possível salvar.";}finally{npcSalvando=false;b.disabled=false;}
 };
 document.getElementById("form-anotacao-mestre").onsubmit=async e=>{
  e.preventDefault();const f=e.currentTarget,b=f.querySelector("button[type=submit]");b.disabled=true;
