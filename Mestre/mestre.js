@@ -304,6 +304,7 @@ function renderAfinidades(p){
     }
     if(!historico.children.length)painel.append(elemento("p","Nenhuma ação registrada.","nota-ferramenta"));
     else painel.append(historico);
+    painel.append(cassHistory(p));
     return painel;
 }
 function renderGerenciar(p){
@@ -471,7 +472,7 @@ function cassRequest(action,fields={}){
     return new Promise((resolve,reject)=>{
         if(!cassWindow||cassWindow.closed)return reject(Error("Cass não conectado."));
         const request=crypto.randomUUID();
-        const timer=setTimeout(()=>{cassRequests.delete(request);reject(Error("Cass não respondeu."));},3000);
+        const timer=setTimeout(()=>{cassRequests.delete(request);reject(Error("Cass não respondeu."));},action==="history"||action==="history-audio"?8000:3000);
         cassRequests.set(request,{resolve,reject,timer});
         cassWindow.postMessage({app:"allyn-cass",request,action,fields},CASS_ORIGIN);
     });
@@ -506,7 +507,7 @@ async function cassPoll(){
         const changed=cassOnline;cassOnline=false;cassPlayers=[];
         cassStatus.textContent="Cass indisponível. Abra o painel local para reconectar.";
         if(changed)cassRoster();
-    }finally{cassPolling=false;}
+    }finally{cassPolling=false;cassHistoryPoll();}
 }
 setInterval(cassPoll,2500);
 function cassLink(p){
@@ -537,12 +538,97 @@ async function cassAfinidade(p,classe,delta,motivo){
             return;
         }
         if(prepared){
-            try{await cassRequest("commit",fields);cassEventStatus.textContent="Ponto salvo e trecho registrado · "+p.nome+" · "+classe+" "+(delta>0?"+":"")+delta+".";}
+            try{await cassRequest("commit",fields);cassHistoryPoll();cassEventStatus.textContent="Ponto salvo e trecho registrado · "+p.nome+" · "+classe+" "+(delta>0?"+":"")+delta+".";}
             catch(e){cassEventStatus.textContent="Ponto salvo, mas o Cass não confirmou o áudio: "+e.message;}
         }else cassEventStatus.textContent="Ponto salvo sem gravação"+(warning?": "+warning:".");
     }finally{cassScoring=false;}
 }
 let cassScoring=false;
+
+/* Histórico de voz privado, consultado no Cass por campanha e ficha. */
+function cassHistory(p){
+    const section=elemento("section","","cass-historico");
+    section.dataset.cassHistory=p.id;
+    section.append(elemento("h4","Gravações das ações"));
+    const status=elemento("p","Conecte o Cass para consultar o histórico de voz salvo neste PC.","nota-ferramenta");
+    status.setAttribute("role","status");
+    const list=elemento("ol","","historico-afinidade");
+    const paging=elemento("div","","controles");
+    const prev=botao("Mais recentes",()=>{section.offset=Math.max(0,section.offset-30);cassHistoryRefresh(section);});
+    const next=botao("Mais antigas",()=>{section.offset+=30;cassHistoryRefresh(section);});
+    prev.disabled=true;next.disabled=true;
+    paging.append(prev,next);
+    section.append(status,list,paging);
+    section.offset=0;section.historyUI={status,list,prev,next};
+    return section;
+}
+async function cassHistoryRefresh(section){
+    if(!section?.isConnected||section.fetching)return;
+    const {status,list,prev,next}=section.historyUI;
+    if(!cassOnline){
+        status.textContent="Conecte o Cass para consultar o histórico de voz salvo neste PC.";
+        prev.disabled=next.disabled=true;
+        return;
+    }
+    const offset=section.offset;
+    section.fetching=true;
+    try{
+        const result=await cassRequest("history",{campanha,personagemId:section.dataset.cassHistory,offset});
+        if(!section.isConnected||section.offset!==offset)return;
+        const records=Array.isArray(result.records)?result.records:[];
+        const total=Number(result.total)||0;
+        status.textContent=total?(offset+1)+"–"+Math.min(offset+records.length,total)+" de "+total+" gravações privadas":"Nenhuma gravação registrada para esta ficha.";
+        prev.disabled=offset===0;next.disabled=offset+records.length>=total;
+        const version=JSON.stringify(records);
+        if(section.historyVersion===version)return;
+        section.historyVersion=version;
+        const old=new Map([...list.children].map(n=>[n.dataset.id,n]));
+        const items=[];
+        for(const r of records){
+            let li=old.get(r.id);
+            if(!li){
+                li=elemento("li","");li.dataset.id=r.id;
+                li.heading=elemento("strong","");
+                li.meta=elemento("small","");
+                li.transcript=elemento("p","");
+                li.transcript.style.whiteSpace="pre-wrap";
+                li.transcript.style.overflowWrap="anywhere";
+                li.playback=document.createElement("audio");
+                li.playback.controls=true;li.playback.hidden=true;li.playback.style.width="100%";
+                li.listen=botao("Ouvir trecho",async()=>{
+                    li.listen.disabled=true;
+                    try{
+                        if(!li.playback.src){
+                            const answer=await cassRequest("history-audio",{campanha,personagemId:section.dataset.cassHistory,eventId:r.id});
+                            if(!(answer.audio instanceof Blob)||answer.audio.type!=="audio/wav")throw Error("Resposta de áudio inválida.");
+                            li.playback.src=URL.createObjectURL(answer.audio);
+                        }
+                        li.playback.hidden=false;
+                        await li.playback.play();
+                    }catch(e){li.listen.title=e.message;status.textContent="Não foi possível ouvir o trecho: "+e.message;}
+                    finally{li.listen.disabled=false;}
+                });
+                li.append(li.heading,li.meta,li.transcript,li.listen,li.playback);
+            }
+            li.heading.textContent=r.classe+" "+(r.pontos>0?"+":"")+r.pontos+(r.jogador?" · "+r.jogador:"");
+            li.meta.textContent=new Date(r.quando).toLocaleString("pt-BR")+" · "+(r.aviso||"Gravado");
+            li.transcript.textContent=r.texto||(r.busy?"Transcrevendo…":"Transcrição não disponível.");
+            li.listen.disabled=!r.hasAudio;
+            old.delete(r.id);items.push(li);
+        }
+        for(const li of old.values()){
+            if(li.playback?.src)URL.revokeObjectURL(li.playback.src);
+            li.remove();
+        }
+        // Não recriar o elemento de áudio quando a transcrição ou o status mudar.
+        for(let i=0;i<items.length;i++){if(list.children[i]!==items[i])list.insertBefore(items[i],list.children[i]||null);}
+    }catch(e){status.textContent="Histórico indisponível: "+e.message;prev.disabled=next.disabled=true;}
+    finally{section.fetching=false;if(section.isConnected&&section.offset!==offset)cassHistoryRefresh(section);}
+}
+function cassHistoryPoll(){
+    document.querySelectorAll("[data-cass-history]").forEach(cassHistoryRefresh);
+}
+
 
 async function iniciar(){
     await lerMonitor(true);
