@@ -352,3 +352,17 @@ td input {
 .edicao-campanha .form-conteudo-mestre label{display:grid;grid-template-columns:1fr;gap:6px;font-weight:600}
 .edicao-campanha input,.edicao-campanha textarea{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid var(--ouro);background:var(--papel);color:inherit;font:inherit;font-weight:normal}
 #status-edicao-campanha{grid-column:1/-1;text-align:center;min-height:1.2em}
+
+/* Fichas privadas de NPCs e inimigos */
+.npc-ficha{grid-column:1/-1;display:grid;gap:12px;min-width:0}
+.npc-ficha-grupo{min-width:0;border:1px solid var(--ouro);padding:12px;margin:0}
+.npc-ficha-grupo legend{color:var(--ouro);padding:0 7px;font-weight:bold}
+.npc-ficha-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:9px;align-items:end}
+.npc-ficha .npc-ficha-grade label,.npc-rolagem-controles label,.npc-ficha>label{display:grid;grid-column:auto;gap:5px;min-width:0}
+.npc-ficha .npc-ficha-grade input,.npc-ficha .npc-ficha-grade select,.npc-rolagem-controles input,.npc-rolagem-controles select{width:100%;min-width:0;font:inherit;color:inherit;background:var(--papel);border:1px solid var(--ouro);padding:7px}
+.npc-ficha details,.registro-conteudo details{padding:8px 0}
+.npc-ficha summary,.registro-conteudo summary{cursor:pointer;font-weight:bold}
+.npc-rolagem{padding:12px;border:1px solid var(--ouro);background:#98712d15;overflow-wrap:anywhere;margin:14px 0}
+.npc-rolagem-controles{padding:10px 0;align-items:end}
+.npc-rolagem-controles button{align-self:end}
+.npc-ficha [hidden]{display:none!important}
