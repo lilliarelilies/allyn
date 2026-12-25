@@ -34,13 +34,18 @@ class Window30 {
 }
 function transcribe(wav){
   return new Promise((resolve,reject)=>{
-    const p=spawn(process.env.PYTHON || (process.platform==='win32'?'.venv/Scripts/python.exe':'python3'),['-X','utf8','voz.py'],{timeout:600000})
+    const bin=process.env.WHISPER_BIN || '/usr/local/bin/whisper-cli'
+    const models=process.env.WHISPER_DIR || '/opt/whisper'
+    const p=spawn(bin,[
+      '-m',models+'/ggml-base-q5_1.bin','--vad','-vm',models+'/vad.bin',
+      '-t','1','-l','pt','-bs','2','-bo','1','-nf','-np','-nt','-of','cass','-f','-'
+    ],{timeout:120000,env:{LANG:'C.UTF-8',MALLOC_ARENA_MAX:'2'}})
     let result=''
     p.stdout.setEncoding('utf8').on('data',s=>result+=s)
-    p.stderr.pipe(process.stderr,{end:false})
+    p.stderr.resume()
     p.on('error',reject)
     p.stdin.on('error',()=>{})
-    p.on('close',c=>c===0?resolve(result.trim()):reject(Error('Whisper indisponível')))
+    p.on('close',c=>c===0?resolve(result.trim().replace(/\s+/g,' ')):reject(Error('Whisper indisponível')))
     p.stdin.end(wav)
   })
 }

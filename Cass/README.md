@@ -15,3 +15,9 @@ O serviço executa até duas campanhas por instância, com uma única sessão de
 O buffer de até 30 segundos fica na memória. Só há confirmação do registro após o Supabase salvar o áudio do trecho. Cada WAV ocupa cerca de 960 kB. Monitore o espaço e os custos. Os registros ficam guardados até exclusão administrativa. O serviço retoma transcrições pendentes após reiniciar. Reinicie a captura pelo painel se a conexão de voz cair. Desativar a voz impede novas capturas e descarta trechos ainda em preparação. O histórico anterior permanece.
 
 O site consulta o histórico sem depender do bot. A pasta registros da V4 continua local. Preserve uma cópia privada. Não envie os arquivos ao repositório.
+
+## Transcrição com pouca memória
+
+O contêiner usa whisper.cpp 1.8.2, Whisper Base multilíngue Q5_1 e Silero VAD. A compilação limita também o detector de voz a uma thread para evitar disputa de CPU em instâncias pequenas. Os arquivos são verificados por SHA-256 durante a construção. O serviço lê PCM mono de 16 kHz em WAV pela entrada padrão e processa um trecho por vez. O áudio salvo no Supabase continua disponível se o reconhecimento falhar.
+
+Para executar os testes fora do contêiner, defina WHISPER_BIN com o caminho absoluto de whisper-cli e WHISPER_DIR com a pasta dos dois modelos. Execute npm ci e npm test. O teste do detector é ignorado se o executável estiver ausente. O contêiner não usa Python.

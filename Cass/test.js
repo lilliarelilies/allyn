@@ -71,3 +71,33 @@ test('histórico durável é isolado por campanha e ficha, com áudio acessível
   assert.throws(()=>archiveAudio(dir,{...query,eventId:'../.env'},'guild'))
  }finally{fs.rmSync(dir,{recursive:true})}
 })
+
+test('O detector descarta um trecho sem fala', {
+ skip: !fs.existsSync(process.env.WHISPER_BIN||'/usr/local/bin/whisper-cli')
+},async()=>{
+ const {transcribe}=require('./core')
+ const ring=new Window30()
+ ring.push(Buffer.alloc(640,1),100)
+ assert.equal(await transcribe(ring.clip(100)),'')
+})
+
+test('Falha no executável não apaga o áudio da ação',async()=>{
+ const {transcribe}=require('./core')
+ const old=process.env.WHISPER_BIN
+ const dir=fs.mkdtempSync(require('node:os').tmpdir()+'/cass-voice-')
+ try{
+  process.env.WHISPER_BIN=dir+'/ausente'
+  const ring=new Window30()
+  ring.push(Buffer.alloc(640,2),100)
+  const j={id:'test',wav:ring.clip(100),busy:true}
+  saveEvent(j,dir)
+  await assert.rejects(transcribe(j.wav))
+  j.busy=false
+  updateEvent(j,dir)
+  assert.deepEqual(fs.readFileSync(dir+'/test.wav'),j.wav)
+ }finally{
+  if(old===undefined)delete process.env.WHISPER_BIN
+  else process.env.WHISPER_BIN=old
+  fs.rmSync(dir,{recursive:true})
+ }
+})
