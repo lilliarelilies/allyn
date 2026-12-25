@@ -1,6 +1,6 @@
 const delay=require('node:timers/promises').setTimeout
-async function rpc(op,x={}){
-  const {CASS_KEY:k,SUPABASE_KEY:apikey}=process.env
+async function rpc(k,op,x={}){
+  const {SUPABASE_KEY:apikey}=process.env
   if(!k||k.length<40||!apikey)throw Error('Configuração ausente.')
   const response=await fetch('https://pdzxumpnlbeysdckidok.supabase.co/rest/v1/rpc/cass_worker',{
     method:'POST',headers:{apikey,'Content-Type':'application/json'},

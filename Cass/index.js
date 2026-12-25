@@ -8,7 +8,8 @@ const {rpc,delay}=require('./remote')
 if(fs.existsSync('.env'))process.loadEnvFile('.env')
 const {TOKEN,GUILD_ID,MASTER_ID}=process.env
 if(!TOKEN||![GUILD_ID,MASTER_ID].every(x=>/^\d{16,22}$/.test(x)))throw Error('Confira TOKEN, MASTER_ID e GUILD_ID')
-let consent, campaign
+let consent, current
+const workers=[]
 const bot=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildVoiceStates]})
 const jobs=new Map(),prepared=new Map()
 let session=null,status='Conectando ao Discord…'
@@ -17,7 +18,7 @@ function unknownCount(channel){return channel.guild.voiceStates.cache.filter(v=>
 function message(s){
   const all=people(s.channel),allowed=all.filter(m=>consent.has(m.id)).length
   const active=s.active?'🟣 **Sessão ativa**':s.starting?'Conectando…':'Iniciando…'
-  return {content:'**Cass · Allyn** | '+active+'\nCanal <#'+s.channel.id+'> · '+allowed+'/'+all.length+' jogadores habilitados para captura. A sessão não depende de todos autorizarem.\nO Cass mantém até 30 s de voz dos jogadores que autorizaram. Ao alterar a afinidade de uma ficha, a mestre pode salvar e transcrever esse trecho na nuvem privada da campanha (Supabase). A autorização vale para próximas sessões neste servidor e pode ser revogada a qualquer momento em /cass-voz. Enquanto houver pessoas no canal, a sessão continua.',
+  return {content:'**Cass · Allyn** | '+active+'\nCanal <#'+s.channel.id+'> · '+allowed+'/'+all.length+' jogadores habilitados para captura. A sessão não depende de todos autorizarem.\nO Cass mantém até 30 s de voz dos jogadores que autorizaram. Ao alterar a afinidade de uma ficha, a mestre pode salvar e transcrever esse trecho na nuvem privada da campanha (Supabase). A autorização vale para próximas sessões nesta campanha e pode ser revogada a qualquer momento em /cass-voz. Enquanto houver pessoas no canal, a sessão continua.',
     components:[{type:1,components:[{type:2,style:3,label:'Autorizar voz (uma vez)',custom_id:'vozsim'+s.id},{type:2,style:2,label:'Desativar minha voz',custom_id:'voznao'+s.id}]}],allowedMentions:{parse:[]}}
 }
 function editNotice(s){if(session===s)s.msg?.edit(message(s)).catch(e=>console.error('Aviso Discord:',e.message))}
@@ -100,7 +101,8 @@ async function startFromSite(){
   connect(s).catch(e=>{console.error('Conexão de voz:',e.message);stop(s,'Não foi possível conectar ao canal de voz.')})
   return {active:false,starting:true}
 }
-async function changeConsent(id,allow){
+async function changeConsent(id,allow,worker){
+  if(!worker||worker!==current)throw Error("Sessão indisponível.")
   if(!allow)consent.set(id,false)
   if(!allow){
     for(const [eventId,j] of prepared)if(j.usuario===id)discard(eventId)
@@ -111,8 +113,8 @@ async function changeConsent(id,allow){
   next[GUILD_ID]??={}
   if(allow)next[GUILD_ID][id]=new Date().toISOString()
   else delete next[GUILD_ID][id]
-  try{await rpc('consent',next)}catch(e){stop(session,'Erro ao salvar autorização. Repita a alteração com /cass-voz.');throw e}
-  if(allow)consent.set(id,true)
+  try{await worker.call('consent',next)}catch(e){stop(session,'Erro ao salvar autorização. Repita a alteração com /cass-voz.');throw e}
+  if(allow)worker.store.set(id,true)
   syncRoster(session)
 }
 bot.on(Events.VoiceStateUpdate,(a,b)=>{
@@ -129,9 +131,10 @@ bot.on(Events.InteractionCreate,async i=>{
   let s=session
   try{
     if(i.isChatInputCommand()&&i.commandName==='cass-voz'){
+      if(!current)return await privateReply('Aguarde a sessão da campanha para ajustar sua voz.')
       const allow=i.options.getString('opcao',true)==='autorizar'
       await serializeConsent(i.user.id,allow)
-      return await privateReply(allow?'Sua autorização foi salva para as próximas sessões deste servidor. Você pode revogar quando quiser.':'Sua captura foi desativada. Os demais jogadores continuam normalmente.')
+      return await privateReply(allow?'Sua autorização foi salva para as próximas sessões desta campanha. Você pode revogar quando quiser.':'Sua captura foi desativada. Os demais jogadores continuam normalmente.')
     }
     if(i.isChatInputCommand()&&i.commandName==='cass'){
       return await privateReply('Somente a mestre inicia a sessão pelo site do Allyn.')
@@ -176,12 +179,22 @@ bot.once(Events.ClientReady,async()=>{
 })
 let chain=Promise.resolve()
 function serializeConsent(id,allow){
-  const task=chain.then(()=>changeConsent(id,allow))
+  const worker=current
+  const task=chain.then(()=>changeConsent(id,allow,worker))
   chain=task.catch(()=>{})
   return task
 }
-async function command(x){
+async function command(worker,x){
+  const campaign=worker.campaign
   if(x.campanha!==campaign)throw Error('Campanha inválida.')
+  if(current!==worker){
+    if(session||x.action!=='start')throw Error('Sessão indisponível nesta campanha.')
+    await chain
+    for(const id of prepared.keys())discard(id)
+    jobs.clear()
+    current=worker
+    consent=worker.store
+  }
   const id=x.eventId
   switch(x.action){
     case 'start':return startFromSite()
@@ -194,7 +207,7 @@ async function command(x){
       if(!j||!consent.has(j.usuario))throw Error('Trecho indisponível ou expirado.')
       const {wav,expires,...row}=j
       const meta={...row,busy:true,hasAudio:true,aviso:'Na fila de transcrição'}
-      await rpc('save',{meta,wav:wav.toString('base64')})
+      await worker.call('save',{meta,wav:wav.toString('base64')})
       discard(id)
       jobs.set(id,true)
       if(jobs.size>100)jobs.delete(jobs.keys().next().value)
@@ -210,45 +223,59 @@ async function processAudio(){
   for(;;){
     try{
       wake=false
-      const item=await rpc('pending')
+      for(const worker of workers){
+      const item=await worker.call('pending')
       if(item){
         let texto='',aviso
         try{texto=await transcribe(Buffer.from(item.wav,'base64'));aviso=texto?'Transcrito':'Nenhuma fala reconhecida'}
         catch{aviso='Falha na transcrição · áudio preservado'}
-        await rpc('finish',{id:item.meta.id,texto,aviso})
-        continue
+        await worker.call('finish',{id:item.meta.id,texto,aviso})
+        wake=true
+      }
       }
     }catch{console.error('Fila de transcrição indisponível.')}
     for(let i=0;i<60&&!wake;i++)await delay(500)
   }
 }
 async function run(){
-  const init=await rpc('init')
-  campaign=init.campanha
-  consent=new ConsentStore('/tmp/cass-consent.json',GUILD_ID)
-  consent.data=init.consent
+  for(const key of new Set([process.env.CASS_KEY,process.env.CASS_TEST_KEY].filter(Boolean))){
+    const call=(op,x)=>rpc(key,op,x)
+    const init=await call('init')
+    const store=new ConsentStore('/tmp/voice-'+init.campanha+'.json',GUILD_ID)
+    store.data=init.consent
+    workers.push({call,store,campaign:init.campanha,last:0,connected:Date.now()})
+  }
+  if(!workers.length)throw Error('Campanha não configurada.')
   await bot.login(TOKEN)
   processAudio()
-  let last=0,previous='',connected=Date.now()
   for(;;){
-    try{
-      const state={status,ready:bot.isReady()&&bot.guilds.cache.has(GUILD_ID),active:!!session?.active,starting:!!session?.starting,
-        players:session?.active?[...session.players].map(([id,p])=>({id,name:p.name})):[]}
-      const current=JSON.stringify(state),publish=current!==previous||Date.now()-last>8000
-      const request=await rpc('poll',publish?{state}:{})
-      connected=Date.now()
-      if(publish){previous=current;last=connected}
-      if(request){
-        let result
-        try{result=await command(request.payload)}catch(e){result={error:e.message}}
-        await rpc('reply',{id:request.id,result})
-        continue
+    let handled=false
+    for(const worker of workers){
+      const own=worker===current
+      if(session&&!own&&Date.now()-worker.last<8000)continue
+      try{
+        const state={
+          status:own?status:session?'Cass ocupado em outra campanha.':'Cass disponível.',
+          ready:bot.isReady()&&bot.guilds.cache.has(GUILD_ID)&&(!session||own),
+          active:own&&!!session?.active,starting:own&&!!session?.starting,
+          players:own&&session?.active?[...session.players].map(([id,p])=>({id,name:p.name})):[]
+        }
+        const json=JSON.stringify(state),publish=json!==worker.previous||Date.now()-worker.last>=8000
+        const request=await worker.call('poll',publish?{state}:{})
+        worker.connected=Date.now()
+        if(publish){worker.previous=json;worker.last=worker.connected}
+        if(request){
+          handled=true
+          let result
+          try{result=await command(worker,request.payload)}catch(e){result={error:e.message}}
+          await worker.call('reply',{id:request.id,result})
+        }
+      }catch{
+        if(worker===current&&Date.now()-worker.connected>20000)stop(session,'Sem conexão com o painel.')
+        console.error('Conexão com o painel interrompida.')
       }
-    }catch{
-      if(Date.now()-connected>20000)stop(session,'Sem conexão com o painel.')
-      console.error('Conexão com o painel interrompida.')
     }
-    await delay(session?500:4000)
+    if(!handled)await delay(session?500:4000)
   }
 }
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{stop(session,'Cass desligado.');bot.destroy();process.exit()})

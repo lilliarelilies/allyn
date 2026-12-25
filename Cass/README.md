@@ -1,12 +1,12 @@
 # Cass para Allyn
 
-O serviço executa uma campanha por instância. O painel detecta a configuração pelo Supabase. Sem configuração, mantém a conexão da V4. O serviço usa apenas conexões de saída para o Discord e o Supabase.
+O serviço executa até duas campanhas por instância, com uma única sessão de voz ativa por vez. O painel detecta a configuração pelo Supabase. Sem configuração, mantém a conexão da V4. O serviço usa apenas conexões de saída para o Discord e o Supabase.
 
 ## Publicação
 
 1. A migração cloud.sql já foi aplicada no projeto Allyn. Para outro projeto, ajuste a URL em remote.js. A função cass_panel exige a sessão da conta e da mestre responsável pela campanha.
 2. Use um serviço persistente com diretório raiz /Cass, Dockerfile, uma réplica, sem suspensão e sem domínio público. Evite sobrepor réplicas em atualizações. O provedor precisa permitir voz do Discord via UDP.
-3. Nas variáveis privadas do provedor, configure TOKEN (bot do Discord), GUILD_ID (servidor), MASTER_ID (usuária no Discord), SUPABASE_KEY (chave pública anon do site) e CASS_KEY (32 bytes aleatórios em hexadecimal exclusivos desta campanha). Nunca use service_role. Não coloque o token no GitHub ou no navegador do jogador.
+3. Nas variáveis privadas do provedor, configure TOKEN (bot do Discord), GUILD_ID (servidor), MASTER_ID (usuária no Discord), SUPABASE_KEY (chave pública anon do site) e CASS_KEY (32 bytes aleatórios em hexadecimal exclusivos desta campanha). A segunda campanha usa CASS_TEST_KEY, com outra chave e outro hash. Nunca use service_role. Não coloque o token no GitHub ou no navegador do jogador.
 4. Confira a permissão da campanha e do mestre em private.cass_access. Cadastre em private.cass_workers o UUID da campanha em campaign e o SHA-256 dos caracteres UTF-8 da CASS_KEY em secret_hash (bytea). Guarde apenas o hash no cadastro. Mantenha a linha em trocas de chave para preservar o histórico.
 5. Desligue o processo local antes de conectar a instância ao Discord. Reabra a Área do Mestre. Entre na chamada, inicie a captura e confirme o aviso de voz. As autorizações da V4 não são importadas. Vincule a ficha ao jogador autorizado. Valide um ponto, o áudio, a transcrição, o encerramento e a reprodução em outro dispositivo.
 

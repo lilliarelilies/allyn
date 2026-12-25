@@ -26,7 +26,7 @@ begin
  then raise exception 'Acesso negado'; end if;
  if not exists(select from private.cass_access a join private.campanhas c on c.id=a.campaign and c.mestre_id=a.mestre where a.campaign=p_campanha) then raise exception 'Cass não autorizado'; end if;
  select * into w from private.cass_workers where campaign=p_campanha;
- if not found then return '{"configured":false,"allowed":true}'::jsonb; end if;
+ if not found or w.heartbeat is null then return '{"configured":false,"allowed":true}'::jsonb; end if;
  if op='state' then
  return w.state||jsonb_build_object('allowed',true,'configured',true,'bindings',w.bindings,'online',coalesce(w.heartbeat>now()-interval '20 seconds',false));
  elsif op='history' then
