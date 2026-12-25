@@ -541,19 +541,23 @@ function cassShowNotice(url){
 }
 cassShowNotice();
 let cassSelfBusy=false;
-const cassSelfVoice=botao("Habilitar minha voz",async()=>{
+async function cassSetSelfVoice(feedback=cassEventStatus){
     if(cassSelfBusy||!cassNoticeId)return;
     const me=cassPlayers.find(p=>p.isMaster);
     if(!me)return;
     const allow=!me.authorized;
-    cassSelfBusy=true;cassSelfVoice.disabled=true;
+    cassSelfBusy=true;cassShowSelf();cassRoster();
+    feedback.textContent="Habilitando…";
     try{
         const reply=await cassRequest("start",{selfVoice:allow,noticeId:cassNoticeId});
         if(!reply.ok||reply.authorized!==allow)throw Error("Alteração não confirmada.");
-        cassEventStatus.textContent=allow?"Sua voz foi habilitada. Fale alguns segundos antes de marcar o ponto.":"Sua voz foi desativada.";
-    }catch(e){cassEventStatus.textContent=e.message;}
-    finally{cassSelfBusy=false;cassSelfVoice.disabled=false;cassPoll();}
-});
+        me.authorized=allow;
+        if(!allow){me.capturing=false;me.audioRecent=false;}
+        feedback.textContent=allow?"Sua voz foi habilitada. Fale alguns segundos antes de marcar o ponto.":"Sua voz foi desativada.";
+    }catch(e){feedback.textContent=e.message;}
+    finally{cassSelfBusy=false;cassShowSelf();cassRoster();cassPoll();}
+}
+const cassSelfVoice=botao("Habilitar minha voz",()=>cassSetSelfVoice());
 cassSelfVoice.hidden=true;
 function cassShowSelf(){
     const me=cassPlayers.find(p=>p.isMaster);
@@ -599,7 +603,12 @@ function cassFill(select){
     if(linked&&!cassPlayers.some(p=>p.id===linked))select.add(new Option("Jogador vinculado (fora do canal)",linked));
     select.value=linked;select.disabled=!cassOnline;
     const player=cassPlayers.find(p=>p.id===linked);
-    select.voiceHint.textContent=!player||!cassCloud?"":!cassActive?"Para gravar, clique em Iniciar captura.":player.capturing?(player.audioRecent?"Áudio recebido nos últimos 30 segundos. Pode marcar o ponto.":"Voz habilitada. Aguardando áudio do Discord."):player.authorized?"Voz autorizada. Aguardando conexão de áudio.":player.isMaster?"Clique em Habilitar minha voz no painel do Cass.":"Sem áudio. No chat da chamada, o jogador pode tocar em Autorizar voz (uma vez) ou usar /cass-voz. O ponto será salvo mesmo sem áudio.";
+    if(select.selfVoice){
+        select.selfVoice.hidden=!(cassCloud&&cassOnline&&cassActive&&cassNoticeId&&player?.isMaster);
+        select.selfVoice.disabled=cassSelfBusy;
+        select.selfVoice.textContent=player?.authorized?"Desativar minha voz":"Habilitar minha voz";
+    }
+    select.voiceHint.textContent=!player||!cassCloud?"":!cassActive?"Para gravar, clique em Iniciar captura.":player.capturing?(player.audioRecent?"Áudio recebido nos últimos 30 segundos. Pode marcar o ponto.":"Voz habilitada. Aguardando áudio do Discord."):player.authorized?"Voz autorizada. Aguardando conexão de áudio.":player.isMaster?"Habilite sua voz para gravar.":"Sem áudio. No chat da chamada, o jogador pode tocar em Autorizar voz (uma vez) ou usar /cass-voz. O ponto será salvo mesmo sem áudio.";
 }
 function cassRoster(){
     document.querySelectorAll("select[data-cass-personagem]").forEach(cassFill);
@@ -629,12 +638,13 @@ async function cassPoll(){
         const next=Array.isArray(result.players)?result.players:[];
         const changed=!cassOnline||cassActive!==!!result.active||JSON.stringify(cassPlayers)!==JSON.stringify(next);
         cassActive=!!result.active;
+        const prevNotice=cassNoticeId;
         if(!cassResending)cassShowNotice(cassActive?result.noticeUrl:null);
         cassOnline=true;cassPlayers=next;cassStatus.textContent="Cass conectado · "+result.status;
         if(result.ready&&!next.length)cassStatus.textContent+=" Entre no mesmo canal de voz dos jogadores e aguarde alguns segundos. A lista funciona sem iniciar a captura.";
         cassStart.disabled=!result.ready||result.active||result.starting||cassStarting;
         cassStop.disabled=!result.active&&!result.starting;
-        if(changed)cassRoster();
+        if(changed||prevNotice!==cassNoticeId)cassRoster();
     }catch(e){
         const changed=cassOnline;cassOnline=false;cassPlayers=[];
         cassBridgeReady=false;cassStart.disabled=cassStop.disabled=true;
@@ -651,6 +661,7 @@ function cassLink(p){
     const feedback=elemento("small","","nota-ferramenta");
     feedback.setAttribute("role","status");
     select.voiceHint=elemento("small","","nota-ferramenta");
+    select.selfVoice=botao("Habilitar minha voz",()=>cassSetSelfVoice(feedback));
     cassFill(select);
     select.onchange=async()=>{
         if(cassCloud){
@@ -670,7 +681,10 @@ function cassLink(p){
         if(select.value)cassBindings.set(p.id,select.value);else cassBindings.delete(p.id);
         try{localStorage.setItem(cassStorageKey,JSON.stringify(Object.fromEntries(cassBindings)));}catch{}
     };
-    label.append(select,feedback,select.voiceHint);return label;
+    const wrap=elemento("div","");
+    label.append(select);
+    wrap.append(label,select.selfVoice,feedback,select.voiceHint);
+    return wrap;
 }
 async function cassAfinidade(p,classe,delta,motivo){
     if(salvando||cassScoring)return;
