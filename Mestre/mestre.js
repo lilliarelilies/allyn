@@ -519,53 +519,7 @@ const cassStatus=elemento("p","Cass desligado. Clique em Ligar Cass. A pontuaç�
 cassStatus.setAttribute("role","status");
 const cassEventStatus=elemento("p","");
 cassEventStatus.setAttribute("role","status");
-const cassNotice=elemento("a","Abrir aceite no Discord");
-cassNotice.target="_blank";cassNotice.rel="noopener noreferrer";
-let cassNoticeId="",cassResending=false;
-const cassResend=botao("Reenviar aceite no Discord",async()=>{
-    if(!cassNoticeId||cassResending)return;
-    cassResending=true;cassResend.disabled=true;
-    try{
-        const reply=await cassRequest("start",{resend:cassNoticeId});
-        if(!reply.noticeUrl)throw Error("Reenvio não confirmado. Use /cass-voz no Discord.");
-        cassShowNotice(reply.noticeUrl);
-        cassEventStatus.textContent="Aviso reenviado no chat da chamada.";
-    }catch(e){cassEventStatus.textContent=e.message;}
-    finally{cassResending=false;cassResend.disabled=false;cassPoll();}
-});
-function cassShowNotice(url){
-    const match=/^https:\/\/discord\.com\/channels\/\d+\/\d+\/(\d+)$/.exec(url||"");
-    cassNoticeId=match?match[1]:"";
-    cassNotice.hidden=cassResend.hidden=!match;
-    if(match)cassNotice.href=url;
-}
-cassShowNotice();
-let cassSelfBusy=false;
-async function cassSetSelfVoice(feedback=cassEventStatus){
-    if(cassSelfBusy||!cassNoticeId)return;
-    const me=cassPlayers.find(p=>p.isMaster);
-    if(!me)return;
-    const allow=!me.authorized;
-    cassSelfBusy=true;cassShowSelf();cassRoster();
-    feedback.textContent="Habilitando…";
-    try{
-        const reply=await cassRequest("start",{selfVoice:allow,noticeId:cassNoticeId});
-        if(!reply.ok||reply.authorized!==allow)throw Error("Alteração não confirmada.");
-        me.authorized=allow;
-        if(!allow){me.capturing=false;me.audioRecent=false;}
-        feedback.textContent=allow?"Sua voz foi habilitada. Fale alguns segundos antes de marcar o ponto.":"Sua voz foi desativada.";
-    }catch(e){feedback.textContent=e.message;}
-    finally{cassSelfBusy=false;cassShowSelf();cassRoster();cassPoll();}
-}
-const cassSelfVoice=botao("Habilitar minha voz",()=>cassSetSelfVoice());
-cassSelfVoice.hidden=true;
-function cassShowSelf(){
-    const me=cassPlayers.find(p=>p.isMaster);
-    cassSelfVoice.hidden=!(cassOnline&&cassActive&&cassNoticeId&&me);
-    cassSelfVoice.textContent=me?.authorized?"Desativar minha voz":"Habilitar minha voz";
-    cassSelfVoice.disabled=cassSelfBusy;
-}
-cassUI.append(cassConnect,cassStart,cassStop,cassStatus,cassNotice,cassResend,cassSelfVoice,cassEventStatus);
+cassUI.append(cassConnect,cassStart,cassStop,cassStatus,cassEventStatus);
 function cassRequest(action,fields={}){
     if(!cassAllowed)return Promise.reject(Error("Cass indisponível."));
     if(cassCloud)return cassRemote(action,fields);
@@ -599,16 +553,10 @@ function cassFill(select){
     if(cassSaving.has(select.dataset.cassPersonagem))return;
     const id=select.dataset.cassPersonagem,linked=cassBindings.get(id)||"";
     select.replaceChildren(new Option(cassOnline&&!cassPlayers.length&&!linked?"Entre no canal de voz com os jogadores":"Selecione o jogador do Discord",""));
-    for(const p of cassPlayers)select.add(new Option(p.name+(p.capturing===false?" (sem captura)":""),p.id));
+    for(const p of cassPlayers)select.add(new Option(p.name,p.id));
     if(linked&&!cassPlayers.some(p=>p.id===linked))select.add(new Option("Jogador vinculado (fora do canal)",linked));
     select.value=linked;select.disabled=!cassOnline;
-    const player=cassPlayers.find(p=>p.id===linked);
-    if(select.selfVoice){
-        select.selfVoice.hidden=!(cassCloud&&cassOnline&&cassActive&&cassNoticeId&&player?.isMaster);
-        select.selfVoice.disabled=cassSelfBusy;
-        select.selfVoice.textContent=player?.authorized?"Desativar minha voz":"Habilitar minha voz";
-    }
-    select.voiceHint.textContent=!player||!cassCloud?"":!cassActive?"Para gravar, clique em Iniciar captura.":player.capturing?(player.audioRecent?"Áudio recebido nos últimos 30 segundos. Pode marcar o ponto.":"Voz habilitada. Aguardando áudio do Discord."):player.authorized?"Voz autorizada. Aguardando conexão de áudio.":player.isMaster?"Habilite sua voz para gravar.":"Sem áudio. No chat da chamada, o jogador pode tocar em Autorizar voz (uma vez) ou usar /cass-voz. O ponto será salvo mesmo sem áudio.";
+
 }
 function cassRoster(){
     document.querySelectorAll("select[data-cass-personagem]").forEach(cassFill);
@@ -638,19 +586,17 @@ async function cassPoll(){
         const next=Array.isArray(result.players)?result.players:[];
         const changed=!cassOnline||cassActive!==!!result.active||JSON.stringify(cassPlayers)!==JSON.stringify(next);
         cassActive=!!result.active;
-        const prevNotice=cassNoticeId;
-        if(!cassResending)cassShowNotice(cassActive?result.noticeUrl:null);
         cassOnline=true;cassPlayers=next;cassStatus.textContent="Cass conectado · "+result.status;
         if(result.ready&&!next.length)cassStatus.textContent+=" Entre no mesmo canal de voz dos jogadores e aguarde alguns segundos. A lista funciona sem iniciar a captura.";
         cassStart.disabled=!result.ready||result.active||result.starting||cassStarting;
         cassStop.disabled=!result.active&&!result.starting;
-        if(changed||prevNotice!==cassNoticeId)cassRoster();
+        if(changed)cassRoster();
     }catch(e){
         const changed=cassOnline;cassOnline=false;cassPlayers=[];
         cassBridgeReady=false;cassStart.disabled=cassStop.disabled=true;
         cassStatus.textContent="Cass indisponível. Confira a conexão.";
         if(changed)cassRoster();
-    }finally{if(!cassOnline)cassShowNotice();cassShowSelf();cassPolling=false;cassHistoryPoll();}
+    }finally{cassPolling=false;cassHistoryPoll();}
 }
 setInterval(()=>{if(!document.hidden)cassPoll();},2500);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cassPoll();});
@@ -660,8 +606,6 @@ function cassLink(p){
     select.dataset.cassPersonagem=p.id;select.setAttribute("aria-label","Jogador no Discord de "+p.nome);
     const feedback=elemento("small","","nota-ferramenta");
     feedback.setAttribute("role","status");
-    select.voiceHint=elemento("small","","nota-ferramenta");
-    select.selfVoice=botao("Habilitar minha voz",()=>cassSetSelfVoice(feedback));
     cassFill(select);
     select.onchange=async()=>{
         if(cassCloud){
@@ -683,7 +627,7 @@ function cassLink(p){
     };
     const wrap=elemento("div","");
     label.append(select);
-    wrap.append(label,select.selfVoice,feedback,select.voiceHint);
+    wrap.append(label,feedback);
     return wrap;
 }
 async function cassAfinidade(p,classe,delta,motivo){

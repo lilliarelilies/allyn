@@ -25,69 +25,75 @@ test('Uma campanha por vez, sem misturar permissões, áudio ou comandos',async(
   assert.equal(ctx.permissions(),b.store)
 })
 
-test('Reenvio mantém a sessão, rejeita aviso antigo e confirma autorização no servidor',async()=>{
-  const src=fs.readFileSync(__dirname+'/index.js','utf8')
-  const ctx={Buffer,require,structuredClone,process:{env:{TOKEN:'test',GUILD_ID:'123456789012345678',MASTER_ID:'123456789012345679'}},console,setInterval:()=>({unref(){}})}
-  vm.runInNewContext(src.slice(0,src.indexOf('for(const signal'))+`
-    globalThis.init=(s,w)=>{session=s;current=w;consent=w.store}
-    globalThis.execute=command
-    globalThis.click=bot.listeners(Events.InteractionCreate)[0]
-    attach=(s,m)=>s.players.set(m.id,{})
-  `,ctx)
-  const uid='123456789012345679',guildId='123456789012345678'
-  let sent,stored,reply,deferred=false
-  const worker={campaign:'a',store:{data:{},has:()=>!!stored,set:()=>{}},call:async(op,x)=>{
-    assert.equal(op,'consent');assert(deferred);stored=x[guildId][uid]
-  }}
-  const fresh={id:'22',url:'https://discord.com/channels/1/2/22',edit:async()=>{}}
-  const channel={members:new Map([[uid,{id:uid,user:{bot:false}}]]),guild:{voiceStates:{cache:{filter:()=>new Map()}}},send:async m=>{sent=m;return fresh}}
-  const s={channel,id:'test',active:true,players:new Map(),msg:{id:'11',edit:async()=>{}}}
-  ctx.init(s,worker)
-  const x={campanha:'a',action:'start',resend:'11'}
-  assert.equal((await ctx.execute(worker,x)).noticeUrl,fresh.url)
-  assert.equal(sent.components[0].components.length,2)
-  assert.equal(s.players.size,0)
-  await assert.rejects(ctx.execute(worker,x))
-  const i={guildId,user:{id:uid},isChatInputCommand:()=>false,isButton:()=>true,customId:'vozsimtest',message:fresh,deferReply:async()=>{i.deferred=deferred=true},editReply:async m=>{reply=m.content}}
-  await ctx.click(i)
-  assert(stored&&s.players.has(uid));assert.match(reply,/salva/)
-})
-
-test('Mestre habilita apenas a própria voz pelo painel e registra trecho autorizado',async()=>{
+test('Autorização privada antes da sessão, sem avisos repetidos, com captura independente por campanha',async()=>{
   const src=fs.readFileSync(__dirname+'/index.js','utf8')
   const ctx={Buffer,require,structuredClone,performance,process:{env:{TOKEN:'test',GUILD_ID:'123456789012345678',MASTER_ID:'123456789012345679'}},console,setInterval:()=>({unref(){}})}
   vm.runInNewContext(src.slice(0,src.indexOf('for(const signal'))+`
-    globalThis.init=(s,w)=>{session=s;current=w;consent=w.store}
-    globalThis.execute=command
-    attach=(s,m)=>{
-      const ring=new Window30()
-      ring.push(Buffer.alloc(640,5),performance.now())
-      s.players.set(m.id,{name:m.displayName,ring,last:performance.now()})
+    globalThis.init=(a,b,channel)=>{
+      workers.push(a,b)
+      newSession=()=>session={id:'teste',channel,players:new Map(),starting:true,active:false}
+      connect=async s=>{s.active=true;s.starting=false;syncRoster(s)}
+      attach=(s,m)=>{
+        const ring=new Window30()
+        ring.push(Buffer.alloc(640,5),performance.now())
+        s.players.set(m.id,{name:m.displayName,ring,last:performance.now()})
+      }
     }
+    globalThis.execute=command
+    globalThis.click=bot.listeners(Events.InteractionCreate)[0]
+    globalThis.sync=()=>syncRoster(session)
+    globalThis.players=()=>session.players
   `,ctx)
   const master='123456789012345679',other='123456789012345680',guild='123456789012345678'
-  const allowed=new Set(),saved=[]
-  const worker={campaign:'a',store:{data:{},has:id=>allowed.has(id),set:(id,on)=>on?allowed.add(id):allowed.delete(id)},call:async(op,x)=>{
-    if(op==='consent'){assert(x[guild][master]);assert(!x[guild][other])}
-    else if(op==='save')saved.push(x)
-    else throw Error('operação inesperada')
-  }}
+  let posts=0,edits=0
+  const saves=[]
+  function worker(campaign,slot){
+    const store={data:{},has(id){return !!this.data[guild]?.[id]},set(id,allow){this.data[guild]??={};if(allow)this.data[guild][id]='yes';else delete this.data[guild][id]}}
+    return {campaign,slot,label:campaign,store,call:async(op,x)=>{
+      if(op==='consent')return {ok:true}
+      if(op==='save'){saves.push(x);return {ok:true}}
+      throw Error('operação inesperada')
+    }}
+  }
+  const a=worker('a','principal'),b=worker('b','teste')
   const members=new Map([master,other].map(id=>[id,{id,user:{bot:false},displayName:id}]))
-  const channel={members,guild:{voiceStates:{cache:{filter:()=>new Map()}}}}
-  const s={active:true,channel,players:new Map(),msg:{id:'11',edit:async()=>{}}}
-  ctx.init(s,worker)
-  await assert.rejects(ctx.execute({...worker,campaign:'b'},{campanha:'b',action:'start',selfVoice:true,noticeId:'11'}))
-  await assert.rejects(ctx.execute(worker,{campanha:'a',action:'start',selfVoice:true,noticeId:'old'}))
-  await ctx.execute(worker,{campanha:'a',action:'start',selfVoice:true,noticeId:'11',usuario:other})
-  assert(allowed.has(master)&&!allowed.has(other))
-  assert(s.players.has(master)&&!s.players.has(other))
+  const channel={members,guild:{voiceStates:{cache:{filter:()=>new Map()}}},send:async m=>{
+    posts++;assert(!m.components?.length);return {edit:async()=>{edits++}}
+  }}
+  ctx.init(a,b,channel)
+  async function choose(id,slot,choice){
+    let reply
+    const i={guildId:guild,user:{id},isChatInputCommand:()=>true,commandName:'cass-voz',options:{getString:k=>k==='campanha'?slot:choice},deferReply:async()=>{i.deferred=true},editReply:async m=>{reply=m.content}}
+    await ctx.click(i);assert(i.deferred&&reply)
+  }
+  await choose(master,'principal','autorizar')
+  await choose(other,'teste','autorizar')
+  assert(a.store.has(master)&&!a.store.has(other))
+  assert(!b.store.has(master)&&b.store.has(other))
+  assert.equal(posts,0)
+  await ctx.execute(a,{campanha:'a',action:'start'})
+  assert.equal(posts,1)
+  assert(ctx.players().has(master)&&!ctx.players().has(other))
+  ctx.sync();ctx.sync()
+  assert.equal(posts,1);assert.equal(edits,0)
+  await assert.rejects(ctx.execute(a,{campanha:'a',action:'start',resend:'old'}))
+  await assert.rejects(ctx.execute(a,{campanha:'a',action:'start',selfVoice:true}))
   const event={campanha:'a',eventId:'00000000-0000-4000-8000-000000000000',personagemId:'ficha',personagem:'Ficha',classe:'Acolhedor',delta:1}
-  await assert.rejects(ctx.execute(worker,{...event,action:'prepare',usuario:other}))
-  await ctx.execute(worker,{...event,action:'prepare',usuario:master})
-  await ctx.execute(worker,{...event,action:'commit',usuario:master})
-  assert.equal(saved.length,1)
-  assert.equal(saved[0].meta.personagemId,'ficha')
-  assert.equal(saved[0].meta.usuario,master)
-  assert.equal(saved[0].meta.busy,true)
-  assert.equal(Buffer.from(saved[0].wav,'base64').subarray(0,4).toString(),'RIFF')
+  await assert.rejects(ctx.execute(a,{...event,action:'prepare',usuario:other}))
+  await ctx.execute(a,{...event,action:'prepare',usuario:master})
+  await ctx.execute(a,{...event,action:'commit',usuario:master})
+  assert.equal(saves.length,1)
+  assert.equal(saves[0].meta.personagemId,'ficha')
+  assert.equal(saves[0].meta.usuario,master)
+  assert.equal(Buffer.from(saves[0].wav,'base64').subarray(0,4).toString(),'RIFF')
+  await choose(master,'principal','revogar')
+  assert(!ctx.players().has(master)&&!a.store.has(master))
+  assert(b.store.has(other))
+  assert.equal(posts,1)
+  await ctx.execute(a,{campanha:'a',action:'stop'})
+  assert.equal(edits,1)
+  // Um problema no chat não impede a abertura da sessão já autorizada.
+  channel.send=async()=>{throw Error('sem permissão de texto')}
+  await ctx.execute(b,{campanha:'b',action:'start'})
+  assert(ctx.players().has(other)&&!ctx.players().has(master))
 })

@@ -16,12 +16,8 @@ let session=null,status='Conectando ao Discord…'
 function people(channel){return [...channel.members.values()].filter(m=>!m.user.bot)}
 function unknownCount(channel){return channel.guild.voiceStates.cache.filter(v=>v.channelId===channel.id&&!v.member).size}
 function message(s){
-  const all=people(s.channel),allowed=all.filter(m=>consent.has(m.id)).length
-  const active=s.active?'🟣 **Sessão ativa**':s.starting?'Conectando…':'Iniciando…'
-  return {content:'**Cass · Allyn** | '+active+'\nCanal <#'+s.channel.id+'> · '+allowed+'/'+all.length+' jogadores habilitados para captura. A sessão não depende de todos autorizarem.\nO Cass mantém até 30 s de voz dos jogadores que autorizaram. Ao alterar a afinidade de uma ficha, a mestre pode salvar e transcrever esse trecho na nuvem privada da campanha (Supabase). A autorização vale para próximas sessões nesta campanha e pode ser revogada a qualquer momento em /cass-voz. Enquanto houver pessoas no canal, a sessão continua.',
-    components:[{type:1,components:[{type:2,style:3,label:'Autorizar voz (uma vez)',custom_id:'vozsim'+s.id},{type:2,style:2,label:'Desativar minha voz',custom_id:'voznao'+s.id}]}],allowedMentions:{parse:[]}}
+  return {content:'**Cass · Allyn** | Sessão iniciada. O bot mantém na memória até 30 s de voz de quem autorizou previamente. A mestre pode salvar e transcrever o trecho das ações na campanha privada. Para autorizar ou revogar, use /cass-voz. A sessão continua mesmo sem gravação.',allowedMentions:{parse:[]}}
 }
-function editNotice(s){if(session===s)s.msg?.edit(message(s)).catch(e=>console.error('Aviso Discord:',e.message))}
 function detach(s,id){
   const p=s.players.get(id)
   if(!p)return
@@ -37,7 +33,7 @@ function stop(s,why){
   if(s.conn && s.conn.state.status!==V.Destroyed)s.conn.destroy()
   s.msg?.edit({content:'Cass · '+why,components:[]}).catch(()=>{})
 }
-function syncRoster(s,{notice=true}={}){
+function syncRoster(s){
   if(!s||session!==s)return
   const members=people(s.channel)
   const plan=rosterPlan(members,new Set(s.players.keys()),id=>consent.has(id),unknownCount(s.channel))
@@ -46,7 +42,6 @@ function syncRoster(s,{notice=true}={}){
   if(s.active)for(const m of plan.add)attach(s,m)
   for(const m of members){const p=s.players.get(m.id);if(p)p.name=m.displayName}
   if(s.active)status='Captura ativa · '+s.channel.name+' · '+s.players.size+'/'+members.length+' habilitados'
-  if(notice)editNotice(s)
 }
 function attach(s,member){
   const id=member.id
@@ -60,7 +55,7 @@ function attach(s,member){
   s.players.set(id,p)
   stream.on('error',e=>{
     console.error('Microfone interrompido:',e.message)
-    if(session===s&&s.players.get(id)===p){detach(s,id);setTimeout(()=>syncRoster(s,{notice:false}),1000).unref()}
+    if(session===s&&s.players.get(id)===p){detach(s,id);setTimeout(()=>syncRoster(s),1000).unref()}
   }).on('data',packet=>{
     if(!s.active||session!==s||s.players.get(id)!==p||!consent.has(id))return
     try{p.ring.push(p.decoder.decode(packet),performance.now());p.last=performance.now()}
@@ -69,7 +64,7 @@ function attach(s,member){
 }
 async function connect(s){
   s.starting=true
-  syncRoster(s,{notice:false})
+  syncRoster(s)
   if(session!==s)return
   const c=s.conn=joinVoiceChannel({guildId:GUILD_ID,channelId:s.channel.id,adapterCreator:s.channel.guild.voiceAdapterCreator,selfDeaf:false,selfMute:true,daveEncryption:true})
   const fail=()=>stop(s,'Voz interrompida. Confira a conexão e inicie a captura novamente pelo Allyn.')
@@ -90,49 +85,39 @@ function newSession(){
   status='Conectando ao canal de voz…'
   return s
 }
-async function resendNotice(expected){
-  const s=session
-  if(!s?.active||!s.msg||s.msg.id!==expected)throw Error('Atualize o Cass para conferir a sessão atual.')
-  if(Date.now()-(s.resentAt||0)<15000)throw Error('Aguarde 15 segundos antes de reenviar.')
-  const old=s.msg
-  let fresh
-  try{fresh=await s.channel.send(message(s))}
-  catch{throw Error('Não consegui reenviar no chat da chamada. Confira a permissão de enviar mensagens ou use /cass-voz.')}
-  if(session!==s){
-    await fresh.edit({content:'Sessão encerrada.',components:[]}).catch(()=>{})
-    throw Error('Sessão encerrada.')
-  }
-  s.msg=fresh
-  s.resentAt=Date.now()
-  await old.edit({content:'Aviso atualizado. '+fresh.url,components:[]}).catch(()=>{})
-  return {noticeUrl:fresh.url}
-}
 async function startFromSite(){
   if(session)return {active:!!session.active,starting:!!session.starting}
   const s=newSession()
-  // A gravação só começa depois do aviso público de consentimento no canal.
+  // Um único aviso informativo por sessão, sem botões ou reenvios.
   try{
     s.msg=await s.channel.send(message(s))
     if(session!==s){await s.msg.edit({content:'Sessão encerrada.',components:[]});return {active:false}}
-  }catch(e){stop(s,'Não foi possível enviar o aviso de voz no canal.');throw Error('Permita que o Cass envie mensagens no chat do canal de voz antes de iniciar.')}
+  }catch(e){console.error('Aviso de sessão não enviado:',e.message)}
+  if(session!==s)return {active:false}
   connect(s).catch(e=>{console.error('Conexão de voz:',e.message);stop(s,'Não foi possível conectar ao canal de voz.')})
   return {active:false,starting:true}
 }
 async function changeConsent(id,allow,worker){
-  if(!worker||worker!==current)throw Error("Sessão indisponível.")
-  if(!allow)consent.set(id,false)
+  if(!worker||!workers.includes(worker))throw Error("Campanha indisponível.")
+  const store=worker.store
   if(!allow){
-    for(const [eventId,j] of prepared)if(j.usuario===id)discard(eventId)
-    if(session)detach(session,id)
+    store.set(id,false)
+    if(worker===current){
+      for(const [eventId,j] of prepared)if(j.usuario===id)discard(eventId)
+      if(session)detach(session,id)
+      syncRoster(session)
+    }
   }
-  syncRoster(session)
-  const next=structuredClone(consent.data)
+  const next=structuredClone(store.data)
   next[GUILD_ID]??={}
   if(allow)next[GUILD_ID][id]=new Date().toISOString()
   else delete next[GUILD_ID][id]
-  try{await worker.call('consent',next)}catch(e){stop(session,'Erro ao salvar autorização. Repita a alteração com /cass-voz.');throw e}
-  if(allow)worker.store.set(id,true)
-  syncRoster(session)
+  try{await worker.call('consent',next)}catch(e){
+    if(!allow&&worker===current)stop(session,'Voz desativada. Não foi possível confirmar a alteração no banco.')
+    throw e
+  }
+  if(allow)store.set(id,true)
+  if(worker===current)syncRoster(session)
 }
 bot.on(Events.VoiceStateUpdate,(a,b)=>{
   const s=session
@@ -145,34 +130,28 @@ bot.on(Events.ShardDisconnect,()=>stop(session,'Discord desconectado.'))
 bot.on(Events.InteractionCreate,async i=>{
   if(i.guildId!==GUILD_ID)return
   const privateReply=content=>i.deferred?i.editReply({content}):i.reply({content,flags:MessageFlags.Ephemeral})
-  let s=session
   try{
     if(i.isChatInputCommand()&&i.commandName==='cass-voz'){
-      if(!current||!session)return await privateReply('Aguarde a sessão da campanha para ajustar sua voz.')
-      const allow=i.options.getString('opcao',true)==='autorizar'
+      const worker=workers.find(w=>w.slot===i.options.getString('campanha',true))
+      if(!worker)return await privateReply('Campanha indisponível.')
+      const choice=i.options.getString('opcao',true)
+      if(!['autorizar','revogar'].includes(choice))return await privateReply('Opção inválida.')
+      const allow=choice==='autorizar'
       await i.deferReply({flags:MessageFlags.Ephemeral})
-      if(session!==s)return await privateReply("A sessão mudou. Use o aviso atual.")
-      await serializeConsent(i.user.id,allow)
-      return await privateReply(allow?'Sua autorização foi salva para as próximas sessões desta campanha. Você pode revogar quando quiser.':'Sua captura foi desativada. Os demais jogadores continuam normalmente.')
+      await serializeConsent(i.user.id,allow,worker)
+      return await privateReply(allow?'Sua voz foi autorizada em '+worker.label+'. O Cass mantém até 30 s de áudio em memória e a mestre pode salvar e transcrever trechos das ações na campanha privada. Vale para as próximas sessões. Você pode revogar quando quiser.':'Sua voz foi desativada em '+worker.label+'. Os registros anteriores permanecem.')
     }
     if(i.isChatInputCommand()&&i.commandName==='cass'){
       return await privateReply('Somente a mestre inicia a sessão pelo site do Allyn.')
     }
-    if(!i.isButton()||!/^voz(sim|nao)/.test(i.customId))return
-    if(!s||!s.msg||i.message.id!==s.msg.id||!['vozsim'+s.id,'voznao'+s.id].includes(i.customId))return await privateReply('Sessão indisponível. Use /cass-voz para autorizar ou revogar.')
-    const allow=i.customId==='vozsim'+s.id
-    await i.deferReply({flags:MessageFlags.Ephemeral})
-    if(session!==s)return await privateReply("A sessão mudou. Use o aviso atual.")
-    await serializeConsent(i.user.id,allow)
-    await privateReply(allow?'Autorização salva. Você não precisa repetir nas próximas sessões.':'Sua voz foi desativada. Os demais jogadores continuam normalmente.')
+    if(i.isButton()&&/^voz(sim|nao)/.test(i.customId))return await privateReply('Esse botão antigo foi retirado. Use /cass-voz uma única vez para ajustar sua voz na campanha.')
   }catch(e){
     console.error('Sessão:',e.name,e.code,e.message)
-    if(i.commandName==='cass')stop(s,'Não foi possível manter a sessão. Verifique as permissões e a voz.')
     if(!i.replied)await privateReply('Não consegui confirmar a alteração. Confira a sessão e tente novamente com /cass-voz.').catch(()=>{})
   }
 })
 // Verificação adicional caso alguma atualização de presença não chegue.
-setInterval(()=>{if(session)syncRoster(session,{notice:false})},3000).unref()
+setInterval(()=>{if(session)syncRoster(session)},3000).unref()
 setInterval(()=>{
   if(session)for(const p of session.players.values())p.ring.prune(performance.now())
 },200).unref()
@@ -195,12 +174,14 @@ bot.once(Events.ClientReady,async()=>{
   status='Cass ligado. Inicie a captura pela Área do Mestre.'
   try{
     const old=(await guild.commands.fetch()).find(c=>c.name==='cass');if(old)await old.delete()
-    await guild.commands.create({name:'cass-voz',description:'Gerenciar sua autorização de voz nas sessões do Allyn',options:[{type:3,name:'opcao',description:'Autorizar uma vez ou revogar',required:true,choices:[{name:'Autorizar futuras sessões',value:'autorizar'},{name:'Revogar autorização',value:'revogar'}]}]})
+    await guild.commands.create({name:'cass-voz',description:'Configurar sua própria voz uma vez, antes ou durante a campanha',options:[
+      {type:3,name:'campanha',description:'Escolha sua campanha',required:true,choices:workers.map(w=>({name:w.label,value:w.slot}))},
+      {type:3,name:'opcao',description:'Permitir buffer de 30 s e trechos privados salvos pela mestre ou revogar',required:true,choices:[{name:'Autorizar futuras sessões',value:'autorizar'},{name:'Revogar autorização',value:'revogar'}]}
+    ]})
   }catch(e){console.error('Comandos Discord:',e.message)}
 })
 let chain=Promise.resolve()
-function serializeConsent(id,allow){
-  const worker=current
+function serializeConsent(id,allow,worker){
   const task=chain.then(()=>changeConsent(id,allow,worker))
   chain=task.catch(()=>{})
   return task
@@ -208,14 +189,7 @@ function serializeConsent(id,allow){
 async function command(worker,x){
   const campaign=worker.campaign
   if(x.campanha!==campaign)throw Error('Campanha inválida.')
-  // O painel só pode autorizar a voz da própria mestre configurada no bot.
-  // Não aceita um ID de jogador fornecido pelo navegador.
-  if(x.action==='start'&&typeof x.selfVoice==='boolean'){
-    const s=session
-    if(current!==worker||!s?.active||!s.msg||s.msg.id!==x.noticeId||!people(s.channel).some(m=>m.id===MASTER_ID))throw Error('Entre na chamada e atualize o Cass.')
-    await serializeConsent(MASTER_ID,x.selfVoice)
-    return {ok:true,authorized:consent.has(MASTER_ID)}
-  }
+  if(x.action==='start'&&(x.resend||typeof x.selfVoice==='boolean'))throw Error('Atualize a página. Esse controle foi retirado.')
   if(current!==worker){
     if(session||x.action!=='start')throw Error('Sessão indisponível nesta campanha.')
     await chain
@@ -226,7 +200,7 @@ async function command(worker,x){
   }
   const id=x.eventId
   switch(x.action){
-    case 'start':return x.resend?resendNotice(x.resend):startFromSite()
+    case 'start':return startFromSite()
     case 'stop':stop(session,'Sessão encerrada pela mestre.');break
     case 'prepare':prepare(x);break
     case 'abort':discard(id);break
@@ -275,12 +249,13 @@ function rosterForPanel(own){
   })
 }
 async function run(){
-  for(const key of new Set([process.env.CASS_KEY,process.env.CASS_TEST_KEY].filter(Boolean))){
+  for(const [slot,label,key] of [['principal','Allyn 1',process.env.CASS_KEY],['teste','Allyn teste 1',process.env.CASS_TEST_KEY]]){
+    if(!key)continue
     const call=(op,x)=>rpc(key,op,x)
     const init=await call('init')
     const store=new ConsentStore('/tmp/voice-'+init.campanha+'.json',GUILD_ID)
     store.data=init.consent
-    workers.push({call,store,campaign:init.campanha,last:0,connected:Date.now()})
+    if(!workers.some(w=>w.campaign===init.campanha))workers.push({call,store,slot,label,campaign:init.campanha,last:0,connected:Date.now()})
   }
   if(!workers.length)throw Error('Campanha não configurada.')
   await bot.login(TOKEN)
@@ -295,7 +270,6 @@ async function run(){
           status:own?status:session?'Cass ocupado em outra campanha.':'Cass disponível.',
           ready:bot.isReady()&&bot.guilds.cache.has(GUILD_ID)&&(!session||own),
           active:own&&!!session?.active,starting:own&&!!session?.starting,
-          noticeUrl:own&&session?.active?session.msg?.url:null,
           players:rosterForPanel(own)
         }
         const json=JSON.stringify(state),publish=json!==worker.previous||Date.now()-worker.last>=8000
