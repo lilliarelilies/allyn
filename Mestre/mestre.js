@@ -549,7 +549,7 @@ window.addEventListener("message",e=>{
 function cassFill(select){
     const id=select.dataset.cassPersonagem,linked=cassBindings.get(id)||"";
     select.replaceChildren(new Option("Selecione o jogador do Discord",""));
-    for(const p of cassPlayers)select.add(new Option(p.name,p.id));
+    for(const p of cassPlayers)select.add(new Option(p.name+(p.capturing===false?" (sem captura)":""),p.id));
     if(linked&&!cassPlayers.some(p=>p.id===linked))select.add(new Option("Jogador vinculado (fora da captura)",linked));
     select.value=linked;select.disabled=!cassOnline;
 }
@@ -577,7 +577,7 @@ async function cassPoll(){
             }
         }
         const next=Array.isArray(result.players)?result.players:[];
-        const changed=!cassOnline||JSON.stringify(cassPlayers.map(({id,name})=>({id,name})))!==JSON.stringify(next.map(({id,name})=>({id,name})));
+        const changed=!cassOnline||JSON.stringify(cassPlayers.map(({id,name,capturing})=>({id,name,capturing})))!==JSON.stringify(next.map(({id,name,capturing})=>({id,name,capturing})));
         cassOnline=true;cassPlayers=next;cassStatus.textContent="Cass conectado · "+result.status;
         cassStart.disabled=!result.ready||result.active||result.starting||cassStarting;
         cassStop.disabled=!result.active&&!result.starting;
@@ -612,7 +612,7 @@ function cassLink(p){
 async function cassAfinidade(p,classe,delta,motivo){
     if(salvando||cassScoring)return;
     cassScoring=true;
-    const usuario=cassBindings.get(p.id),linked=cassOnline&&usuario&&cassPlayers.some(x=>x.id===usuario);
+    const usuario=cassBindings.get(p.id),linked=cassOnline&&usuario&&cassPlayers.some(x=>x.id===usuario&&x.capturing!==false);
     const fields={eventId:crypto.randomUUID(),usuario,personagemId:p.id,personagem:p.nome,campanha,classe,delta,motivo};
     let prepared=false,warning="";
     try{
