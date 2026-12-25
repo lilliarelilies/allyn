@@ -5,7 +5,7 @@ const {Window30,transcribe,validateEvent}=require('./core')
 const fs=require('node:fs'),{randomUUID}=require('node:crypto')
 const {CloudVoicePermissions,rosterPlan}=require('./consent')
 const {rpc,delay}=require('./remote')
-const {masterRole,hasMasterRole,masterChannels,resolveMasterChannel,roleStatus}=require('./masters')
+const {masterRole,hasMasterRole,masterChannels,resolveMasterChannel,roleStatus,availableRoles}=require('./masters')
 if(fs.existsSync('.env'))process.loadEnvFile('.env')
 const {TOKEN,GUILD_ID}=process.env
 if(!TOKEN||!/^\d{16,22}$/.test(GUILD_ID))throw Error('Confira TOKEN e GUILD_ID')
@@ -182,6 +182,7 @@ bot.once(Events.ClientReady,async()=>{
   const guild=bot.guilds.cache.get(GUILD_ID)
   if(!guild){status='Confira GUILD_ID e a instalação do bot.';return}
   status='Cass ligado. Inicie a captura pela Área do Mestre.'
+  if(!masterRole(guild))await guild.roles.fetch().catch(()=>console.error('Não foi possível atualizar os cargos.'))
   try{
     const old=(await guild.commands.fetch()).find(c=>c.name==='cass');if(old)await old.delete()
     await guild.commands.create({name:'cass-voz',description:'Configurar sua própria voz uma vez, antes ou durante a campanha',options:[
@@ -293,6 +294,8 @@ async function run(){
           ready:bot.isReady()&&bot.guilds.cache.has(GUILD_ID)&&(!session||own),
           active:own&&!!session?.active,starting:own&&!!session?.starting,
           masterChannels:channels.map(({id,name})=>({id,name})),
+          ...(!session&&guild&&worker.slot==='principal'&&!masterRole(guild)
+            ?{roleOptions:availableRoles(guild).map(({id,name})=>({id,name}))}:{}),
           players:rosterForPanel(own,channels)
         }
         const json=JSON.stringify(state),publish=json!==worker.previous||Date.now()-worker.last>=8000

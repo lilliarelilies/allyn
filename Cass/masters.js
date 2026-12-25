@@ -1,14 +1,19 @@
 const {ChannelType}=require('discord.js')
 
 // O Discord usa IDs, mesmo quando dois cargos exibem o mesmo nome.
+const letras={'ᴍ':'m','ᴇ':'e','ꜱ':'s','ѕ':'s','ᴛ':'t','ʀ':'r','ᴀ':'a','ʏ':'y','ʟ':'l','ɢ':'g','ᴘ':'p','ᴅ':'d','ᴏ':'o'}
 function roleName(role){
   return role.name.normalize('NFKD').toLowerCase().replace(/[\p{M}\p{Cf}]/gu,'')
+    .replace(/[ᴍᴇꜱѕᴛʀᴀʏʟɢᴘᴅᴏ]/gu,c=>letras[c])
     .replace(/[^\p{L}\p{N}]+/gu,' ').trim()
 }
+function availableRoles(guild){
+  return [...guild.roles.cache.values()].filter(r=>r.id!==guild.id&&!r.managed)
+}
 function masterRole(guild,roleId=process.env.MASTER_ROLE_ID){
-  const roles=[...guild.roles.cache.values()].filter(r=>r.id!==guild.id&&!r.managed)
+  const roles=availableRoles(guild)
   if(roleId)return roles.find(r=>r.id===roleId)||null
-  const exact=roles.filter(r=>roleName(r)==='mestre')
+  const exact=roles.filter(r=>roleName(r).replaceAll(' ','')==='mestre')
   if(exact.length)return exact.length===1?exact[0]:null
   const matching=roles.filter(r=>/^mestr[ae]s?( (d[aeo] )?(rpg|mesa|jogo|campanha|allyn))?$/.test(roleName(r)))
   return matching.length===1?matching[0]:null
@@ -59,4 +64,4 @@ async function resolveMasterChannel(guild,requested){
     throw Error('Entre em um canal de voz comum com o cargo Mestre e tente novamente.')
   return channel
 }
-module.exports={masterRole,hasMasterRole,masterChannels,resolveMasterChannel,roleStatus}
+module.exports={masterRole,hasMasterRole,masterChannels,resolveMasterChannel,roleStatus,availableRoles}

@@ -144,7 +144,7 @@ function discordFixture(){
 }
 test('Nome do cargo, variações e escolha por ID sem aceitar apelidos ou cargos auxiliares',()=>{
   const {role,guild}=discordFixture()
-  for(const name of ['Mestre','「🎲」𝑀𝑒𝑠𝑡𝑟𝑒','Mestra','MESTRES','Mestre de RPG','Mestre da mesa']){
+  for(const name of ['Mestre','「🎲」𝑀𝑒𝑠𝑡𝑟𝑒','Mestra','MESTRES','Mestre de RPG','Mestre da mesa','ᴍᴇꜱᴛʀᴇ','Ｍ Ｅ Ｓ Ｔ Ｒ Ｅ']){
     role.name=name
     assert.equal(masterRole(guild),role)
     assert.match(roleStatus(guild),/encontrado/)
