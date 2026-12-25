@@ -128,7 +128,7 @@ test('Permissões persistidas são recuperadas no reinício, sem arquivo local',
 })
 
 
-const {masterChannels,resolveMasterChannel}=require('./masters')
+const {masterChannels,resolveMasterChannel,masterRole,roleStatus}=require('./masters')
 function discordFixture(){
   const cache=new Map(), role={name:'🎲 Mestre',id:'R',members:new Map()}
   const guild={id:'guild',roles:{cache:new Map([[role.id,role]])},
@@ -142,6 +142,25 @@ function discordFixture(){
   }
   return {cache,guild,role,enter}
 }
+test('Nome do cargo, variações e escolha por ID sem aceitar apelidos ou cargos auxiliares',()=>{
+  const {role,guild}=discordFixture()
+  for(const name of ['Mestre','「🎲」𝑀𝑒𝑠𝑡𝑟𝑒','Mestra','MESTRES','Mestre de RPG','Mestre da mesa']){
+    role.name=name
+    assert.equal(masterRole(guild),role)
+    assert.match(roleStatus(guild),/encontrado/)
+  }
+  for(const name of ['Ajudante de Mestre','Ex-Mestre','Mestre de testes','Jogador']){
+    role.name=name
+    assert.equal(masterRole(guild),null)
+  }
+  role.name='Mestre'
+  guild.roles.cache.set('x',{name:'Mestre',id:'x'})
+  assert.equal(masterRole(guild),null)
+  assert.equal(masterRole(guild,role.id),role)
+  assert.equal(masterRole(guild,'nada'),null)
+  guild.roles.cache.set(guild.id,{name:'@everyone',id:guild.id})
+  assert.equal(masterRole(guild,guild.id),null)
+})
 test('Somente o cargo Mestre em canal de voz, sem depender de uma conta fixa',async()=>{
   const {guild,enter,cache,role}=discordFixture()
   const a={id:'10',type:2},b={id:'20',type:2},stage={id:'30',type:13}

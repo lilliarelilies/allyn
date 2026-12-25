@@ -5,7 +5,7 @@ const {Window30,transcribe,validateEvent}=require('./core')
 const fs=require('node:fs'),{randomUUID}=require('node:crypto')
 const {CloudVoicePermissions,rosterPlan}=require('./consent')
 const {rpc,delay}=require('./remote')
-const {masterRole,hasMasterRole,masterChannels,resolveMasterChannel}=require('./masters')
+const {masterRole,hasMasterRole,masterChannels,resolveMasterChannel,roleStatus}=require('./masters')
 if(fs.existsSync('.env'))process.loadEnvFile('.env')
 const {TOKEN,GUILD_ID}=process.env
 if(!TOKEN||!/^\d{16,22}$/.test(GUILD_ID))throw Error('Confira TOKEN e GUILD_ID')
@@ -188,7 +188,15 @@ bot.once(Events.ClientReady,async()=>{
       {type:3,name:'campanha',description:'Escolha sua campanha',required:true,choices:[...(workers.length>1?[{name:'Todas as campanhas atuais',value:'todas'}]:[]),...workers.map(w=>({name:w.label,value:w.slot}))]},
       {type:3,name:'opcao',description:'Permitir buffer de 30 s e trechos privados salvos pela mestre ou revogar',required:true,choices:[{name:'Autorizar futuras sessões',value:'autorizar'},{name:'Revogar autorização',value:'revogar'}]}
     ]})
-    console.log('Comando de voz registrado para '+workers.length+' campanhas. Cargo Mestre: '+(masterRole(guild)?'encontrado':'ausente ou duplicado')+'.')
+    console.log('Comando de voz registrado para '+workers.length+' campanhas. '+roleStatus(guild))
+    let previous=roleStatus(guild)
+    for(const event of [Events.GuildRoleCreate,Events.GuildRoleDelete,Events.GuildRoleUpdate]){
+      bot.on(event,role=>{
+        if(role.guild.id!==guild.id)return
+        const next=roleStatus(guild)
+        if(next!==previous){previous=next;console.log(next)}
+      })
+    }
   }catch(e){console.error('Comandos Discord:',e.message)}
 })
 let chain=Promise.resolve()
@@ -281,7 +289,7 @@ async function run(){
         const guild=bot.guilds.cache.get(GUILD_ID)
         const channels=session?[]:masterChannels(guild)
         const state={
-          status:own?status:session?'Cass ocupado em outra campanha.':'Cass disponível.',
+          status:!session&&guild&&!masterRole(guild)?'Confira o cargo Mestre no Discord.':own?status:session?'Cass ocupado em outra campanha.':'Cass disponível.',
           ready:bot.isReady()&&bot.guilds.cache.has(GUILD_ID)&&(!session||own),
           active:own&&!!session?.active,starting:own&&!!session?.starting,
           masterChannels:channels.map(({id,name})=>({id,name})),
