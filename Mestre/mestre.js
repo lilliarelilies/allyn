@@ -282,7 +282,8 @@ function renderAfinidades(p){
         const controles=elemento("div","","controles");
         const ajustar=delta=>{
             if(salvando||cassScoring)return;
-            const texto=motivo.value.trim()||(cassOnline&&cassBindings.has(p.id)?"Registro de afinidade pela mestre · Cass":"");
+            if(cassSaving.has(p.id)){avisoEdicao.textContent="Aguarde o vínculo ser salvo.";return;}
+            const texto=motivo.value.trim()||(cassAllowed&&cassBindings.has(p.id)?"Registro de afinidade pela mestre · Cass":"");
             if(!texto){motivo.focus();avisoEdicao.textContent=cassAllowed?"Informe o motivo ou vincule o jogador ao Cass.":"Informe o motivo.";return;}
             motivosRascunho.delete(p.id);
             cassAfinidade(p,classe,delta,texto);
@@ -546,11 +547,14 @@ window.addEventListener("message",e=>{
     cassRequests.delete(e.data.request);clearTimeout(p.timer);
     if(e.data.ok)p.resolve(e.data);else p.reject(Error(e.data.error||"Cass indisponível."));
 });
+const cassSaving=new Set();
+let cassRevision=0;
 function cassFill(select){
+    if(cassSaving.has(select.dataset.cassPersonagem))return;
     const id=select.dataset.cassPersonagem,linked=cassBindings.get(id)||"";
-    select.replaceChildren(new Option("Selecione o jogador do Discord",""));
+    select.replaceChildren(new Option(cassOnline&&!cassPlayers.length&&!linked?"Entre no canal de voz com os jogadores":"Selecione o jogador do Discord",""));
     for(const p of cassPlayers)select.add(new Option(p.name+(p.capturing===false?" (sem captura)":""),p.id));
-    if(linked&&!cassPlayers.some(p=>p.id===linked))select.add(new Option("Jogador vinculado (fora da captura)",linked));
+    if(linked&&!cassPlayers.some(p=>p.id===linked))select.add(new Option("Jogador vinculado (fora do canal)",linked));
     select.value=linked;select.disabled=!cassOnline;
 }
 function cassRoster(){
@@ -562,7 +566,9 @@ async function cassPoll(){
     if(!cassCloud&&cassWindow.closed){cassBridgeReady=false;cassOnline=false;cassPlayers=[];cassStart.disabled=cassStop.disabled=true;cassRoster();cassHistoryPoll();cassStatus.textContent="Conexão fechada. Clique em Ligar Cass para reabrir.";return;}
     cassPolling=true;
     try{
+        const revision=cassRevision;
         const result=await cassRequest("state");
+        if(revision!==cassRevision||cassSaving.size)return;
         if(cassCloud){
             const bindings=Object.entries(result.bindings||{});
             if(JSON.stringify(bindings)!==JSON.stringify([...cassBindings])){
@@ -579,6 +585,7 @@ async function cassPoll(){
         const next=Array.isArray(result.players)?result.players:[];
         const changed=!cassOnline||JSON.stringify(cassPlayers.map(({id,name,capturing})=>({id,name,capturing})))!==JSON.stringify(next.map(({id,name,capturing})=>({id,name,capturing})));
         cassOnline=true;cassPlayers=next;cassStatus.textContent="Cass conectado · "+result.status;
+        if(result.ready&&!next.length)cassStatus.textContent+=" Entre no mesmo canal de voz dos jogadores e aguarde alguns segundos. A lista funciona sem iniciar a captura.";
         cassStart.disabled=!result.ready||result.active||result.starting||cassStarting;
         cassStop.disabled=!result.active&&!result.starting;
         if(changed)cassRoster();
@@ -595,19 +602,28 @@ function cassLink(p){
     const label=elemento("label","Jogador no Discord");
     const select=document.createElement("select");
     select.dataset.cassPersonagem=p.id;select.setAttribute("aria-label","Jogador no Discord de "+p.nome);
+    const feedback=elemento("small","","nota-ferramenta");
+    feedback.setAttribute("role","status");
     cassFill(select);
     select.onchange=async()=>{
         if(cassCloud){
-            select.disabled=true;
-            try{await cassRPC("bind",{personagemId:p.id,usuario:select.value});}
-            catch(e){cassEventStatus.textContent=e.message;}
-            finally{select.disabled=!cassOnline;cassPoll();}
+            const usuario=select.value;
+            if(cassSaving.has(p.id))return;
+            cassSaving.add(p.id);cassRevision++;
+            select.disabled=true;feedback.textContent="Salvando…";
+            try{
+                const saved=await cassRPC("bind",{personagemId:p.id,usuario});
+                if(!saved?.ok)throw Error("O Cass não confirmou o vínculo. Tente novamente.");
+                if(usuario)cassBindings.set(p.id,usuario);else cassBindings.delete(p.id);
+                feedback.textContent=usuario?"Vínculo salvo na campanha.":"Vínculo removido.";
+            }catch(e){feedback.textContent=e.message;}
+            finally{cassSaving.delete(p.id);cassRevision++;cassFill(select);cassPoll();}
             return;
         }
         if(select.value)cassBindings.set(p.id,select.value);else cassBindings.delete(p.id);
         try{localStorage.setItem(cassStorageKey,JSON.stringify(Object.fromEntries(cassBindings)));}catch{}
     };
-    label.append(select);return label;
+    label.append(select,feedback);return label;
 }
 async function cassAfinidade(p,classe,delta,motivo){
     if(salvando||cassScoring)return;
@@ -618,7 +634,7 @@ async function cassAfinidade(p,classe,delta,motivo){
     try{
         if(linked){
             try{await cassRequest("prepare",fields);prepared=true;}catch(e){warning=e.message;}
-        }else if(cassOnline){warning="Nenhum jogador ativo vinculado a esta ficha.";}
+        }else if(cassOnline){warning=usuario?"Voz desligada ou jogador fora do canal.":"Ficha sem vínculo com o Discord.";}
         const ok=await executarFerramenta("afinidade",{personagem:p.id,classe,delta,motivo});
         if(!ok){
             if(prepared)await cassRequest("abort",fields).catch(()=>{});
@@ -910,5 +926,3 @@ document.getElementById("form-editar-campanha").onsubmit=async e=>{
  }catch(err){status.textContent=err.message||"Não foi possível atualizar a campanha.";}
  finally{b.disabled=false;}
 };
-
-
