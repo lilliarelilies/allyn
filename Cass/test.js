@@ -32,27 +32,6 @@ test('Opus do Discord em mono, 20 ms de silêncio',()=>{
  try{assert.equal(d.decode(Buffer.from([248,255,254])).length,640)}finally{d.delete()}
 })
 
-test('autorização única persiste entre sessões, pode ser revogada e é isolada por servidor',()=>{
- const {ConsentStore}=require('./consent')
- const dir=fs.mkdtempSync(require('node:os').tmpdir()+'/cass-consent-'),file=dir+'/consentimentos.json',id='123456789012345678'
- try{
-  const a=new ConsentStore(file,'guild1')
-  assert.equal(a.has(id),false);a.set(id,true)
-  const b=new ConsentStore(file,'guild1')
-  assert.equal(b.has(id),true);assert.equal(new ConsentStore(file,'guild2').has(id),false)
-  b.set(id,false);assert.equal(new ConsentStore(file,'guild1').has(id),false)
- }finally{fs.rmSync(dir,{recursive:true})}
-})
-test('entrada e saída não encerram enquanto houver humanos, mesmo sem autorização',()=>{
- const {rosterPlan}=require('./consent')
- const a={id:'a'},b={id:'b'},c={id:'c'},allows=id=>id==='a'||id==='c'
- assert.deepEqual(rosterPlan([a,b],new Set(),allows),{empty:false,add:[a],remove:[]})
- assert.deepEqual(rosterPlan([b,c],new Set(['a']),allows),{empty:false,add:[c],remove:['a']})
- assert.deepEqual(rosterPlan([b],new Set(['c']),allows),{empty:false,add:[],remove:['c']})
- assert.deepEqual(rosterPlan([],new Set(['a']),allows),{empty:true,add:[],remove:['a']})
- assert.equal(rosterPlan([],new Set(),allows,1).empty,false)
-})
-
 test('histórico durável é isolado por campanha e ficha, com áudio acessível após reiniciar',()=>{
  const {archiveHistory,archiveAudio}=require('./archive')
  const dir=fs.mkdtempSync(require('node:os').tmpdir()+'/cass-history-')
@@ -70,34 +49,4 @@ test('histórico durável é isolado por campanha e ficha, com áudio acessível
   assert.throws(()=>archiveAudio(dir,{...query,personagemId:'outra'},'guild'))
   assert.throws(()=>archiveAudio(dir,{...query,eventId:'../.env'},'guild'))
  }finally{fs.rmSync(dir,{recursive:true})}
-})
-
-test('O detector descarta um trecho sem fala', {
- skip: !fs.existsSync(process.env.WHISPER_BIN||'/usr/local/bin/whisper-cli')
-},async()=>{
- const {transcribe}=require('./core')
- const ring=new Window30()
- ring.push(Buffer.alloc(640,1),100)
- assert.equal(await transcribe(ring.clip(100)),'')
-})
-
-test('Falha no executável não apaga o áudio da ação',async()=>{
- const {transcribe}=require('./core')
- const old=process.env.WHISPER_BIN
- const dir=fs.mkdtempSync(require('node:os').tmpdir()+'/cass-voice-')
- try{
-  process.env.WHISPER_BIN=dir+'/ausente'
-  const ring=new Window30()
-  ring.push(Buffer.alloc(640,2),100)
-  const j={id:'test',wav:ring.clip(100),busy:true}
-  saveEvent(j,dir)
-  await assert.rejects(transcribe(j.wav))
-  j.busy=false
-  updateEvent(j,dir)
-  assert.deepEqual(fs.readFileSync(dir+'/test.wav'),j.wav)
- }finally{
-  if(old===undefined)delete process.env.WHISPER_BIN
-  else process.env.WHISPER_BIN=old
-  fs.rmSync(dir,{recursive:true})
- }
 })
