@@ -70,6 +70,12 @@ test('Autorização privada antes da sessão, sem avisos repetidos, com captura 
   await choose(other,'teste','autorizar')
   assert(a.store.has(master)&&!a.store.has(other))
   assert(!b.store.has(master)&&b.store.has(other))
+  // Only the participant chooses broader scope, never implicit expansion.
+  const third='123456789012345681'
+  await choose(third,'ambas','autorizar')
+  assert(a.store.has(third)&&b.store.has(third))
+  await choose(third,'ambas','revogar')
+  assert(!a.store.has(third)&&!b.store.has(third))
   assert.equal(posts,0)
   await ctx.execute(a,{campanha:'a',action:'start'})
   assert.equal(posts,1)
@@ -96,4 +102,21 @@ test('Autorização privada antes da sessão, sem avisos repetidos, com captura 
   channel.send=async()=>{throw Error('sem permissão de texto')}
   await ctx.execute(b,{campanha:'b',action:'start'})
   assert(ctx.players().has(other)&&!ctx.players().has(master))
+})
+
+test('Permissões persistidas são recuperadas no reinício, sem arquivo local',()=>{
+  const {CloudVoicePermissions,rosterPlan}=require('./consent')
+  const guild='123456789012345678',alice='123456789012345679',bob='123456789012345680'
+  const snapshot={[guild]:{[alice]:'2026-12-25T21:00:00Z'}}
+  const store=new CloudVoicePermissions(guild,snapshot)
+  assert(store.has(alice)&&!store.has(bob))
+  const people=[{id:alice},{id:bob}]
+  const plan=rosterPlan(people,new Set(),id=>store.has(id))
+  assert.deepEqual(plan.add,[people[0]])
+  store.set(alice,false)
+  const after=rosterPlan(people,new Set([alice]),id=>store.has(id))
+  assert(!after.empty)
+  assert.deepEqual(after.remove,[alice])
+  assert(!store.has(alice)&&snapshot[guild][alice])
+  assert(!new CloudVoicePermissions(guild,null).has(alice))
 })
