@@ -442,7 +442,40 @@ gerarCodigo.onclick = async () => {
     }
 };
 
-/* Cass: vínculo local e captura disparada exclusivamente pelas afinidades da mestre. */
+let cassCloud=false;
+async function cassRPC(op,x={}){
+    const {data,error}=await supabaseClient.rpc("cass_panel",{...parametros(),op,x});
+    if(error)throw Error("Não foi possível consultar o Cass. Confira sua sessão de mestre.");
+    return data;
+}
+async function cassRemote(action,fields){
+    const result=await cassRPC(action,fields);
+    if(action==="history-audio"){
+        if(!result?.audio)throw Error("Trecho indisponível.");
+        return {audio:new Blob([Uint8Array.from(atob(result.audio),c=>c.charCodeAt(0))],{type:"audio/wav"})};
+    }
+    if(["state","history","bind"].includes(action))return result;
+    if(!result?.id)throw Error("Cass indisponível.");
+    const until=Date.now()+18000;
+    while(Date.now()<until){
+        await new Promise(resolve=>setTimeout(resolve,500));
+        const reply=await cassRPC("result",{id:result.id});
+        if(reply?.error)throw Error(reply.error);
+        if(reply)return reply;
+    }
+    throw Error("Sem confirmação do Cass. Confira o estado e o histórico.");
+}
+async function cassDetect(){
+    if(cassWindow||cassCloud)return;
+    try{
+        const state=await cassRPC("state");
+        if(!state?.configured||cassWindow)return;
+        cassCloud=true;
+        cassConnect.textContent="Atualizar Cass";
+        cassPoll();
+    }catch{}
+}
+
 const CASS_ORIGIN="http://127.0.0.1:37831", CASS_LAUNCHER="http://127.0.0.1:37830";
 let cassWindow=null,cassPlayers=[],cassOnline=false,cassBridgeReady=false,cassLaunchTimer=null,cassStarting=false;
 const cassRequests=new Map(),cassBindings=new Map();
@@ -452,6 +485,7 @@ const cassUI=document.createElement("section");
 cassUI.className="ferramenta";
 cassUI.append(elemento("h3","Cass · Discord"));
 const cassConnect=botao("Ligar Cass",()=>{
+    if(cassCloud){cassPoll();return;}
     if(cassBridgeReady&&cassWindow&&!cassWindow.closed){cassPoll();return;}
     cassBridgeReady=false;cassOnline=false;cassPlayers=[];cassRoster();
     cassWindow=window.open(CASS_LAUNCHER+"/","CassAllynLocal","popup,width=560,height=300");
@@ -483,6 +517,7 @@ cassEventStatus.setAttribute("role","status");
 cassUI.append(cassConnect,cassStart,cassStop,cassStatus,cassEventStatus);
 avisoEdicao.after(cassUI);
 function cassRequest(action,fields={}){
+    if(cassCloud)return cassRemote(action,fields);
     return new Promise((resolve,reject)=>{
         if(!cassWindow||cassWindow.closed)return reject(Error("Cass não conectado."));
         const request=crypto.randomUUID();
@@ -519,11 +554,24 @@ function cassRoster(){
 }
 let cassPolling=false;
 async function cassPoll(){
-    if(cassPolling||!cassWindow||!cassBridgeReady)return;
-    if(cassWindow.closed){cassBridgeReady=false;cassOnline=false;cassPlayers=[];cassStart.disabled=cassStop.disabled=true;cassRoster();cassHistoryPoll();cassStatus.textContent="Conexão fechada. Clique em Ligar Cass para reabrir.";return;}
+    if(cassPolling||(!cassCloud&&(!cassWindow||!cassBridgeReady)))return;
+    if(!cassCloud&&cassWindow.closed){cassBridgeReady=false;cassOnline=false;cassPlayers=[];cassStart.disabled=cassStop.disabled=true;cassRoster();cassHistoryPoll();cassStatus.textContent="Conexão fechada. Clique em Ligar Cass para reabrir.";return;}
     cassPolling=true;
     try{
         const result=await cassRequest("state");
+        if(cassCloud){
+            const bindings=Object.entries(result.bindings||{});
+            if(JSON.stringify(bindings)!==JSON.stringify([...cassBindings])){
+                cassBindings.clear();
+                bindings.forEach(([id,value])=>cassBindings.set(id,value));
+                cassRoster();
+            }
+            if(!result.online){
+                cassOnline=false;cassPlayers=[];cassStart.disabled=cassStop.disabled=true;
+                cassStatus.textContent="Cass offline · histórico na nuvem disponível. Pontos sem áudio.";
+                cassRoster();return;
+            }
+        }
         const next=Array.isArray(result.players)?result.players:[];
         const changed=!cassOnline||JSON.stringify(cassPlayers.map(({id,name})=>({id,name})))!==JSON.stringify(next.map(({id,name})=>({id,name})));
         cassOnline=true;cassPlayers=next;cassStatus.textContent="Cass conectado · "+result.status;
@@ -533,17 +581,26 @@ async function cassPoll(){
     }catch(e){
         const changed=cassOnline;cassOnline=false;cassPlayers=[];
         cassBridgeReady=false;cassStart.disabled=cassStop.disabled=true;
-        cassStatus.textContent="Cass indisponível. Clique em Ligar Cass para reconectar.";
+        cassStatus.textContent="Cass indisponível. Confira a conexão.";
         if(changed)cassRoster();
     }finally{cassPolling=false;cassHistoryPoll();}
 }
-setInterval(cassPoll,2500);
+cassDetect();
+setInterval(()=>{if(!document.hidden)cassPoll();},2500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)cassPoll();});
 function cassLink(p){
     const label=elemento("label","Jogador no Discord");
     const select=document.createElement("select");
     select.dataset.cassPersonagem=p.id;select.setAttribute("aria-label","Jogador no Discord de "+p.nome);
     cassFill(select);
-    select.onchange=()=>{
+    select.onchange=async()=>{
+        if(cassCloud){
+            select.disabled=true;
+            try{await cassRPC("bind",{personagemId:p.id,usuario:select.value});}
+            catch(e){cassEventStatus.textContent=e.message;}
+            finally{select.disabled=!cassOnline;cassPoll();}
+            return;
+        }
         if(select.value)cassBindings.set(p.id,select.value);else cassBindings.delete(p.id);
         try{localStorage.setItem(cassStorageKey,JSON.stringify(Object.fromEntries(cassBindings)));}catch{}
     };
@@ -578,7 +635,7 @@ function cassHistory(p){
     const section=elemento("section","","cass-historico");
     section.dataset.cassHistory=p.id;
     section.append(elemento("h4","Gravações das ações"));
-    const status=elemento("p","Conecte o Cass para consultar o histórico de voz salvo neste PC.","nota-ferramenta");
+    const status=elemento("p","Conecte o Cass para consultar o histórico de voz.","nota-ferramenta");
     status.setAttribute("role","status");
     const list=elemento("ol","","historico-afinidade");
     const paging=elemento("div","","controles");
@@ -593,8 +650,8 @@ function cassHistory(p){
 async function cassHistoryRefresh(section){
     if(!section?.isConnected||section.fetching)return;
     const {status,list,prev,next}=section.historyUI;
-    if(!cassOnline){
-        status.textContent="Conecte o Cass para consultar o histórico de voz salvo neste PC.";
+    if(!cassOnline&&!cassCloud){
+        status.textContent="Conecte o Cass para consultar o histórico de voz.";
         prev.disabled=next.disabled=true;
         return;
     }
@@ -849,4 +906,5 @@ document.getElementById("form-editar-campanha").onsubmit=async e=>{
  }catch(err){status.textContent=err.message||"Não foi possível atualizar a campanha.";}
  finally{b.disabled=false;}
 };
+
 

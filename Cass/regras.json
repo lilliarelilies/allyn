@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Acolhedor",
+    "role": "Função: São os primeiros a encontrar aqueles destinados à Allyn. Especialistas em observar, esconder e conduzir sem serem percebidos.",
+    "sub": [
+      "Resgate: Retirada e recuperação de pessoas perseguidas.",
+      "Infiltração: Acesso discreto a ambientes hostis para facilitar resgates.",
+      "Refúgio: Manutenção de abrigos e proteção de seus ocupantes."
+    ]
+  },
+  {
+    "name": "Alquimista",
+    "role": "Função: Especialistas na criação de poções, antídotos, explosivos, reagentes e equipamentos alquímicos. São responsáveis por pesquisar, desenvolver e produzir recursos indispensáveis para a sobrevivência da Allyn.",
+    "sub": [
+      "Medicina: Compostos terapêuticos e recuperação física.",
+      "Toxicologia: Estudo de substâncias nocivas e neutralização de seus efeitos.",
+      "Transmutação: Transformação alquímica de materiais e suas propriedades."
+    ]
+  },
+  {
+    "name": "Errante",
+    "role": "Função: Exploradores e batedores da Allyn. São responsáveis por mapear regiões, coletar informações, encontrar rotas seguras e identificar ameaças antes que elas alcancem a comunidade.",
+    "sub": [
+      "Rastreamento: Localização de pessoas, criaturas e vestígios.",
+      "Exploração: Reconhecimento de regiões desconhecidas e adaptação ao ambiente.",
+      "Cartografia: Registro, interpretação e comunicação de informações territoriais."
+    ]
+  },
+  {
+    "name": "Guardião",
+    "role": "Função: Defensores da Allyn. São responsáveis por proteger a comunidade, escoltar missões de alto risco e enfrentar ameaças que coloquem seus habitantes em perigo.",
+    "sub": [
+      "Proteção: Defesa direta de aliados e pessoas vulneráveis.",
+      "Combate: Enfrentamento direto de ameaças.",
+      "Estratégia: Coordenação de aliados e planejamento defensivo."
+    ]
+  },
+  {
+    "name": "Ocultista",
+    "role": "Função: Pesquisadores e estudiosos dos fenômenos sobrenaturais. São responsáveis por compreender, registrar e desenvolver conhecimentos relacionados à magia, relíquias, rituais e tudo aquilo que ameaça ou protege a Allyn.",
+    "sub": [
+      "Bruxaria das Trevas: Práticas mágicas que envolvem sacrifícios e renúncias, sem serem necessariamente malignas.",
+      "Bruxaria Natural: Práticas ligadas às forças da natureza, aos elementos e aos ciclos da vida.",
+      "Bruxaria Pagã: Práticas fundamentadas no culto a divindades, nas tradições ancestrais e nos ritos sagrados."
+    ]
+  },
+  {
+    "name": "Oráculo",
+    "role": "Função: Intérpretes de visões e presságios. São responsáveis por orientar a Allyn através de seus dons, auxiliando na tomada de decisões, identificando ameaças futuras e revelando verdades ocultas.",
+    "sub": [
+      "Premonição: Interpretação de acontecimentos futuros possíveis.",
+      "Retrocognição: Interpretação sobrenatural de acontecimentos passados.",
+      "Destino: Interpretação de possibilidades e consequências de escolhas."
+    ]
+  }
+]
