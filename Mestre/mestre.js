@@ -296,7 +296,23 @@ function renderAfinidades(p){
         const barra=elemento("div","","barra");const fill=elemento("div","","exposicao");fill.style.width=(100*pontos/max)+"%";barra.append(fill);
         card.append(controles,barra);grade.append(card);
     }
-    painel.append(grade,elemento("h4","Histórico de ações"));
+    const cabecalho=elemento("div","","cabecalho-historico");
+    cabecalho.append(elemento("h4","Histórico de ações"));
+    if(info.historico?.length){
+        const limpar=botao("Limpar histórico",()=>{
+            if(salvando||cassScoring||cassSaving.has(p.id)){
+                avisoEdicao.textContent="Aguarde o fim do salvamento.";
+                return;
+            }
+            if(!confirm("Limpar o histórico de ações de "+p.nome+"?\nOs pontos, as gravações e as transcrições serão mantidos. Esta ação é permanente."))return;
+            return editar("mestre_limpar_historico_acoes",{
+                p_personagem:p.id,p_total:info.historico.length,p_ultima_data:info.historico.at(-1).data
+            });
+        },"perigo");
+        limpar.setAttribute("aria-label","Limpar histórico de ações de "+p.nome);
+        cabecalho.append(limpar);
+    }
+    painel.append(grade,cabecalho);
     const historico=elemento("ol","","historico-afinidade");
     for(const registro of [...(info.historico||[])].reverse()){
         const li=elemento("li","");
@@ -499,11 +515,29 @@ const cassConnect=botao("Ligar Cass",()=>{
     clearTimeout(cassLaunchTimer);
     cassLaunchTimer=setTimeout(()=>{if(!cassBridgeReady)cassStatus.textContent="Não foi possível abrir o Cass. Instale a conexão local uma única vez ou confira o arquivo iniciador.log.";},10000);
 });
+const cassCanal=elemento("select","");
+cassCanal.setAttribute("aria-label","Canal de voz com Mestre");
+cassCanal.hidden=true;
+function canaisComMestre(canais){
+    const versao=JSON.stringify(canais);
+    if(cassCanal.dataset.versao===versao)return;
+    const anterior=cassCanal.hidden?"":cassCanal.value;
+    cassCanal.dataset.versao=versao;
+    cassCanal.hidden=canais.length<2;
+    cassCanal.replaceChildren(new Option("Escolha o canal de voz",""));
+    for(const canal of canais)cassCanal.add(new Option(canal.name,canal.id));
+    if(canais.length===1)cassCanal.value=canais[0].id;
+    else if(canais.some(c=>c.id===anterior))cassCanal.value=anterior;
+}
 const cassStart=botao("Iniciar captura",async()=>{
     if(!cassOnline||cassStarting)return;
+    if(!cassCanal.hidden&&!cassCanal.value){
+        cassEventStatus.textContent="Escolha a chamada com o cargo Mestre.";
+        cassCanal.focus();return;
+    }
     cassStarting=true;cassStart.disabled=true;
-    cassEventStatus.textContent="Entrando no canal de voz da mestre…";
-    try{await cassRequest("start");cassEventStatus.textContent="Sessão solicitada. Aguarde a conexão do Discord.";}
+    cassEventStatus.textContent="Entrando no canal de voz…";
+    try{await cassRequest("start",cassCanal.value?{channelId:cassCanal.value}:{});cassEventStatus.textContent="Sessão solicitada. Aguarde a conexão do Discord.";}
     catch(e){cassEventStatus.textContent=e.message;}
     finally{cassStarting=false;cassPoll();}
 });
@@ -519,7 +553,7 @@ const cassStatus=elemento("p","Cass desligado. Clique em Ligar Cass. A pontuaç�
 cassStatus.setAttribute("role","status");
 const cassEventStatus=elemento("p","");
 cassEventStatus.setAttribute("role","status");
-cassUI.append(cassConnect,cassStart,cassStop,cassStatus,cassEventStatus);
+cassUI.append(cassConnect,cassCanal,cassStart,cassStop,cassStatus,cassEventStatus);
 function cassRequest(action,fields={}){
     if(!cassAllowed)return Promise.reject(Error("Cass indisponível."));
     if(cassCloud)return cassRemote(action,fields);
@@ -578,7 +612,7 @@ async function cassPoll(){
                 cassRoster();
             }
             if(!result.online){
-                cassOnline=false;cassPlayers=[];cassStart.disabled=cassStop.disabled=true;
+                cassOnline=false;cassPlayers=[];cassStart.disabled=cassStop.disabled=true;canaisComMestre([]);
                 cassStatus.textContent="Cass offline · histórico na nuvem disponível. Pontos sem áudio.";
                 cassRoster();return;
             }
@@ -587,7 +621,9 @@ async function cassPoll(){
         const changed=!cassOnline||cassActive!==!!result.active||JSON.stringify(cassPlayers)!==JSON.stringify(next);
         cassActive=!!result.active;
         cassOnline=true;cassPlayers=next;cassStatus.textContent="Cass conectado · "+result.status;
-        if(result.ready&&!next.length)cassStatus.textContent+=" Entre no mesmo canal de voz dos jogadores e aguarde alguns segundos. A lista funciona sem iniciar a captura.";
+        canaisComMestre(result.ready&&!result.active&&!result.starting&&Array.isArray(result.masterChannels)?result.masterChannels:[]);
+        if(!cassCanal.hidden)cassStatus.textContent+=" Há mestres em chamadas diferentes. Escolha o canal.";
+        else if(result.ready&&!next.length&&!result.active&&!result.starting)cassStatus.textContent+=" Entre na chamada com o cargo Mestre.";
         cassStart.disabled=!result.ready||result.active||result.starting||cassStarting;
         cassStop.disabled=!result.active&&!result.starting;
         if(changed)cassRoster();
