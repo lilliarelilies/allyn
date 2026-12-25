@@ -74,20 +74,49 @@ async function connect(s){
   s.active=true;s.starting=false
   syncRoster(s)
 }
-function newSession(){
+async function resolveMasterChannel(guild){
+  if(!guild)throw Error('O servidor configurado não está disponível para o Cass.')
+  let voice=guild.voiceStates.cache.get(MASTER_ID)
+  if(!voice?.channelId||!voice?.channel){
+    try{
+      // The gateway cache can be empty after reconnecting. Check only the
+      // configured master's real voice state, without guessing another channel.
+      voice=await guild.voiceStates.fetch(MASTER_ID,{force:true,cache:true})
+    }catch(e){
+      if(e.code===10065||e.status===404)throw Error('A conta Discord da mestre não está em uma chamada no servidor do Cass.')
+      console.error('Falha ao consultar canal da mestre:',e.code||e.name)
+      throw Error('Não consegui confirmar o canal de voz da mestre no Discord. Tente novamente.')
+    }
+  }
+  if(!voice?.channelId)throw Error('A conta Discord da mestre não está em uma chamada no servidor do Cass.')
+  let channel=voice.channel
+  if(!channel){
+    try{channel=await guild.channels.fetch(voice.channelId)}
+    catch{throw Error('O Cass não tem acesso ao canal de voz da mestre.')}
+  }
+  if(channel?.type!==ChannelType.GuildVoice)throw Error('Use um canal de voz comum do servidor do Cass.')
+  if(!people(channel).some(m=>m.id===MASTER_ID)){
+    // A voice state can be present before the associated guild member is cached.
+    try{await guild.members.fetch({user:MASTER_ID,cache:true})}
+    catch{throw Error('Não consegui confirmar a conta Discord da mestre neste servidor.')}
+  }
+  if(!people(channel).some(m=>m.id===MASTER_ID)||guild.voiceStates.cache.get(MASTER_ID)?.channelId!==channel.id)
+    throw Error('A mestre mudou ou saiu do canal. Entre na chamada e tente novamente.')
+  return channel
+}
+async function newSession(){
   if(!bot.isReady())throw Error('Cass ainda está conectando ao Discord.')
   if(session)throw Error('Já existe uma sessão ativa.')
   const guild=bot.guilds.cache.get(GUILD_ID)
-  const channel=guild?.voiceStates.cache.get(MASTER_ID)?.channel
-  if(channel?.type!==ChannelType.GuildVoice)throw Error('Entre em um canal de voz comum no Discord.')
-  if(!people(channel).some(m=>m.id===MASTER_ID))throw Error('Tente novamente depois de entrar na chamada.')
+  const channel=await resolveMasterChannel(guild)
+  if(session)throw Error('Já existe uma sessão ativa.')
   const s=session={id:randomUUID(),channel,players:new Map(),starting:true,active:false}
   status='Conectando ao canal de voz…'
   return s
 }
 async function startFromSite(){
   if(session)return {active:!!session.active,starting:!!session.starting}
-  const s=newSession()
+  const s=await newSession()
   // Um único aviso informativo por sessão, sem botões ou reenvios.
   try{
     s.msg=await s.channel.send(message(s))
@@ -301,3 +330,4 @@ async function run(){
 }
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{stop(session,'Cass desligado.');bot.destroy();process.exit()})
 run().catch(()=>{console.error('Confira as variáveis do serviço e a conexão.');process.exit(1)})
+

@@ -120,3 +120,33 @@ test('Permissões persistidas são recuperadas no reinício, sem arquivo local',
   assert(!store.has(alice)&&snapshot[guild][alice])
   assert(!new CloudVoicePermissions(guild,null).has(alice))
 })
+
+
+test('O botão encontra o canal da mestre mesmo após perder o cache de voz',async()=>{
+  const src=fs.readFileSync(__dirname+'/index.js','utf8')
+  const master='123456789012345679',other='123456789012345680'
+  const voiceType=2
+  const ctx={MASTER_ID:master,ChannelType:{GuildVoice:voiceType},console}
+  vm.runInNewContext(src.slice(src.indexOf('function people('),src.indexOf('function unknownCount('))+src.slice(src.indexOf('async function resolveMasterChannel('),src.indexOf('async function newSession('))+';globalThis.resolve=resolveMasterChannel',ctx)
+  const channel={type:voiceType,id:'canal',members:new Map()}
+  const cache=new Map()
+  const voice={channelId:channel.id,channel}
+  let lookups=0,memberFetches=0
+  const guild={voiceStates:{cache,fetch:async(id,options)=>{
+    assert.equal(id,master);assert.equal(options.force,true);lookups++;cache.set(id,voice);return voice
+  }},members:{fetch:async({user})=>{
+    assert.equal(user,master);memberFetches++;channel.members.set(master,{id:master,user:{bot:false}})
+  }}}
+  assert.equal(await ctx.resolve(guild),channel)
+  assert.equal(lookups,1);assert.equal(memberFetches,1)
+  assert.equal(await ctx.resolve(guild),channel)
+  assert.equal(lookups,1);assert.equal(memberFetches,1)
+  // Other members are never substituted for the configured master.
+  cache.clear();channel.members.clear();channel.members.set(other,{id:other,user:{bot:false}})
+  guild.voiceStates.fetch=async()=>{throw Object.assign(Error('not found'),{status:404,code:10065})}
+  await assert.rejects(ctx.resolve(guild),/mestre não está em uma chamada/)
+  guild.voiceStates.fetch=async()=>{throw Object.assign(Error('forbidden'),{status:403,code:50001})}
+  await assert.rejects(ctx.resolve(guild),/Não consegui confirmar/)
+  cache.set(master,{channelId:'palco',channel:{id:'palco',type:13}})
+  await assert.rejects(ctx.resolve(guild),/canal de voz comum/)
+})
