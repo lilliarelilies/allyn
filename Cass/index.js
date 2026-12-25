@@ -237,6 +237,11 @@ async function processAudio(){
     for(let i=0;i<60&&!wake;i++)await delay(500)
   }
 }
+function rosterForPanel(own){
+  const channel=session?(own?session.channel:null):bot.guilds.cache.get(GUILD_ID)?.voiceStates.cache.get(MASTER_ID)?.channel
+  if(!channel)return []
+  return people(channel).map(m=>({id:m.id,name:m.displayName,capturing:!!(own&&session?.active&&session.players.has(m.id))}))
+}
 async function run(){
   for(const key of new Set([process.env.CASS_KEY,process.env.CASS_TEST_KEY].filter(Boolean))){
     const call=(op,x)=>rpc(key,op,x)
@@ -258,7 +263,7 @@ async function run(){
           status:own?status:session?'Cass ocupado em outra campanha.':'Cass disponível.',
           ready:bot.isReady()&&bot.guilds.cache.has(GUILD_ID)&&(!session||own),
           active:own&&!!session?.active,starting:own&&!!session?.starting,
-          players:own&&session?.active?[...session.players].map(([id,p])=>({id,name:p.name})):[]
+          players:rosterForPanel(own)
         }
         const json=JSON.stringify(state),publish=json!==worker.previous||Date.now()-worker.last>=8000
         const request=await worker.call('poll',publish?{state}:{})
