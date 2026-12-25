@@ -90,6 +90,23 @@ function newSession(){
   status='Conectando ao canal de voz…'
   return s
 }
+async function resendNotice(expected){
+  const s=session
+  if(!s?.active||!s.msg||s.msg.id!==expected)throw Error('Atualize o Cass para conferir a sessão atual.')
+  if(Date.now()-(s.resentAt||0)<15000)throw Error('Aguarde 15 segundos antes de reenviar.')
+  const old=s.msg
+  let fresh
+  try{fresh=await s.channel.send(message(s))}
+  catch{throw Error('Não consegui reenviar no chat da chamada. Confira a permissão de enviar mensagens ou use /cass-voz.')}
+  if(session!==s){
+    await fresh.edit({content:'Sessão encerrada.',components:[]}).catch(()=>{})
+    throw Error('Sessão encerrada.')
+  }
+  s.msg=fresh
+  s.resentAt=Date.now()
+  await old.edit({content:'Aviso atualizado. '+fresh.url,components:[]}).catch(()=>{})
+  return {noticeUrl:fresh.url}
+}
 async function startFromSite(){
   if(session)return {active:!!session.active,starting:!!session.starting}
   const s=newSession()
@@ -127,12 +144,14 @@ bot.on(Events.VoiceStateUpdate,(a,b)=>{
 bot.on(Events.ShardDisconnect,()=>stop(session,'Discord desconectado.'))
 bot.on(Events.InteractionCreate,async i=>{
   if(i.guildId!==GUILD_ID)return
-  const privateReply=content=>i.reply({content,flags:MessageFlags.Ephemeral})
+  const privateReply=content=>i.deferred?i.editReply({content}):i.reply({content,flags:MessageFlags.Ephemeral})
   let s=session
   try{
     if(i.isChatInputCommand()&&i.commandName==='cass-voz'){
-      if(!current)return await privateReply('Aguarde a sessão da campanha para ajustar sua voz.')
+      if(!current||!session)return await privateReply('Aguarde a sessão da campanha para ajustar sua voz.')
       const allow=i.options.getString('opcao',true)==='autorizar'
+      await i.deferReply({flags:MessageFlags.Ephemeral})
+      if(session!==s)return await privateReply("A sessão mudou. Use o aviso atual.")
       await serializeConsent(i.user.id,allow)
       return await privateReply(allow?'Sua autorização foi salva para as próximas sessões desta campanha. Você pode revogar quando quiser.':'Sua captura foi desativada. Os demais jogadores continuam normalmente.')
     }
@@ -142,12 +161,14 @@ bot.on(Events.InteractionCreate,async i=>{
     if(!i.isButton()||!/^voz(sim|nao)/.test(i.customId))return
     if(!s||!s.msg||i.message.id!==s.msg.id||!['vozsim'+s.id,'voznao'+s.id].includes(i.customId))return await privateReply('Sessão indisponível. Use /cass-voz para autorizar ou revogar.')
     const allow=i.customId==='vozsim'+s.id
+    await i.deferReply({flags:MessageFlags.Ephemeral})
+    if(session!==s)return await privateReply("A sessão mudou. Use o aviso atual.")
     await serializeConsent(i.user.id,allow)
     await privateReply(allow?'Autorização salva. Você não precisa repetir nas próximas sessões.':'Sua voz foi desativada. Os demais jogadores continuam normalmente.')
   }catch(e){
     console.error('Sessão:',e.name,e.code,e.message)
     if(i.commandName==='cass')stop(s,'Não foi possível manter a sessão. Verifique as permissões e a voz.')
-    if(!i.replied&&!i.deferred)await privateReply('Não foi possível concluir esta ação. Confira o terminal.').catch(()=>{})
+    if(!i.replied)await privateReply('Não consegui confirmar a alteração. Confira a sessão e tente novamente com /cass-voz.').catch(()=>{})
   }
 })
 // Verificação adicional caso alguma atualização de presença não chegue.
@@ -197,7 +218,7 @@ async function command(worker,x){
   }
   const id=x.eventId
   switch(x.action){
-    case 'start':return startFromSite()
+    case 'start':return x.resend?resendNotice(x.resend):startFromSite()
     case 'stop':stop(session,'Sessão encerrada pela mestre.');break
     case 'prepare':prepare(x);break
     case 'abort':discard(id);break
@@ -240,7 +261,7 @@ async function processAudio(){
 function rosterForPanel(own){
   const channel=session?(own?session.channel:null):bot.guilds.cache.get(GUILD_ID)?.voiceStates.cache.get(MASTER_ID)?.channel
   if(!channel)return []
-  return people(channel).map(m=>({id:m.id,name:m.displayName,capturing:!!(own&&session?.active&&session.players.has(m.id))}))
+  return people(channel).map(m=>({id:m.id,name:m.displayName,authorized:!!(own&&session?.active&&consent.has(m.id)),capturing:!!(own&&session?.active&&session.players.has(m.id))}))
 }
 async function run(){
   for(const key of new Set([process.env.CASS_KEY,process.env.CASS_TEST_KEY].filter(Boolean))){
@@ -263,6 +284,7 @@ async function run(){
           status:own?status:session?'Cass ocupado em outra campanha.':'Cass disponível.',
           ready:bot.isReady()&&bot.guilds.cache.has(GUILD_ID)&&(!session||own),
           active:own&&!!session?.active,starting:own&&!!session?.starting,
+          noticeUrl:own&&session?.active?session.msg?.url:null,
           players:rosterForPanel(own)
         }
         const json=JSON.stringify(state),publish=json!==worker.previous||Date.now()-worker.last>=8000
