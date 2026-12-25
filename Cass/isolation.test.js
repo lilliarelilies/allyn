@@ -29,8 +29,8 @@ test('Autorização privada antes da sessão, sem avisos repetidos, com captura 
   const src=fs.readFileSync(__dirname+'/index.js','utf8')
   const ctx={Buffer,require,structuredClone,performance,process:{env:{TOKEN:'test',GUILD_ID:'123456789012345678',MASTER_ID:'123456789012345679'}},console,setInterval:()=>({unref(){}})}
   vm.runInNewContext(src.slice(0,src.indexOf('for(const signal'))+`
-    globalThis.init=(a,b,channel)=>{
-      workers.push(a,b)
+    globalThis.init=(a,b,channel,c)=>{
+      workers.push(a,b,c)
       newSession=()=>session={id:'teste',channel,players:new Map(),starting:true,active:false}
       connect=async s=>{s.active=true;s.starting=false;syncRoster(s)}
       attach=(s,m)=>{
@@ -60,7 +60,8 @@ test('Autorização privada antes da sessão, sem avisos repetidos, com captura 
   const channel={members,guild:{voiceStates:{cache:{filter:()=>new Map()}}},send:async m=>{
     posts++;assert(!m.components?.length);return {edit:async()=>{edits++}}
   }}
-  ctx.init(a,b,channel)
+  const c=worker('c','extra')
+  ctx.init(a,b,channel,c)
   async function choose(id,slot,choice){
     let reply
     const i={guildId:guild,user:{id},isChatInputCommand:()=>true,commandName:'cass-voz',options:{getString:k=>k==='campanha'?slot:choice},deferReply:async()=>{i.deferred=true},editReply:async m=>{reply=m.content}}
@@ -73,9 +74,14 @@ test('Autorização privada antes da sessão, sem avisos repetidos, com captura 
   // Only the participant chooses broader scope, never implicit expansion.
   const third='123456789012345681'
   await choose(third,'ambas','autorizar')
-  assert(a.store.has(third)&&b.store.has(third))
+  assert(a.store.has(third)&&b.store.has(third)&&!c.store.has(third))
   await choose(third,'ambas','revogar')
-  assert(!a.store.has(third)&&!b.store.has(third))
+  assert(!a.store.has(third)&&!b.store.has(third)&&!c.store.has(third))
+  await choose(third,'todas','autorizar')
+  assert(a.store.has(third)&&b.store.has(third)&&c.store.has(third))
+  assert(!c.store.has(master)&&!c.store.has(other))
+  await choose(third,'todas','revogar')
+  assert(!a.store.has(third)&&!b.store.has(third)&&!c.store.has(third))
   assert.equal(posts,0)
   await ctx.execute(a,{campanha:'a',action:'start'})
   assert.equal(posts,1)
@@ -122,31 +128,60 @@ test('Permissões persistidas são recuperadas no reinício, sem arquivo local',
 })
 
 
-test('O botão encontra o canal da mestre mesmo após perder o cache de voz',async()=>{
-  const src=fs.readFileSync(__dirname+'/index.js','utf8')
-  const master='123456789012345679',other='123456789012345680'
-  const voiceType=2
-  const ctx={MASTER_ID:master,ChannelType:{GuildVoice:voiceType},console}
-  vm.runInNewContext(src.slice(src.indexOf('function people('),src.indexOf('function unknownCount('))+src.slice(src.indexOf('async function resolveMasterChannel('),src.indexOf('async function newSession('))+';globalThis.resolve=resolveMasterChannel',ctx)
-  const channel={type:voiceType,id:'canal',members:new Map()}
-  const cache=new Map()
-  const voice={channelId:channel.id,channel}
-  let lookups=0,memberFetches=0
-  const guild={voiceStates:{cache,fetch:async(id,options)=>{
-    assert.equal(id,master);assert.equal(options.force,true);lookups++;cache.set(id,voice);return voice
-  }},members:{fetch:async({user})=>{
-    assert.equal(user,master);memberFetches++;channel.members.set(master,{id:master,user:{bot:false}})
-  }}}
-  assert.equal(await ctx.resolve(guild),channel)
-  assert.equal(lookups,1);assert.equal(memberFetches,1)
-  assert.equal(await ctx.resolve(guild),channel)
-  assert.equal(lookups,1);assert.equal(memberFetches,1)
-  // Other members are never substituted for the configured master.
-  cache.clear();channel.members.clear();channel.members.set(other,{id:other,user:{bot:false}})
-  guild.voiceStates.fetch=async()=>{throw Object.assign(Error('not found'),{status:404,code:10065})}
-  await assert.rejects(ctx.resolve(guild),/mestre não está em uma chamada/)
-  guild.voiceStates.fetch=async()=>{throw Object.assign(Error('forbidden'),{status:403,code:50001})}
-  await assert.rejects(ctx.resolve(guild),/Não consegui confirmar/)
-  cache.set(master,{channelId:'palco',channel:{id:'palco',type:13}})
-  await assert.rejects(ctx.resolve(guild),/canal de voz comum/)
+const {masterChannels,resolveMasterChannel}=require('./masters')
+function discordFixture(){
+  const cache=new Map(), role={name:'🎲 Mestre',id:'R',members:new Map()}
+  const guild={id:'guild',roles:{cache:new Map([[role.id,role]])},
+    voiceStates:{cache,fetch:async()=>{throw Object.assign(Error('ausente'),{status:404})}},
+    members:{fetch:async({user})=>cache.get(user).member}}
+  function enter(id,channel,isMaster,bot=false){
+    const member={id,displayName:'Mestre',user:{bot},roles:{cache:new Map(isMaster?[[role.id,role]]:[])}}
+    if(isMaster)role.members.set(id,member)
+    cache.set(id,{id,member,channel,channelId:channel.id})
+    return member
+  }
+  return {cache,guild,role,enter}
+}
+test('Somente o cargo Mestre em canal de voz, sem depender de uma conta fixa',async()=>{
+  const {guild,enter,cache,role}=discordFixture()
+  const a={id:'10',type:2},b={id:'20',type:2},stage={id:'30',type:13}
+  enter('apelido',a,false);enter('bot',a,true,true);enter('palco',stage,true)
+  assert.deepEqual(masterChannels(guild),[])
+  await assert.rejects(resolveMasterChannel(guild),/cargo Mestre/)
+  const master=enter('mestre1',b,true)
+  enter('mestre2',b,true)
+  assert.deepEqual(masterChannels(guild),[b])
+  assert.equal(await resolveMasterChannel(guild),b)
+  await assert.rejects(resolveMasterChannel(guild,a.id),/cargo Mestre/)
+  enter('mestre3',a,true)
+  await assert.rejects(resolveMasterChannel(guild),/chamadas diferentes/)
+  assert.equal(await resolveMasterChannel(guild,b.id),b)
+  assert.equal(await resolveMasterChannel(guild,a.id),a)
+  guild.members.fetch=async()=>{cache.get('mestre3').member.roles.cache.clear()}
+  await assert.rejects(resolveMasterChannel(guild,a.id),/cargo Mestre/)
+  master.roles.cache.clear();role.name='Ajudante de Mestre'
+  assert.deepEqual(masterChannels(guild),[])
+  await assert.rejects(resolveMasterChannel(guild),/único cargo/)
+  role.name='MESTRE'
+  guild.roles.cache.set('duplicado',{name:'Mestre',id:'duplicado'})
+  await assert.rejects(resolveMasterChannel(guild),/único cargo/)
+})
+test('Recupera presença perdida, revalida o cargo e recusa canal se a pessoa sair',async()=>{
+  const {guild,cache,enter}=discordFixture()
+  const channel={id:'10',type:2}
+  const master=enter('mestre',channel,true),voice=cache.get(master.id)
+  cache.clear()
+  let lookups=0
+  guild.voiceStates.fetch=async(id,opts)=>{
+    assert(opts.force&&opts.cache)
+    if(id!==master.id)throw Object.assign(Error('ausente'),{status:404})
+    lookups++;cache.set(id,voice);return voice
+  }
+  assert.equal(await resolveMasterChannel(guild),channel)
+  assert.equal(await resolveMasterChannel(guild),channel)
+  assert.equal(lookups,1)
+  guild.members.fetch=async()=>cache.clear()
+  await assert.rejects(resolveMasterChannel(guild),/cargo Mestre/)
+  guild.voiceStates.fetch=async()=>{throw Object.assign(Error('forbidden'),{status:403})}
+  await assert.rejects(resolveMasterChannel(guild),/Não consegui consultar/)
 })

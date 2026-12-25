@@ -1,13 +1,14 @@
-const {Client,GatewayIntentBits,ChannelType,Events,MessageFlags}=require('discord.js')
+const {Client,GatewayIntentBits,Events,MessageFlags}=require('discord.js')
 const {joinVoiceChannel,VoiceConnectionStatus:V,entersState}=require('@discordjs/voice')
 const Opus=require('opusscript')
 const {Window30,transcribe,validateEvent}=require('./core')
 const fs=require('node:fs'),{randomUUID}=require('node:crypto')
 const {CloudVoicePermissions,rosterPlan}=require('./consent')
 const {rpc,delay}=require('./remote')
+const {masterRole,hasMasterRole,masterChannels,resolveMasterChannel}=require('./masters')
 if(fs.existsSync('.env'))process.loadEnvFile('.env')
-const {TOKEN,GUILD_ID,MASTER_ID}=process.env
-if(!TOKEN||![GUILD_ID,MASTER_ID].every(x=>/^\d{16,22}$/.test(x)))throw Error('Confira TOKEN, MASTER_ID e GUILD_ID')
+const {TOKEN,GUILD_ID}=process.env
+if(!TOKEN||!/^\d{16,22}$/.test(GUILD_ID))throw Error('Confira TOKEN e GUILD_ID')
 let consent, current
 const workers=[]
 const bot=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildVoiceStates]})
@@ -74,49 +75,19 @@ async function connect(s){
   s.active=true;s.starting=false
   syncRoster(s)
 }
-async function resolveMasterChannel(guild){
-  if(!guild)throw Error('O servidor configurado não está disponível para o Cass.')
-  let voice=guild.voiceStates.cache.get(MASTER_ID)
-  if(!voice?.channelId||!voice?.channel){
-    try{
-      // The gateway cache can be empty after reconnecting. Check only the
-      // configured master's real voice state, without guessing another channel.
-      voice=await guild.voiceStates.fetch(MASTER_ID,{force:true,cache:true})
-    }catch(e){
-      if(e.code===10065||e.status===404)throw Error('A conta Discord da mestre não está em uma chamada no servidor do Cass.')
-      console.error('Falha ao consultar canal da mestre:',e.code||e.name)
-      throw Error('Não consegui confirmar o canal de voz da mestre no Discord. Tente novamente.')
-    }
-  }
-  if(!voice?.channelId)throw Error('A conta Discord da mestre não está em uma chamada no servidor do Cass.')
-  let channel=voice.channel
-  if(!channel){
-    try{channel=await guild.channels.fetch(voice.channelId)}
-    catch{throw Error('O Cass não tem acesso ao canal de voz da mestre.')}
-  }
-  if(channel?.type!==ChannelType.GuildVoice)throw Error('Use um canal de voz comum do servidor do Cass.')
-  if(!people(channel).some(m=>m.id===MASTER_ID)){
-    // A voice state can be present before the associated guild member is cached.
-    try{await guild.members.fetch({user:MASTER_ID,cache:true})}
-    catch{throw Error('Não consegui confirmar a conta Discord da mestre neste servidor.')}
-  }
-  if(!people(channel).some(m=>m.id===MASTER_ID)||guild.voiceStates.cache.get(MASTER_ID)?.channelId!==channel.id)
-    throw Error('A mestre mudou ou saiu do canal. Entre na chamada e tente novamente.')
-  return channel
-}
-async function newSession(){
+async function newSession(channelId){
   if(!bot.isReady())throw Error('Cass ainda está conectando ao Discord.')
   if(session)throw Error('Já existe uma sessão ativa.')
   const guild=bot.guilds.cache.get(GUILD_ID)
-  const channel=await resolveMasterChannel(guild)
+  const channel=await resolveMasterChannel(guild,channelId)
   if(session)throw Error('Já existe uma sessão ativa.')
   const s=session={id:randomUUID(),channel,players:new Map(),starting:true,active:false}
   status='Conectando ao canal de voz…'
   return s
 }
-async function startFromSite(){
+async function startFromSite(channelId){
   if(session)return {active:!!session.active,starting:!!session.starting}
-  const s=await newSession()
+  const s=await newSession(channelId)
   // Um único aviso informativo por sessão, sem botões ou reenvios.
   try{
     s.msg=await s.channel.send(message(s))
@@ -165,7 +136,8 @@ bot.on(Events.InteractionCreate,async i=>{
   try{
     if(i.isChatInputCommand()&&i.commandName==='cass-voz'){
       const scope=i.options.getString('campanha',true)
-      const selected=scope==='ambas'?workers:workers.filter(w=>w.slot===scope)
+      // A escolha antiga "ambas" nunca inclui uma terceira campanha.
+      const selected=scope==='todas'?workers:workers.filter(w=>scope==='ambas'?['principal','teste'].includes(w.slot):w.slot===scope)
       if(!selected.length)return await privateReply('Campanha indisponível.')
       const choice=i.options.getString('opcao',true)
       if(!['autorizar','revogar'].includes(choice))return await privateReply('Opção inválida.')
@@ -176,8 +148,8 @@ bot.on(Events.InteractionCreate,async i=>{
         try{await serializeConsent(i.user.id,allow,worker);confirmed.push(worker.label)}
         catch(e){failed.push(worker.label);console.error('Configuração de voz:',e.message)}
       }
-      const result=confirmed.length?(allow?'Voz autorizada em '+confirmed.join(' e ')+'. O Cass mantém até 30 s de áudio e a mestre pode salvar e transcrever os trechos das ações na campanha privada. Vale para as próximas sessões. Você pode revogar quando quiser.':'Voz desativada em '+confirmed.join(' e ')+'. Os registros anteriores permanecem.'):'Nenhuma alteração foi confirmada.'
-      return await privateReply(result+(failed.length?' Não foi possível confirmar em '+failed.join(' e ')+'.':'') )
+      const result=confirmed.length?(allow?'Voz autorizada em '+confirmed.join(', ')+'. O Cass mantém até 30 s de áudio e a mestre pode salvar e transcrever os trechos das ações na campanha privada. Vale para as próximas sessões. Você pode revogar quando quiser.':'Voz desativada em '+confirmed.join(', ')+'. Os registros anteriores permanecem.'):'Nenhuma alteração foi confirmada.'
+      return await privateReply(result+(failed.length?' Não foi possível confirmar em '+failed.join(', ')+'.':'') )
     }
     if(i.isChatInputCommand()&&i.commandName==='cass'){
       return await privateReply('Somente a mestre inicia a sessão pelo site do Allyn.')
@@ -213,9 +185,10 @@ bot.once(Events.ClientReady,async()=>{
   try{
     const old=(await guild.commands.fetch()).find(c=>c.name==='cass');if(old)await old.delete()
     await guild.commands.create({name:'cass-voz',description:'Configurar sua própria voz uma vez, antes ou durante a campanha',options:[
-      {type:3,name:'campanha',description:'Escolha sua campanha',required:true,choices:[...workers.map(w=>({name:w.label,value:w.slot})),...(workers.length>1?[{name:'As duas campanhas atuais',value:'ambas'}]:[])]},
+      {type:3,name:'campanha',description:'Escolha sua campanha',required:true,choices:[...(workers.length>1?[{name:'Todas as campanhas atuais',value:'todas'}]:[]),...workers.map(w=>({name:w.label,value:w.slot}))]},
       {type:3,name:'opcao',description:'Permitir buffer de 30 s e trechos privados salvos pela mestre ou revogar',required:true,choices:[{name:'Autorizar futuras sessões',value:'autorizar'},{name:'Revogar autorização',value:'revogar'}]}
     ]})
+    console.log('Comando de voz registrado para '+workers.length+' campanhas. Cargo Mestre: '+(masterRole(guild)?'encontrado':'ausente ou duplicado')+'.')
   }catch(e){console.error('Comandos Discord:',e.message)}
 })
 let chain=Promise.resolve()
@@ -238,7 +211,7 @@ async function command(worker,x){
   }
   const id=x.eventId
   switch(x.action){
-    case 'start':return startFromSite()
+    case 'start':return startFromSite(x.channelId)
     case 'stop':stop(session,'Sessão encerrada pela mestre.');break
     case 'prepare':prepare(x);break
     case 'abort':discard(id);break
@@ -279,16 +252,17 @@ async function processAudio(){
     for(let i=0;i<60&&!wake;i++)await delay(500)
   }
 }
-function rosterForPanel(own){
-  const channel=session?(own?session.channel:null):bot.guilds.cache.get(GUILD_ID)?.voiceStates.cache.get(MASTER_ID)?.channel
+function rosterForPanel(own,channels){
+  const channel=session?(own?session.channel:null):(channels.length===1?channels[0]:null)
   if(!channel)return []
+  const role=masterRole(channel.guild)
   return people(channel).map(m=>{
     const p=own&&session?.active?session.players.get(m.id):null
-    return {id:m.id,name:m.displayName,isMaster:m.id===MASTER_ID,authorized:!!(own&&session?.active&&consent.has(m.id)),capturing:!!p,audioRecent:!!(p&&typeof p.last==='number'&&performance.now()-p.last<30000)}
+    return {id:m.id,name:m.displayName,isMaster:hasMasterRole(m,role),authorized:!!(own&&session?.active&&consent.has(m.id)),capturing:!!p,audioRecent:!!(p&&typeof p.last==='number'&&performance.now()-p.last<30000)}
   })
 }
 async function run(){
-  for(const [slot,label,key] of [['principal','Allyn 1',process.env.CASS_KEY],['teste','Allyn teste 1',process.env.CASS_TEST_KEY]]){
+  for(const [slot,label,key] of [['principal','Allyn 1',process.env.CASS_KEY],['teste','Allyn teste 1',process.env.CASS_TEST_KEY],['extra','Teste',process.env.CASS_EXTRA_KEY]]){
     if(!key)continue
     const call=(op,x)=>rpc(key,op,x)
     const init=await call('init')
@@ -304,11 +278,14 @@ async function run(){
       const own=worker===current
       if(session&&!own&&Date.now()-worker.last<8000)continue
       try{
+        const guild=bot.guilds.cache.get(GUILD_ID)
+        const channels=session?[]:masterChannels(guild)
         const state={
           status:own?status:session?'Cass ocupado em outra campanha.':'Cass disponível.',
           ready:bot.isReady()&&bot.guilds.cache.has(GUILD_ID)&&(!session||own),
           active:own&&!!session?.active,starting:own&&!!session?.starting,
-          players:rosterForPanel(own)
+          masterChannels:channels.map(({id,name})=>({id,name})),
+          players:rosterForPanel(own,channels)
         }
         const json=JSON.stringify(state),publish=json!==worker.previous||Date.now()-worker.last>=8000
         const request=await worker.call('poll',publish?{state}:{})
