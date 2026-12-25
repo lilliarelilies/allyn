@@ -540,7 +540,28 @@ function cassShowNotice(url){
     if(match)cassNotice.href=url;
 }
 cassShowNotice();
-cassUI.append(cassConnect,cassStart,cassStop,cassStatus,cassNotice,cassResend,cassEventStatus);
+let cassSelfBusy=false;
+const cassSelfVoice=botao("Habilitar minha voz",async()=>{
+    if(cassSelfBusy||!cassNoticeId)return;
+    const me=cassPlayers.find(p=>p.isMaster);
+    if(!me)return;
+    const allow=!me.authorized;
+    cassSelfBusy=true;cassSelfVoice.disabled=true;
+    try{
+        const reply=await cassRequest("start",{selfVoice:allow,noticeId:cassNoticeId});
+        if(!reply.ok||reply.authorized!==allow)throw Error("Alteração não confirmada.");
+        cassEventStatus.textContent=allow?"Sua voz foi habilitada. Fale alguns segundos antes de marcar o ponto.":"Sua voz foi desativada.";
+    }catch(e){cassEventStatus.textContent=e.message;}
+    finally{cassSelfBusy=false;cassSelfVoice.disabled=false;cassPoll();}
+});
+cassSelfVoice.hidden=true;
+function cassShowSelf(){
+    const me=cassPlayers.find(p=>p.isMaster);
+    cassSelfVoice.hidden=!(cassOnline&&cassActive&&cassNoticeId&&me);
+    cassSelfVoice.textContent=me?.authorized?"Desativar minha voz":"Habilitar minha voz";
+    cassSelfVoice.disabled=cassSelfBusy;
+}
+cassUI.append(cassConnect,cassStart,cassStop,cassStatus,cassNotice,cassResend,cassSelfVoice,cassEventStatus);
 function cassRequest(action,fields={}){
     if(!cassAllowed)return Promise.reject(Error("Cass indisponível."));
     if(cassCloud)return cassRemote(action,fields);
@@ -578,7 +599,7 @@ function cassFill(select){
     if(linked&&!cassPlayers.some(p=>p.id===linked))select.add(new Option("Jogador vinculado (fora do canal)",linked));
     select.value=linked;select.disabled=!cassOnline;
     const player=cassPlayers.find(p=>p.id===linked);
-    select.voiceHint.textContent=!player||!cassCloud?"":!cassActive?"Para gravar, clique em Iniciar captura.":player.capturing?"Voz habilitada. Fale nos 30 segundos antes de marcar o ponto.":player.authorized?"Voz autorizada. Aguardando conexão de áudio.":"Sem áudio. No chat da chamada, o jogador pode tocar em Autorizar voz (uma vez) ou usar /cass-voz. O ponto será salvo mesmo sem áudio.";
+    select.voiceHint.textContent=!player||!cassCloud?"":!cassActive?"Para gravar, clique em Iniciar captura.":player.capturing?(player.audioRecent?"Áudio recebido nos últimos 30 segundos. Pode marcar o ponto.":"Voz habilitada. Aguardando áudio do Discord."):player.authorized?"Voz autorizada. Aguardando conexão de áudio.":player.isMaster?"Clique em Habilitar minha voz no painel do Cass.":"Sem áudio. No chat da chamada, o jogador pode tocar em Autorizar voz (uma vez) ou usar /cass-voz. O ponto será salvo mesmo sem áudio.";
 }
 function cassRoster(){
     document.querySelectorAll("select[data-cass-personagem]").forEach(cassFill);
@@ -619,7 +640,7 @@ async function cassPoll(){
         cassBridgeReady=false;cassStart.disabled=cassStop.disabled=true;
         cassStatus.textContent="Cass indisponível. Confira a conexão.";
         if(changed)cassRoster();
-    }finally{if(!cassOnline)cassShowNotice();cassPolling=false;cassHistoryPoll();}
+    }finally{if(!cassOnline)cassShowNotice();cassShowSelf();cassPolling=false;cassHistoryPoll();}
 }
 setInterval(()=>{if(!document.hidden)cassPoll();},2500);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cassPoll();});

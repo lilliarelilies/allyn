@@ -52,3 +52,42 @@ test('Reenvio mantém a sessão, rejeita aviso antigo e confirma autorização n
   await ctx.click(i)
   assert(stored&&s.players.has(uid));assert.match(reply,/salva/)
 })
+
+test('Mestre habilita apenas a própria voz pelo painel e registra trecho autorizado',async()=>{
+  const src=fs.readFileSync(__dirname+'/index.js','utf8')
+  const ctx={Buffer,require,structuredClone,performance,process:{env:{TOKEN:'test',GUILD_ID:'123456789012345678',MASTER_ID:'123456789012345679'}},console,setInterval:()=>({unref(){}})}
+  vm.runInNewContext(src.slice(0,src.indexOf('for(const signal'))+`
+    globalThis.init=(s,w)=>{session=s;current=w;consent=w.store}
+    globalThis.execute=command
+    attach=(s,m)=>{
+      const ring=new Window30()
+      ring.push(Buffer.alloc(640,5),performance.now())
+      s.players.set(m.id,{name:m.displayName,ring,last:performance.now()})
+    }
+  `,ctx)
+  const master='123456789012345679',other='123456789012345680',guild='123456789012345678'
+  const allowed=new Set(),saved=[]
+  const worker={campaign:'a',store:{data:{},has:id=>allowed.has(id),set:(id,on)=>on?allowed.add(id):allowed.delete(id)},call:async(op,x)=>{
+    if(op==='consent'){assert(x[guild][master]);assert(!x[guild][other])}
+    else if(op==='save')saved.push(x)
+    else throw Error('operação inesperada')
+  }}
+  const members=new Map([master,other].map(id=>[id,{id,user:{bot:false},displayName:id}]))
+  const channel={members,guild:{voiceStates:{cache:{filter:()=>new Map()}}}}
+  const s={active:true,channel,players:new Map(),msg:{id:'11',edit:async()=>{}}}
+  ctx.init(s,worker)
+  await assert.rejects(ctx.execute({...worker,campaign:'b'},{campanha:'b',action:'start',selfVoice:true,noticeId:'11'}))
+  await assert.rejects(ctx.execute(worker,{campanha:'a',action:'start',selfVoice:true,noticeId:'old'}))
+  await ctx.execute(worker,{campanha:'a',action:'start',selfVoice:true,noticeId:'11',usuario:other})
+  assert(allowed.has(master)&&!allowed.has(other))
+  assert(s.players.has(master)&&!s.players.has(other))
+  const event={campanha:'a',eventId:'00000000-0000-4000-8000-000000000000',personagemId:'ficha',personagem:'Ficha',classe:'Acolhedor',delta:1}
+  await assert.rejects(ctx.execute(worker,{...event,action:'prepare',usuario:other}))
+  await ctx.execute(worker,{...event,action:'prepare',usuario:master})
+  await ctx.execute(worker,{...event,action:'commit',usuario:master})
+  assert.equal(saved.length,1)
+  assert.equal(saved[0].meta.personagemId,'ficha')
+  assert.equal(saved[0].meta.usuario,master)
+  assert.equal(saved[0].meta.busy,true)
+  assert.equal(Buffer.from(saved[0].wav,'base64').subarray(0,4).toString(),'RIFF')
+})
