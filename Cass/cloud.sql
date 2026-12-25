@@ -14,16 +14,21 @@ alter table private.cass_requests enable row level security;
 alter table private.cass_records enable row level security;
 revoke all on private.cass_workers,private.cass_requests,private.cass_records from public,anon,authenticated;
 
-create function public.cass_panel(p_token text,p_mestre_token text,p_campanha uuid,op text,x jsonb)
+create table private.cass_access(campaign uuid primary key references private.campanhas(id) on delete cascade, mestre uuid not null);
+alter table private.cass_access enable row level security;
+revoke all on private.cass_access from public,anon,authenticated;
+alter table private.cass_workers add constraint cass_allowed foreign key(campaign) references private.cass_access(campaign);
+create or replace function public.cass_panel(p_token text,p_mestre_token text,p_campanha uuid,op text,x jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare w private.cass_workers; rid uuid; answer jsonb; f text:=x->>'personagemId'; off_n int;
 begin
  if not exists(select from private.campanhas where id=p_campanha and mestre_id=private.mestre_da_sessao(p_token,p_mestre_token))
  then raise exception 'Acesso negado'; end if;
+ if not exists(select from private.cass_access a join private.campanhas c on c.id=a.campaign and c.mestre_id=a.mestre where a.campaign=p_campanha) then raise exception 'Cass não autorizado'; end if;
  select * into w from private.cass_workers where campaign=p_campanha;
- if not found then return '{"configured":false}'::jsonb; end if;
+ if not found then return '{"configured":false,"allowed":true}'::jsonb; end if;
  if op='state' then
- return w.state||jsonb_build_object('configured',true,'bindings',w.bindings,'online',coalesce(w.heartbeat>now()-interval '20 seconds',false));
+ return w.state||jsonb_build_object('allowed',true,'configured',true,'bindings',w.bindings,'online',coalesce(w.heartbeat>now()-interval '20 seconds',false));
  elsif op='history' then
  off_n:=greatest(0,(x->>'offset')::int);
  return jsonb_build_object('total',(select count(*) from private.cass_records where campaign=p_campanha and ficha=f),
@@ -47,11 +52,11 @@ begin
  raise exception 'Cass indisponível';
 end $$;
 
-create function public.cass_worker(k text,op text,x jsonb)
+create or replace function public.cass_worker(k text,op text,x jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare c uuid; answer jsonb; m jsonb:=x->'meta';
 begin
- select campaign into c from private.cass_workers where secret_hash=sha256(convert_to(k,'UTF8')) and length(k)>=40;
+ select w.campaign into c from private.cass_workers w join private.cass_access a on a.campaign=w.campaign join private.campanhas cp on cp.id=w.campaign and cp.mestre_id=a.mestre where secret_hash=sha256(convert_to(k,'UTF8')) and length(k)>=40;
  if c is null then raise exception 'Acesso negado'; end if;
  if op='init' then
  return (select jsonb_build_object('campanha',c,'consent',consent) from private.cass_workers where campaign=c);
@@ -84,3 +89,4 @@ begin
 end $$;
 revoke all on function public.cass_panel(text,text,uuid,text,jsonb),public.cass_worker(text,text,jsonb) from public;
 grant execute on function public.cass_panel(text,text,uuid,text,jsonb),public.cass_worker(text,text,jsonb) to anon,authenticated;
+

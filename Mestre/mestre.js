@@ -272,7 +272,7 @@ function renderAfinidades(p){
     motivo.setAttribute("aria-label","Ação ou motivo");
     motivo.value=motivosRascunho.get(p.id)||"";
     motivo.oninput=()=>motivosRascunho.set(p.id,motivo.value);
-    if(p.nivel<5)painel.append(cassLink(p),motivo);
+    if(p.nivel<5){if(cassAllowed)painel.append(cassLink(p));painel.append(motivo);}
     const grade=elemento("div","","grade-afinidades");
     const max=Math.max(1,...ranking.map(x=>x.pontos));
     for(const classe of classesAfinidade){
@@ -283,7 +283,7 @@ function renderAfinidades(p){
         const ajustar=delta=>{
             if(salvando||cassScoring)return;
             const texto=motivo.value.trim()||(cassOnline&&cassBindings.has(p.id)?"Registro de afinidade pela mestre · Cass":"");
-            if(!texto){motivo.focus();avisoEdicao.textContent="Informe o motivo ou vincule o jogador ao Cass.";return;}
+            if(!texto){motivo.focus();avisoEdicao.textContent=cassAllowed?"Informe o motivo ou vincule o jogador ao Cass.":"Informe o motivo.";return;}
             motivosRascunho.delete(p.id);
             cassAfinidade(p,classe,delta,texto);
         };
@@ -304,7 +304,7 @@ function renderAfinidades(p){
     }
     if(!historico.children.length)painel.append(elemento("p","Nenhuma ação registrada.","nota-ferramenta"));
     else painel.append(historico);
-    painel.append(cassHistory(p));
+    if(cassAllowed)painel.append(cassHistory(p));
     return painel;
 }
 function renderGerenciar(p){
@@ -442,7 +442,7 @@ gerarCodigo.onclick = async () => {
     }
 };
 
-let cassCloud=false;
+let cassCloud=false,cassAllowed=false;
 async function cassRPC(op,x={}){
     const {data,error}=await supabaseClient.rpc("cass_panel",{...parametros(),op,x});
     if(error)throw Error("Não foi possível consultar o Cass. Confira sua sessão de mestre.");
@@ -469,7 +469,10 @@ async function cassDetect(){
     if(cassWindow||cassCloud)return;
     try{
         const state=await cassRPC("state");
-        if(!state?.configured||cassWindow)return;
+        if(!state?.allowed||cassWindow)return;
+        cassAllowed=true;
+        avisoEdicao.after(cassUI);
+        if(!state.configured)return;
         cassCloud=true;
         cassConnect.textContent="Atualizar Cass";
         cassPoll();
@@ -485,6 +488,7 @@ const cassUI=document.createElement("section");
 cassUI.className="ferramenta";
 cassUI.append(elemento("h3","Cass · Discord"));
 const cassConnect=botao("Ligar Cass",()=>{
+    if(!cassAllowed)return;
     if(cassCloud){cassPoll();return;}
     if(cassBridgeReady&&cassWindow&&!cassWindow.closed){cassPoll();return;}
     cassBridgeReady=false;cassOnline=false;cassPlayers=[];cassRoster();
@@ -515,8 +519,8 @@ cassStatus.setAttribute("role","status");
 const cassEventStatus=elemento("p","");
 cassEventStatus.setAttribute("role","status");
 cassUI.append(cassConnect,cassStart,cassStop,cassStatus,cassEventStatus);
-avisoEdicao.after(cassUI);
 function cassRequest(action,fields={}){
+    if(!cassAllowed)return Promise.reject(Error("Cass indisponível."));
     if(cassCloud)return cassRemote(action,fields);
     return new Promise((resolve,reject)=>{
         if(!cassWindow||cassWindow.closed)return reject(Error("Cass não conectado."));
@@ -527,7 +531,7 @@ function cassRequest(action,fields={}){
     });
 }
 window.addEventListener("message",e=>{
-    if(e.source!==cassWindow)return;
+    if(!cassAllowed||!cassWindow||e.source!==cassWindow)return;
     if(e.origin===CASS_LAUNCHER&&e.data?.app==="cass-launcher"&&e.data.status==="ready"){
         cassWindow.postMessage({app:"allyn-launcher",action:"start"},CASS_LAUNCHER);
         cassStatus.textContent="Iniciador conectado. Abrindo Cass…";
@@ -585,7 +589,6 @@ async function cassPoll(){
         if(changed)cassRoster();
     }finally{cassPolling=false;cassHistoryPoll();}
 }
-cassDetect();
 setInterval(()=>{if(!document.hidden)cassPoll();},2500);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)cassPoll();});
 function cassLink(p){
@@ -716,6 +719,7 @@ function cassHistoryPoll(){
 
 
 async function iniciar(){
+    await cassDetect();
     await lerMonitor(true);
     await carregarConteudoMestre();
     iniciado=true;
