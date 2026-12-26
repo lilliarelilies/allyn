@@ -122,6 +122,28 @@ test('Um único guia silencioso em informações, com comandos atuais e exemplos
   }
   await checkPage(bot,msg)
 })
+test('Atualiza o guia antigo uma única vez e preserva a carta, a assinatura e as molduras',async()=>{
+  const {bot,guild,messages,start}=server()
+  await start(ApplicationFlags.GatewayGuildMembersLimited)
+  await setupGuide(guild)
+  const msg=messages.first(),original=content(msg),frames=msg.files
+  assert.doesNotMatch(original,/𝑨̀ 𝒎𝒆𝒔𝒕𝒓𝒆|Com o cargo|Área do Mestre/)
+  assert.match(original,/Carta de acolhimento/)
+  assert.match(original,/Passei a noite inteira na biblioteca/)
+  const outdated='## 𝑨̀ 𝒎𝒆𝒔𝒕𝒓𝒆\nCom o cargo **Mestre**, entre na chamada. Inicie e encerre a captura pela **Área do Mestre** no site do Allyn.\n\n'
+  msg.components[0].components[1].content=original.replace('Use </guia:',outdated+'Use </guia:')
+  assert(content(msg).includes(outdated))
+  let edits=0
+  msg.edit=async data=>{edits++;return Object.assign(msg,data)}
+  await setupGuide(guild)
+  await setupGuide(guild)
+  assert.equal(edits,1)
+  assert.equal(messages.size,1)
+  assert.equal(content(msg),original)
+  assert.deepEqual(msg.files,frames)
+  assert.deepEqual(msg.allowedMentions,{parse:[]})
+  await checkPage(bot,msg)
+})
 test('Sem canal inequívoco ou histórico, não publica em outro lugar',async()=>{
   const {guild,info,channel,messages,start}=server()
   await start(0)
@@ -143,5 +165,7 @@ test('Consulta particular do guia ou da carta, sem menção externa nem nova pub
     assert.deepEqual(msg.allowedMentions,{parse:[]})
     assert.equal(content(msg).includes('<@'+user.id+'>'),choice==='carta')
     assert.equal(content(msg).includes('3#d20'),!choice)
+    assert.doesNotMatch(content(msg),/𝑨̀ 𝒎𝒆𝒔𝒕𝒓𝒆|Com o cargo|Área do Mestre/)
+    if(!choice)assert.match(content(msg),/Use .*guia.*Carta de acolhimento[\s\S]*Passei a noite inteira na biblioteca/)
   }
 })

@@ -75,9 +75,6 @@ Em ${slash(guild,'cass-voz')}, escolha a **campanha** e a **opção** de autoriz
 
 Com sua autorização, guardo até 30 segundos em memória. A mestre pode salvar e transcrever trechos das ações. Revogar interrompe novas capturas e preserva os registros anteriores.
 
-## 𝑨̀ 𝒎𝒆𝒔𝒕𝒓𝒆
-Com o cargo **Mestre**, entre na chamada. Inicie e encerre a captura pela **Área do Mestre** no site do Allyn.
-
 Use ${slash(guild,'guia')} para consultar estas páginas em particular. Em **página**, escolha **Carta de acolhimento** para reler a sua.
 
 *Ah, e se a voz disser que sou eu, não abra. Passei a noite inteira na biblioteca.*
@@ -159,7 +156,13 @@ function checkWelcome(guild){
   console.log('Acolhimento pronto:',direct?'GuildMemberAdd':'UserJoin',perms.has(P.AttachFiles)?'com molduras':'sem anexos')
 }
 
-// Só o próprio Cass pode ser autor do guia. Não publicar às cegas nem repetir após um deploy.
+function guideCard(message){
+  return message.components.find(c=>c.type===ComponentType.Container&&c.id===GUIDE_ID)
+}
+function guideBody(message){
+  return guideCard(message)?.components.find(c=>c.type===ComponentType.TextDisplay)?.content
+}
+// Atualizar a própria mensagem mantém o link do guia e não cria novas publicações.
 async function publishGuide(guild){
   const channel=channelFor(guild,/^informacoes$/)
   const perms=permissions(channel)
@@ -167,9 +170,17 @@ async function publishGuide(guild){
   let before
   do{
     const batch=await channel.messages.fetch({limit:100,before,cache:false})
-    const earlier=batch.find(m=>m.author.id===guild.client.user.id&&m.components.some(c=>
-      c.type===ComponentType.Container&&c.id===GUIDE_ID))
-    if(earlier)return console.log('Guia já publicado:',earlier.url)
+    const earlier=batch.find(m=>m.author.id===guild.client.user.id&&guideCard(m))
+    if(earlier){
+      const expected=guideText(guild)
+      if(guideBody(earlier)===expected)return console.log('Guia já publicado:',earlier.url)
+      const art=guideCard(earlier).components.some(c=>c.type===ComponentType.MediaGallery)
+      const {components,files,allowedMentions}=page(guild,{art})
+      const edited=await earlier.edit({components,files,attachments:[],allowedMentions})
+      if(edited.id!==earlier.id||guideBody(edited)!==expected)
+        return console.warn('Guia: alteração não confirmada pelo Discord.')
+      return console.log('Guia atualizado:',edited.url)
+    }
     before=batch.size===100?batch.last().id:null
   }while(before)
   const art=perms.has(P.AttachFiles)
