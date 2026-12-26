@@ -6,6 +6,7 @@ const fs=require('node:fs'),{randomUUID}=require('node:crypto')
 const {CloudVoicePermissions,rosterPlan}=require('./consent')
 const {rpc,delay}=require('./remote')
 const {DICE_COMMAND,handleDice,ensureRollChannel}=require('./dice')
+const {listenForJoins,setupGuide,openGuide}=require('./allyn')
 const {masterRole,hasMasterRole,masterChannels,resolveMasterChannel,roleStatus,availableRoles}=require('./masters')
 if(fs.existsSync('.env'))process.loadEnvFile('.env')
 const {TOKEN,GUILD_ID}=process.env
@@ -133,6 +134,7 @@ bot.on(Events.VoiceStateUpdate,(a,b)=>{
 bot.on(Events.ShardDisconnect,()=>stop(session,'Discord desconectado.'))
 bot.on(Events.InteractionCreate,async i=>{
   if(i.guildId!==GUILD_ID)return
+  if(i.isChatInputCommand()&&i.commandName==='guia')return openGuide(i)
   // Dados são independentes da sessão de voz e não modificam a campanha.
   if(i.isChatInputCommand()&&i.commandName==='rolar'){
     try{await handleDice(i)}
@@ -215,6 +217,7 @@ bot.once(Events.ClientReady,async()=>{
   }catch(e){console.error('Registro dos dados:',e.message)}
   try{console.log(await ensureRollChannel(guild))}
   catch(e){console.error('Canal de dados não criado:',e.message)}
+  await setupGuide(guild)
 })
 let chain=Promise.resolve()
 function serializeConsent(id,allow,worker){
@@ -295,6 +298,7 @@ async function run(){
     if(!workers.some(w=>w.campaign===init.campanha))workers.push({call,store,slot,label,campaign:init.campanha,last:0,connected:Date.now()})
   }
   if(!workers.length)throw Error('Campanha não configurada.')
+  await listenForJoins(bot,GUILD_ID,TOKEN)
   await bot.login(TOKEN)
   processAudio()
   for(;;){

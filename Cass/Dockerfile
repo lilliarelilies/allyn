@@ -22,6 +22,7 @@ COPY --from=speech /build/out/bin/whisper-cli /usr/local/bin/whisper-cli
 COPY --from=speech /models /opt/whisper
 COPY --from=speech /build/whisper.cpp-1.8.2/LICENSE /opt/whisper/LICENSE-whisper.cpp
 COPY *.js *.json ./
+COPY allyn-rosa.png allyn-livro.png ./
 ENV MALLOC_ARENA_MAX=2
 USER node
 RUN npm test

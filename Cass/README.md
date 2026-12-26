@@ -31,3 +31,11 @@ No servidor configurado, o bot procura o canal de dados existente. Se não exist
 A trilha sonora continua fora do bot; não há reprodução, entrada ou mudança de conexão de voz por causa de rolagem de dados.
 
 Para repetir um teste sem somar os resultados, use `3#d20` (três d20 separados), `3#d20+3` (modificador em cada teste) ou `2#2d6+1` (dois testes de 2d6+1). Todos os dados inteiros de d2 a d1000 são aceitos, incluindo `d%` como d100. Limite de 20 testes independentes e 100 dados no total em uma repetição.
+
+## Carta de acolhimento e guia
+
+O Cass envia a carta de Salem em **#acolhimento** apenas para novas entradas humanas no servidor configurado. Não reenvia a carta para membros atuais. Quando o aplicativo já tem Server Members Intent, acompanha a entrada diretamente. Sem essa opção, depende dos avisos de entrada do Discord no canal de sistema visível ao bot. Não pede o conteúdo das mensagens.
+
+O guia de comandos é publicado uma vez, sem notificação, em **#informações**. Para conferir se o guia já existe, o Cass precisa de acesso ao histórico desse canal. Se os nomes forem ambíguos ou não houver acesso, não escolhe outro destino. Os nomes estilizados são reconhecidos. Permita anexos para exibir as duas gravuras douradas.
+
+Use `/guia` para consultar os comandos em particular. Em `pagina`, escolha **Carta de acolhimento** para ver a sua carta sem sair e entrar no servidor.
