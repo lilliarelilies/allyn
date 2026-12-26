@@ -155,6 +155,9 @@ function renderizar() {
         const dadosIdentidade=elemento("div","","dados-identidade");
         dadosIdentidade.append(elemento("span",personagem.nome,"nome-personagem"));
         const acoes=elemento("div","","acoes-personagem");
+        const verFicha=botao("Ver ficha completa",()=>abrirFichaMestre(personagem));
+        verFicha.setAttribute("aria-haspopup","dialog");
+        acoes.append(verFicha);
         for(const [chave,rotulo] of [["classes","Classes"],["gerenciar","Gerenciar ficha"]]){
             const b=botao(rotulo,()=>{
                 if(paineisAbertos.get(personagem.id)===chave)paineisAbertos.delete(personagem.id);

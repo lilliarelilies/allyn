@@ -4,7 +4,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Monitor do Mestre</title>
-        <link rel="stylesheet" href="mestre.css?v=20261225-historico">
+        <link rel="stylesheet" href="mestre.css?v=20261226-ficha-integral">
     </head>
     <body>
         <main hidden>
@@ -144,9 +144,29 @@
             </section>
         </main>
 
+        <dialog id="ficha-mestre-dialogo" aria-labelledby="ficha-mestre-titulo" class="ficha-mestre-dialogo">
+            <div class="ficha-mestre-topo">
+                <h2 id="ficha-mestre-titulo">Ficha completa</h2>
+                <div class="ficha-mestre-acoes">
+                    <button type="button" id="ficha-mestre-atualizar">Atualizar</button>
+                    <button type="button" data-fechar-ficha-mestre autofocus>Fechar</button>
+                </div>
+            </div>
+            <p id="ficha-mestre-status" role="status" class="nota-ferramenta"></p>
+            <div id="ficha-mestre-identidade" class="ficha-mestre-identidade"></div>
+            <nav class="ficha-mestre-abas" aria-label="Páginas da ficha">
+                <button type="button" data-ficha-mestre-aba="ficha" aria-pressed="true">Ficha</button>
+                <button type="button" data-ficha-mestre-aba="inventario" aria-pressed="false">Inventário</button>
+                <button type="button" data-ficha-mestre-aba="lore" aria-pressed="false">Lore</button>
+                <button type="button" data-ficha-mestre-aba="anotacoes" aria-pressed="false">Anotações</button>
+                <button type="button" data-ficha-mestre-aba="mapa" aria-pressed="false">Mapa mental</button>
+            </nav>
+            <div id="ficha-mestre-conteudo"></div>
+        </dialog>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../supabase.js"></script>
         <script src="../retratos.js?v=20261216-fotos"></script>
-        <script src="mestre.js?v=20261225-mestres-historico"></script>
+        <script src="ficha-mestre.js?v=20261226-ficha-integral"></script>
+        <script src="mestre.js?v=20261226-ficha-integral"></script>
     </body>
 </html>

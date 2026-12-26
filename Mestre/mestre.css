@@ -369,3 +369,45 @@ td input {
 .npc-rolagem-controles{padding:10px 0;align-items:end}
 .npc-rolagem-controles button{align-self:end}
 .npc-ficha [hidden]{display:none!important}
+
+/* Consulta integral, somente leitura, sem alterar a tabela nem as ferramentas. */
+.ficha-mestre-dialogo{width:min(960px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;padding:20px;border:double 6px var(--ouro);background:radial-gradient(ellipse at center,#f6ecd3,var(--papel));color:var(--marrom);font:inherit;overflow-wrap:anywhere}
+.ficha-mestre-dialogo::backdrop{background:rgba(20,12,8,.72)}
+.ficha-mestre-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--ouro);padding-bottom:10px}
+.ficha-mestre-topo h2{margin:0;font-size:2rem;line-height:1.15}
+.ficha-mestre-acoes,.ficha-mestre-abas{display:flex;gap:6px;flex-wrap:wrap}
+.ficha-mestre-dialogo button{padding:8px 12px;min-height:40px}
+.ficha-mestre-dialogo button:disabled{opacity:.5;cursor:default}
+.ficha-mestre-abas{margin:16px 0;padding-bottom:10px;border-bottom:1px solid #98712d66}
+.ficha-mestre-abas button[aria-pressed="true"]{background:#98712d25;font-weight:bold;border-bottom:3px solid var(--ouro)}
+.ficha-mestre-identidade{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ficha-mestre-identidade .retrato{position:relative;flex:0 0 106px;width:106px;height:142px;overflow:hidden;background:#dfcca4;color:var(--ouro);margin:0}
+.ficha-mestre-identidade .retrato img{position:absolute;inset:0;object-fit:cover;width:100%;height:100%}
+.ficha-mestre-resumo{flex:1 1 230px;min-width:0}
+.ficha-mestre-resumo h3,.ficha-mestre-resumo p{margin:4px 0}
+.ficha-mestre-recursos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.ficha-mestre-recursos div{border:1px solid #98712d66;padding:8px;display:grid;gap:4px;text-align:center}
+.ficha-mestre-recursos strong{font-size:1.15rem}
+.ficha-mestre-atributos,.ficha-mestre-itens{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr));gap:10px}
+.ficha-mestre-grupo{border:1px solid #98712d77;padding:12px;min-width:0;background:#fff8e722}
+.ficha-mestre-grupo h3{margin:0 0 8px;color:var(--ouro)}
+.ficha-mestre-valor-atributo{display:block;font-size:1.6rem;margin-bottom:8px}
+.ficha-mestre-pericias{list-style:none;margin:0;padding:0}
+.ficha-mestre-pericias li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #98712d44}
+.ficha-mestre-pericias small{display:block;font-size:.78rem}
+.ficha-mestre-pericias strong{white-space:nowrap}
+#ficha-mestre-conteudo>.ficha-mestre-grupo{margin-top:12px}
+.ficha-mestre-registro{padding:10px 0;border-bottom:1px solid #98712d44}
+.ficha-mestre-registro:last-child{border-bottom:0}
+.ficha-mestre-texto{white-space:pre-wrap;margin:6px 0}
+.ficha-mestre-item{display:flex;align-items:flex-start;gap:10px}
+.ficha-mestre-item img{width:64px;height:64px;object-fit:contain;border:1px solid #98712d66}
+.ficha-mestre-icone{color:var(--ouro);border:1px solid #98712d66;padding:8px}
+@media (max-width:600px){
+ .ficha-mestre-dialogo{padding:12px;border-width:4px}
+ .ficha-mestre-topo h2{font-size:1.65rem}
+ .ficha-mestre-dialogo button{min-height:44px}
+ .ficha-mestre-identidade .retrato{width:85px;height:112px;flex-basis:85px}
+ .ficha-mestre-identidade{justify-content:center}
+ .ficha-mestre-resumo{flex-basis:100%}
+}
