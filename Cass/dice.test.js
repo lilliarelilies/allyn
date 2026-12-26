@@ -53,3 +53,26 @@ test('Cria somente o canal solicitado dentro de Crônicas de Allyn sem duplicar 
   assert.match(await ensureRollChannel(guild),/não tem permissão/);assert.equal(writes,1)
   channels.delete('cat');assert.match(await ensureRollChannel(guild),/não identificada/);assert.equal(writes,1)
 })
+
+test('Repetições independentes com # não somam os testes',()=>{
+  const sequence=[2,19,20]
+  const r=roll('3#d20+3',(min,max)=>{assert.equal(min,1);assert.equal(max,21);return sequence.shift()})
+  assert.equal(r.expression,'3#d20+3')
+  assert.deepEqual(r.groups.map(g=>g.sum),[5,22,23])
+  assert.equal(r.sum,undefined)
+  const seq=[1,2,3,4]
+  assert.deepEqual(roll('2#2d6+1',()=>seq.shift()).groups.map(g=>g.sum),[4,8])
+  assert.equal(roll('d%',(_min,max)=>max-1).sum,100)
+  for(const sides of [2,3,4,6,8,10,12,20,30,100,1000])assert.equal(roll('d'+sides,(_min,max)=>max-1).sum,sides)
+  for(const value of ['0#d20','21#d20','20#20d20','3##d20','3#','3#d1','3#d20+1001'])assert.throws(()=>roll(value))
+})
+test('Comando mostra cada teste de # individualmente, sem um total somado',async()=>{
+  let response
+  await handleDice({user:{username:'Jogador'},options:{getString:k=>k==='dados'?'3#d20+3':null},reply:async v=>response=v})
+  const lines=response.embeds[0].description.split('\n').filter(l=>/→/.test(l))
+  assert.equal(lines.length,3)
+  assert(lines.every(line=>/^\*\*\d+\.\*\* `\d+` → \*\*\d+\*\*$/.test(line)))
+  assert(!response.embeds[0].fields.some(f=>/Soma|Resultado/.test(f.name)))
+  await handleDice({user:{username:'Jogador'},options:{getString:k=>k==='dados'?'20#5d1000+1000':null},reply:async v=>response=v})
+  assert(response.embeds[0].description.length<4096)
+})

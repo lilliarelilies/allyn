@@ -29,3 +29,5 @@ Use `/rolar dados:1d20+3` (ou `d20`, `2d6-1`, `1d100`). O campo opcional `motivo
 No servidor configurado, o bot procura o canal de dados existente. Se não existir, cria o canal em Crônicas de Allyn apenas quando a categoria puder ser identificada sem ambiguidade e o bot já tiver permissão de Gerenciar canais nela. Não altera os canais ou permissões existentes. Se não puder criar, o comando funciona nos canais de texto onde comandos de aplicação estejam permitidos.
 
 A trilha sonora continua fora do bot; não há reprodução, entrada ou mudança de conexão de voz por causa de rolagem de dados.
+
+Para repetir um teste sem somar os resultados, use `3#d20` (três d20 separados), `3#d20+3` (modificador em cada teste) ou `2#2d6+1` (dois testes de 2d6+1). Todos os dados inteiros de d2 a d1000 são aceitos, incluindo `d%` como d100. Limite de 20 testes independentes e 100 dados no total em uma repetição.
