@@ -411,3 +411,42 @@ td input {
  .ficha-mestre-identidade{justify-content:center}
  .ficha-mestre-resumo{flex-basis:100%}
 }
+
+/* Barras de rolagem do monitor: pergaminho e ouro envelhecido. */
+@media (forced-colors: none) {
+    :root {
+        --rolagem-trilho: #30231a;
+        --rolagem-puxador: #b18a48;
+        --rolagem-puxador-hover: #cba868;
+    }
+
+    main, .ficha-mestre-dialogo {
+        --rolagem-trilho: #eadbb9;
+        --rolagem-puxador: #957039;
+        --rolagem-puxador-hover: #74521f;
+    }
+
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--rolagem-puxador) var(--rolagem-trilho);
+    }
+
+    @supports selector(::-webkit-scrollbar) {
+        * { scrollbar-width: auto; scrollbar-color: auto; }
+        ::-webkit-scrollbar { width: 11px; height: 11px; }
+        ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner {
+            background: var(--rolagem-trilho);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--rolagem-puxador);
+            border: 2px solid var(--rolagem-trilho);
+            border-radius: 8px;
+            min-height: 24px;
+            min-width: 24px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--rolagem-puxador-hover);
+        }
+        ::-webkit-scrollbar-button { display: none; }
+    }
+}
