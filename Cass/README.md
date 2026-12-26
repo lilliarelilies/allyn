@@ -21,3 +21,11 @@ O site consulta o histórico sem depender do bot. Aplique Mestre/limpar_historic
 O contêiner usa whisper.cpp 1.8.2, Whisper Base multilíngue Q5_1 e Silero VAD. A compilação limita também o detector de voz a uma thread para evitar disputa de CPU em instâncias pequenas. Os arquivos são verificados por SHA-256 durante a construção. O serviço lê PCM mono de 16 kHz em WAV pela entrada padrão e processa um trecho por vez. O áudio salvo no Supabase continua disponível se o reconhecimento falhar.
 
 Para executar os testes fora do contêiner, defina WHISPER_BIN com o caminho absoluto de whisper-cli e WHISPER_DIR com a pasta dos dois modelos. Execute npm ci e npm test. O teste do detector é ignorado se o executável estiver ausente. O contêiner não usa Python.
+
+## Rolagem de dados no Discord
+
+Use `/rolar dados:1d20+3` (ou `d20`, `2d6-1`, `1d100`). O campo opcional `motivo` registra a ação/perícia. Resultados públicos na conversa, sem iniciar gravações nem alterar pontos ou fichas. Com mais de um dado, o Cass mostra os lançamentos individuais e a soma com o modificador aplicado uma vez; o resultado individual com o modificador também é exibido quando houver modificador.
+
+No servidor configurado, o bot procura o canal de dados existente. Se não existir, cria o canal em Crônicas de Allyn apenas quando a categoria puder ser identificada sem ambiguidade e o bot já tiver permissão de Gerenciar canais nela. Não altera os canais ou permissões existentes. Se não puder criar, o comando funciona nos canais de texto onde comandos de aplicação estejam permitidos.
+
+A trilha sonora continua fora do bot; não há reprodução, entrada ou mudança de conexão de voz por causa de rolagem de dados.

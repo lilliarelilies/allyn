@@ -5,6 +5,7 @@ const {Window30,transcribe,validateEvent}=require('./core')
 const fs=require('node:fs'),{randomUUID}=require('node:crypto')
 const {CloudVoicePermissions,rosterPlan}=require('./consent')
 const {rpc,delay}=require('./remote')
+const {DICE_COMMAND,handleDice,ensureRollChannel}=require('./dice')
 const {masterRole,hasMasterRole,masterChannels,resolveMasterChannel,roleStatus,availableRoles}=require('./masters')
 if(fs.existsSync('.env'))process.loadEnvFile('.env')
 const {TOKEN,GUILD_ID}=process.env
@@ -132,6 +133,15 @@ bot.on(Events.VoiceStateUpdate,(a,b)=>{
 bot.on(Events.ShardDisconnect,()=>stop(session,'Discord desconectado.'))
 bot.on(Events.InteractionCreate,async i=>{
   if(i.guildId!==GUILD_ID)return
+  // Dados são independentes da sessão de voz e não modificam a campanha.
+  if(i.isChatInputCommand()&&i.commandName==='rolar'){
+    try{await handleDice(i)}
+    catch(e){
+      console.error('Rolagem de dados:',e.message)
+      if(!i.replied&&!i.deferred)await i.reply({content:'Não foi possível registrar a rolagem. Tente novamente.',flags:MessageFlags.Ephemeral}).catch(()=>{})
+    }
+    return
+  }
   const privateReply=content=>i.deferred?i.editReply({content}):i.reply({content,flags:MessageFlags.Ephemeral})
   try{
     if(i.isChatInputCommand()&&i.commandName==='cass-voz'){
@@ -199,6 +209,12 @@ bot.once(Events.ClientReady,async()=>{
       })
     }
   }catch(e){console.error('Comandos Discord:',e.message)}
+  try{
+    await guild.commands.create(DICE_COMMAND)
+    console.log('Comando /rolar registrado.')
+  }catch(e){console.error('Registro dos dados:',e.message)}
+  try{console.log(await ensureRollChannel(guild))}
+  catch(e){console.error('Canal de dados não criado:',e.message)}
 })
 let chain=Promise.resolve()
 function serializeConsent(id,allow,worker){
